@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ENDING_LINE } from '../src/ui/setting';
 import { clickMap, snapshot } from './game';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -176,6 +177,7 @@ test.describe('difficulty', () => {
       (window as any).__game.scene.getScene('game').game_.phase = 'won';
     });
     await expect.poll(async () => (await snapshot(page)).endTitle).toContain('★★★');
+    expect((await snapshot(page)).endLine).toBe(ENDING_LINE.won);
     await page.keyboard.press('Enter');
     await expect.poll(() => isShowing(page, 'menu')).toBe(true);
 
@@ -277,6 +279,7 @@ test.describe('endless mode', () => {
     await waitForGame(page);
     await loseWith(page, 777, 6);
     await expect.poll(async () => (await snapshot(page)).endTitle).toBe('777 puntos');
+    expect((await snapshot(page)).endLine).toBe(ENDING_LINE.endless);
     await expect.poll(async () => (await snapshot(page)).notice).toContain('récord');
 
     await page.keyboard.press('Enter');

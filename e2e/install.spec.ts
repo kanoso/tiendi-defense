@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { APP_SHORT_NAME, GAME_TITLE } from '../src/ui/setting';
 
 // What a phone needs to put the game on its home screen as an app.
 
@@ -10,7 +11,8 @@ test('the page offers a web app manifest whose icons all load', async ({ page, r
   const manifest = await (await request.get(manifestUrl.href)).json();
 
   expect(manifest).toMatchObject({
-    name: 'Tower Defense Heroes',
+    name: GAME_TITLE,
+    short_name: APP_SHORT_NAME,
     display: 'fullscreen',
     orientation: 'landscape',
   });
@@ -32,5 +34,6 @@ test('an iPhone gets its home screen icon and opens the game without browser bar
   const touchIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
   expect((await request.get(new URL(touchIcon!, page.url()).href)).ok()).toBe(true);
   await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute('content', 'yes');
-  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'TD Heroes');
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', APP_SHORT_NAME);
+  await expect(page).toHaveTitle(GAME_TITLE);
 });

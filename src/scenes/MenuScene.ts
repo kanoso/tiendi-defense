@@ -36,11 +36,16 @@ import {
 import { RANK_BONUS } from '../progress/upgrades';
 import { carouselStart, clampFirst } from '../ui/carousel';
 import { openLobby } from '../ui/lobby';
+import { GAME_SUBTITLE, GAME_TITLE } from '../ui/setting';
 
 const MAX_STARS = 3;
 const PANEL_COLOR = 0x22281d;
 const PANEL_HOVER_COLOR = 0x2f3828;
 const DIM_BORDER = 0x596150;
+
+// The title and its line of story sit between the buttons in the top corners.
+const TITLE_Y = 31;
+const SUBTITLE_Y = 65;
 
 const CHOICES_TOP = 92;
 const CHOICE_HEIGHT = 32;
@@ -114,6 +119,13 @@ interface ChoiceButton<Id extends string> {
   y: number;
 }
 
+interface Rect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 interface HeroTile {
   heroType: string;
   rank: number;
@@ -167,6 +179,13 @@ export class MenuScene extends Phaser.Scene {
   accountButton: { x: number; y: number } | null = null;
   /** Where the full screen button is, when the browser allows one. */
   fullscreenButton: { x: number; y: number } | null = null;
+  private titleText: Phaser.GameObjects.Text | null = null;
+  private subtitleText: Phaser.GameObjects.Text | null = null;
+  /** The buttons in the top corners, beside the title. */
+  private headerFrames: Phaser.GameObjects.Rectangle[] = [];
+  /** Each hero card's panel and the texts drawn on it. */
+  private heroCardParts: { heroType: string; panel: Phaser.GameObjects.Rectangle; texts: Phaser.GameObjects.Text[] }[] =
+    [];
 
   constructor() {
     super('menu');
@@ -200,7 +219,18 @@ export class MenuScene extends Phaser.Scene {
     this.mode = loadMode();
     this.available = availableStars(progress);
 
-    this.heading(GAME_WIDTH / 2, 44, 'Tower Defense Heroes', 38);
+    this.headerFrames = [];
+    this.titleText = this.heading(GAME_WIDTH / 2, TITLE_Y, GAME_TITLE, 32);
+    this.subtitleText = this.add
+      .text(GAME_WIDTH / 2, SUBTITLE_Y, GAME_SUBTITLE, {
+        fontFamily: FONT,
+        fontSize: '14px',
+        fontStyle: 'italic',
+        color: '#e9e2c8',
+        stroke: '#1b1f17',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5);
     this.fullscreenButton = null;
     this.drawFullscreenButton();
     this.coopButton = null;
@@ -237,6 +267,7 @@ export class MenuScene extends Phaser.Scene {
     const y = 72;
     const label = continueLabel(saved);
     const frame = this.panel(x, y, width, 32, true);
+    this.headerFrames.push(frame);
     this.clickable(frame, () => this.continueGame());
     this.label(x, y, label, 14, '#ffe066', true);
     this.continueButton = { x, y, label };
@@ -251,6 +282,7 @@ export class MenuScene extends Phaser.Scene {
     if (!this.scale.fullscreen.available) return;
     const x = GAME_WIDTH - 16 - 85;
     const frame = this.panel(x, 30, 170, 32, false).setInteractive({ useHandCursor: true });
+    this.headerFrames.push(frame);
     const text = this.label(x, 30, '', 15, '#f4f1e8', true);
     const refresh = () => text.setText(this.scale.isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa');
     refresh();
@@ -291,6 +323,7 @@ export class MenuScene extends Phaser.Scene {
 
     const x = 16 + 75;
     const frame = this.panel(x, 30, 150, 32, true);
+    this.headerFrames.push(frame);
     this.clickable(frame, () => this.openCoopLobby(server));
     this.label(x, 30, 'Cooperativo', 15, '#ffe066', true);
     this.coopButton = { x, y: 30 };
@@ -320,6 +353,7 @@ export class MenuScene extends Phaser.Scene {
     const x = 16 + 75;
     const y = 70;
     const frame = this.panel(x, y, 150, 32, false);
+    this.headerFrames.push(frame);
     this.clickable(frame, () => {
       const keyboard = this.input.keyboard;
       if (keyboard) keyboard.enabled = false;
@@ -636,6 +670,7 @@ export class MenuScene extends Phaser.Scene {
   // --- heroes --------------------------------------------------------------
 
   private drawHeroes(progress: Progress): void {
+    this.heroCardParts = [];
     const heroTypes = Object.keys(HERO_STYLE);
     const total = heroTypes.length * HERO_WIDTH + (heroTypes.length - 1) * HERO_GAP;
     const left = (GAME_WIDTH - total) / 2;
@@ -656,25 +691,24 @@ export class MenuScene extends Phaser.Scene {
 
   private drawHeroTile(tile: HeroTile, centerX: number, progress: Progress): void {
     const style = HERO_STYLE[tile.heroType];
-    this.panel(centerX, HERO_TOP + HERO_HEIGHT / 2, HERO_WIDTH, HERO_HEIGHT, false);
+    const panel = this.panel(centerX, HERO_TOP + HERO_HEIGHT / 2, HERO_WIDTH, HERO_HEIGHT, false);
 
+    // The full name across the top; the hero below it on the left, and what it
+    // does and how far it has been improved on the right.
+    const name = this.label(centerX, HERO_TOP + 16, style.name, 15, '#f4f1e8', true);
     // Standing on its feet, so the taller heroes grow upwards and stay inside the panel.
     this.add
-      .sprite(centerX - 66, HERO_TOP + 71, style.sprite, 0)
+      .sprite(centerX - 66, HERO_TOP + 100, style.sprite, 0)
       .setOrigin(0.5, 1)
       .setScale(3)
       .play(idleAnimation(style.sprite));
-    this.add
-      .text(centerX - 34, HERO_TOP + 14, style.name, {
-        fontFamily: FONT,
-        fontSize: '17px',
-        fontStyle: 'bold',
-        color: '#f4f1e8',
-      })
+    const column = centerX - 34;
+    const role = this.add
+      .text(column, HERO_TOP + 32, style.role, { fontFamily: FONT, fontSize: '14px', color: '#dfe8d5' })
       .setOrigin(0, 0);
     const pips = '●'.repeat(tile.rank) + '○'.repeat(MAX_HERO_RANK - tile.rank);
-    this.add
-      .text(centerX - 34, HERO_TOP + 38, `Rango ${pips}`, {
+    const rank = this.add
+      .text(column, HERO_TOP + 52, `Rango ${pips}`, {
         fontFamily: FONT,
         fontSize: '14px',
         color: '#ffe066',
@@ -686,14 +720,14 @@ export class MenuScene extends Phaser.Scene {
       tile.rank === 0
         ? 'Sin mejoras todavía'
         : `+${percent(RANK_BONUS.damage)} % daño y vida\n−${percent(RANK_BONUS.cooldown)} % recarga`;
-    this.add
-      .text(centerX, HERO_TOP + 84, effect, {
+    const effectText = this.add
+      .text(column, HERO_TOP + 72, effect, {
         fontFamily: FONT,
         fontSize: '13px',
-        color: '#dfe8d5',
-        align: 'center',
+        color: '#a9b3a0',
       })
-      .setOrigin(0.5);
+      .setOrigin(0, 0);
+    this.heroCardParts.push({ heroType: tile.heroType, panel, texts: [name, role, rank, effectText] });
 
     const affordable = tile.cost !== null && tile.cost <= this.available;
     const frame = this.panel(tile.x, tile.y, HERO_WIDTH - 24, 30, affordable);
@@ -705,6 +739,30 @@ export class MenuScene extends Phaser.Scene {
     }
     const text = tile.cost === null ? 'Rango máximo' : `Mejorar · ${tile.cost} ★`;
     this.label(tile.x, tile.y, text, 14, affordable ? '#ffe066' : '#a9b3a0', true);
+  }
+
+  /** For the browser tests: where the title, the buttons beside it and the hero cards' texts are drawn. */
+  describeLayoutForTests(): {
+    title: Rect & { text: string };
+    subtitle: Rect & { text: string };
+    headerButtons: Rect[];
+    heroCards: { heroType: string; panel: Rect; texts: (Rect & { text: string })[] }[];
+  } {
+    const rect = (object: Phaser.GameObjects.Text | Phaser.GameObjects.Rectangle): Rect => {
+      const bounds = object.getBounds();
+      return { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom };
+    };
+    const text = (object: Phaser.GameObjects.Text) => ({ ...rect(object), text: object.text });
+    return {
+      title: text(this.titleText!),
+      subtitle: text(this.subtitleText!),
+      headerButtons: this.headerFrames.map(rect),
+      heroCards: this.heroCardParts.map((card) => ({
+        heroType: card.heroType,
+        panel: rect(card.panel),
+        texts: card.texts.map(text),
+      })),
+    };
   }
 
   // --- drawing helpers -----------------------------------------------------

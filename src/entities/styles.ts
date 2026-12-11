@@ -47,39 +47,62 @@ export const ENEMY_STYLE: Record<string, { radius: number; sprite: UnitName; sca
 /** Keys that trigger a hero's abilities, in the order the hero type lists them. */
 export const ABILITY_KEYS = ['Q', 'W'];
 
+/** The longest `shortName` a hero may have: it has to fit the hero bar at the bottom of the game. */
+export const HERO_SHORT_NAME_MAX = 8;
+
+export interface HeroStyle {
+  color: number;
+  sprite: UnitName;
+  /** The hero's full name, where there is room for it: the menu. */
+  name: string;
+  /** What the hero is called where space is tight: the hero bar, the co-op lobby, notices. */
+  shortName: string;
+  /** What the hero does, shown next to the name so players know who to use where. */
+  role: string;
+  /** On-screen names, in the same order as the hero type's abilities. */
+  abilities: string[];
+  /** What each ability looks like when cast, in the same order. */
+  effects: CastEffectKind[];
+}
+
 /**
- * `abilities` are the on-screen names and `effects` what each one looks like when
- * cast, both in the same order as the hero type's abilities.
+ * Every hero's names and looks. The keys are the hero types' ids, which never
+ * change: only what is shown does.
  */
-export const HERO_STYLE: Record<
-  string,
-  { color: number; sprite: UnitName; name: string; abilities: string[]; effects: CastEffectKind[] }
-> = {
+export const HERO_STYLE: Record<string, HeroStyle> = {
   warrior: {
     color: 0xe8edf2,
     sprite: 'hero-warrior',
-    name: 'Guerrero',
+    name: 'Sir Bruno, el Escudo',
+    shortName: 'Bruno',
+    role: 'Guerrero',
     abilities: ['Golpe sísmico', 'Segundo aliento'],
     effects: ['quake', 'zone'],
   },
   archer: {
     color: 0x6fcf4a,
     sprite: 'hero-archer',
-    name: 'Arquera',
+    name: 'Lira de los Robles',
+    shortName: 'Lira',
+    role: 'Arquera',
     abilities: ['Ráfaga', 'Tiro perforante'],
     effects: ['volley', 'pierce'],
   },
   mage: {
     color: 0xb37feb,
     sprite: 'hero-mage',
-    name: 'Mago',
+    name: 'Maese Orlan',
+    shortName: 'Orlan',
+    role: 'Mago',
     abilities: ['Meteoro', 'Tormenta arcana'],
     effects: ['meteor', 'zone'],
   },
   support: {
     color: 0x7ef0e0,
     sprite: 'hero-support',
-    name: 'Soporte',
+    name: 'Grajo, el Sanador',
+    shortName: 'Grajo',
+    role: 'Soporte',
     abilities: ['Zona de hielo', 'Congelación'],
     effects: ['zone', 'freeze'],
   },
