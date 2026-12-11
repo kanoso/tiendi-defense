@@ -5,7 +5,7 @@
 pixelfx draws the ball in the middle of its muzzle flash and smoke, which cannot be cut away from it, so
 this repeats its recipe (src/fx/projectiles/cannonball.js, `draw`, once the flash is gone): circles of
 radius 3.2, 2.6 and 1.8 in its `iron` palette and three lit pixels, filled the way pixelfx's painter
-fills them (every pixel whose centre falls inside). SCALE (1.5 by default) draws it that much bigger,
+fills them (every pixel whose centre falls inside). SCALE (2 by default) draws it that much bigger,
 still at one pixel per pixel: pixelfx's 7 px ball reads as a speck next to the 2x units.
 """
 import json, sys
@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 out_png, out_json = sys.argv[1], sys.argv[2]
-K = float(sys.argv[3]) if len(sys.argv) > 3 else 1.5
+K = float(sys.argv[3]) if len(sys.argv) > 3 else 2
 IRON = ['#141218', '#2c2a34', '#4c4a58', '#8a8898']
 SIZE = 2 * int(np.ceil(3.2 * K)) + 2
 CX = CY = SIZE / 2

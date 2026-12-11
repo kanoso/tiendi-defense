@@ -111,9 +111,9 @@ python tools/fx-cut.py small-explosion.png small-explosion.json cannon-blast.png
 `cannonball.png` es la bala de hierro de `projectiles/cannonball`, sin el
 fogonazo ni el humo, que en pixelfx van en los mismos cuadros y no se pueden
 separar. `tools/fx-ball.py` repite la receta con que pixelfx la dibuja (círculos
-de radio 3,2, 2,6 y 1,8 en su paleta `iron` y tres píxeles de brillo), 1,5 veces
-más grande y a un píxel por píxel, porque la de 7 px se pierde junto a las
-unidades:
+de radio 3,2, 2,6 y 1,8 en su paleta `iron` y tres píxeles de brillo), el doble
+de grande (una bola de 12 px en un cuadro de 16 px) y a un píxel por píxel,
+porque la de 7 px se pierde junto a las unidades:
 
 ```
 python tools/fx-ball.py cannonball.png cannonball.json

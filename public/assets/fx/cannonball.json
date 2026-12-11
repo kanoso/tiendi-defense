@@ -5,20 +5,20 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 12,
-    "h": 12
+    "w": 16,
+    "h": 16
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 12,
-    "h": 12
+    "w": 16,
+    "h": 16
    },
    "sourceSize": {
-    "w": 12,
-    "h": 12
+    "w": 16,
+    "h": 16
    },
    "duration": 33
   }
@@ -29,8 +29,8 @@
   "image": "cannonball.png",
   "format": "RGBA8888",
   "size": {
-   "w": 12,
-   "h": 12
+   "w": 16,
+   "h": 16
   },
   "scale": "1",
   "frameTags": [
@@ -48,12 +48,12 @@
    "loop": false,
    "frames": 1,
    "frameSize": [
-    12,
-    12
+    16,
+    16
    ],
    "pivot": [
-    6,
-    6
+    8,
+    8
    ],
    "columns": 1
   }

@@ -46,9 +46,9 @@ export const FX_SHEETS = {
   'zap-hit': { frames: 28, frameWidth: 144, frameHeight: 112, pivotX: 76, pivotY: 56 },
   // Exported with a longer beam than pixelfx draws (216 px), so it reaches as far as Desintegrar shoots.
   'arcane-beam': { frames: 18, frameWidth: 312, frameHeight: 100, pivotX: 26, pivotY: 84, tipX: 252, tipY: 60 },
-  // The iron ball of pixelfx's cannon shot, drawn alone and half as big again (tools/fx-ball.py):
+  // The iron ball of pixelfx's cannon shot, drawn alone and twice as big (tools/fx-ball.py):
   // its own sheet comes with the muzzle and smoke, and its 7 px ball is a speck next to the units.
-  cannonball: { frames: 1, frameWidth: 12, frameHeight: 12, pivotX: 6, pivotY: 6 },
+  cannonball: { frames: 1, frameWidth: 16, frameHeight: 16, pivotX: 8, pivotY: 8 },
   // The first 0.73 s of pixelfx's small explosion (flash, fireball, first smoke), faded out at the end.
   'cannon-blast': { frames: 22, frameWidth: 100, frameHeight: 100, pivotX: 50, pivotY: 62 },
 } satisfies Record<string, FxSheet>;
@@ -286,8 +286,8 @@ export function lobHeight({ arc, lift }: { arc: number; lift: number }, t: numbe
   return lift * (1 - at) + 4 * arc * at * (1 - at);
 }
 
-const SHADOW_MIN_WIDTH = 4;
-const SHADOW_MAX_WIDTH = 10;
+const SHADOW_MIN_WIDTH = 5;
+const SHADOW_MAX_WIDTH = 12;
 const SHADOW_MIN_ALPHA = 0.18;
 const SHADOW_MAX_ALPHA = 0.45;
 
