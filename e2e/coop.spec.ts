@@ -248,6 +248,9 @@ test('solo games have no signal buttons, and keep pause and speed', async ({ pag
 });
 
 test('a player who reloads the page is brought back into the same game', async ({ browser }) => {
+  // Two whole games start, and one loads again from scratch: on the build
+  // machines that alone takes close to the default 30 seconds.
+  test.setTimeout(90_000);
   const { ana, beto } = await startTogether(browser);
   await clickSlot(ana, 1);
   await clickMenuOption(ana, 'Arquería');
