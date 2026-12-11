@@ -137,6 +137,47 @@ test('a victory won before the server answers still reaches the account', async 
   }).toPass({ timeout: 30_000 });
 });
 
+test('a victory still reaches the account when the server answers too late the first time', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const phone = await openDevice(browser, { meadow: 1 });
+  const code = await createCode(phone);
+
+  // A cold or far server: every answer takes longer than the page first waits.
+  await phone.route('**/health', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    await route.continue().catch(() => {});
+  });
+  await phone.goto(`${SERVER}/?map=canyon`);
+  await phone.waitForFunction(() => (window as any).__game?.scene.getScene('game')?.towerMenu);
+  await phone.evaluate(() => {
+    (window as any).__game.scene.getScene('game').game_.phase = 'won';
+  });
+
+  const computer = await openDevice(browser);
+  await openPanel(computer);
+  await computer.locator('#account-code-input').fill(code);
+  await computer.locator('#account-link').click();
+  await expect(computer.locator('#account-code')).toHaveText(code);
+  await expect(async () => {
+    await computer.reload();
+    await waitForAccountButton(computer);
+    expect(await mapStars(computer)).toMatchObject({ meadow: 1, canyon: 3 });
+  }).toPass({ timeout: 45_000 });
+});
+
+test('the menu offers the account once a slow server answers', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  opened.push(context);
+  const page = await context.newPage();
+  await page.route('**/health', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    await route.continue().catch(() => {});
+  });
+  await page.goto(SERVER);
+  await waitForAccountButton(page);
+  expect(await page.evaluate(() => (window as any).__game.scene.getScene('menu').coopButton)).not.toBeNull();
+});
+
 test('the menu button shows the code is in use once the panel is closed', async ({ browser }) => {
   const page = await openDevice(browser);
   await createCode(page);

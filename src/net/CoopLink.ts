@@ -1,6 +1,7 @@
 import { CoopSession } from './CoopSession';
 import type { ClientMessage, ServerMessage } from './protocol';
 import type { Ticket } from './rejoinTicket';
+import type { ProbeResult } from './serverWatch';
 
 export type LinkStatus = 'connecting' | 'online' | 'reconnecting' | 'closed';
 
@@ -20,25 +21,37 @@ export function coopServerBase(): string {
   return (fromAddress || fromBuild || window.location.origin).replace(/\/+$/, '');
 }
 
+export type ServerOffer = { coop: true; accounts: boolean; googleClientId: string | null };
+
 /**
- * What the server at `base` offers, or null if none answers there. Never
- * throws; gives up after a moment.
+ * Asks the server at `base` what it offers, waiting up to `timeoutMs`. Tells
+ * apart a place that answered without a game server behind it (a static site:
+ * no use asking again) from one that did not answer in time or is down for now
+ * (worth asking again later). Never throws.
  */
-export async function serverFeatures(
-  base: string,
-): Promise<{ coop: true; accounts: boolean; googleClientId: string | null } | null> {
+export async function probeServer(base: string, timeoutMs: number): Promise<ProbeResult<ServerOffer>> {
+  let response: Response;
   try {
-    const response = await fetch(`${base}/health`, { signal: AbortSignal.timeout(2500) });
-    if (!response.ok) return null;
+    response = await fetch(`${base}/health`, { signal: AbortSignal.timeout(timeoutMs) });
+  } catch {
+    return 'unreachable';
+  }
+  // A proxy in front of a server still starting, or one too busy for now.
+  if (response.status >= 500 || response.status === 408 || response.status === 429) return 'unreachable';
+  if (!response.ok) return 'absent';
+  try {
     const body = (await response.json()) as { ok?: unknown; accounts?: unknown; google?: unknown } | null;
-    if (body?.ok !== true) return null;
+    if (body?.ok !== true) return 'absent';
     return {
-      coop: true,
-      accounts: body.accounts === true,
-      googleClientId: typeof body.google === 'string' && body.google ? body.google : null,
+      found: {
+        coop: true,
+        accounts: body.accounts === true,
+        googleClientId: typeof body.google === 'string' && body.google ? body.google : null,
+      },
     };
   } catch {
-    return null;
+    // The answer was a page, not the server's: a site that sends its page for any address.
+    return 'absent';
   }
 }
 

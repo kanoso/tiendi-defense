@@ -193,6 +193,8 @@ export class MenuScene extends Phaser.Scene {
   private continuing: SavedGame | null = null;
   /** Where the button to keep progress under a code is, when the server keeps accounts. */
   accountButton: { x: number; y: number } | null = null;
+  /** Counts the times the menu was shown, so a late answer from the server reaches only the current one. */
+  private visits = 0;
   /** Where the full screen button is, when the browser allows one. */
   fullscreenButton: { x: number; y: number } | null = null;
   private titleText: Phaser.GameObjects.Text | null = null;
@@ -338,8 +340,11 @@ export class MenuScene extends Phaser.Scene {
    */
   private async offerOnlineFeatures(): Promise<void> {
     const server = coopServerBase();
+    // A slow server can answer long after this menu was shown, and the scene
+    // object is the same after a restart: only the visit that asked may add buttons.
+    const visit = ++this.visits;
     const features = await onlineFeatures();
-    if (!features || !this.scene.isActive()) return;
+    if (visit !== this.visits || !this.scene.isActive()) return;
 
     // This tab was in a shared game when the page was reloaded: go straight back.
     const ticket = loadTicket(tabStore());
