@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { createFixedStepper, type FixedStepper } from '../core/fixedStep';
-import { pointAt, type Point } from '../core/path';
+import { pointAt, type Path, type Point } from '../core/path';
 import {
   canUseAbility,
   createGame,
@@ -33,7 +33,9 @@ import { BlockedSpots } from '../entities/blockedSpots';
 import { drawBoard } from '../entities/board';
 import { blockedOffsets } from '../entities/crowd';
 import { FxSprites, loadFxInBackground } from '../entities/fxSprites';
+import { arrivalDarkness, entryPoint, isBossArrival, type EntryPoint } from '../entities/gates';
 import {
+  bossArrivalFx,
   enemyDeathFx,
   fxSpawns,
   heroAbilityFx,
@@ -47,6 +49,7 @@ import {
 import {
   abilityImpact,
   advanceImpacts,
+  BOSS_ARRIVAL_IMPACT,
   BOSS_DEATH_IMPACT,
   isFrozen,
   NO_IMPACTS,
@@ -133,7 +136,7 @@ import { makeSavedGame, playerLevel, type SavedGame } from '../progress/savedGam
 import { dropSavedGame, keepSavedGame } from '../progress/savedGameSync';
 import { listen, soundEventsSince, type Heard } from '../ui/soundEvents';
 import { loadSoundsInBackground, SoundPlayer } from '../ui/SoundPlayer';
-import { ENDING_LINE } from '../ui/setting';
+import { BOSS_NOTICE, ENDING_LINE } from '../ui/setting';
 import { fitTextToWidth, setColorIfChanged } from '../ui/text';
 import { Tutorial } from '../ui/tutorial';
 import { volumeLabel } from '../ui/volume';
@@ -228,6 +231,9 @@ const NO_OFFSET: Point = { x: 0, y: 0 };
 
 const FROZEN: Tint = { fill: false, color: FROZEN_TINT };
 
+/** How far past its gate a boss's rift opens, in px along the road. */
+const BOSS_RIFT_AHEAD = 30;
+
 /** How close to a shot's landing spot an enemy may be and still have been hit by it. */
 const STRIKE_MARGIN = 12;
 
@@ -320,6 +326,14 @@ export class GameScene extends Phaser.Scene {
   private knownLevels = new Map<number, number>();
   /** Heavy hits freezing and shaking the picture (only drawn: see `impacts`). Also read by the browser tests. */
   private impacts: ImpactState = NO_IMPACTS;
+  /** Where each road comes onto the map, by path index. */
+  private entries: EntryPoint[] = [];
+  /** When the latest boss arrived, to darken the map for a moment; null before any. */
+  private bossArrivalTick: number | null = null;
+  /** The wave whose boss was last announced: two bosses in a wave get one notice. */
+  private bossNoticeWave = -1;
+  /** Darkens the map, under the effects and the interface, while a boss arrives. */
+  private darkness!: Phaser.GameObjects.Rectangle;
   /** The tick the units and effects were last drawn for: during a freeze, the one they hold. */
   private playfieldTick = -1;
 
@@ -442,6 +456,9 @@ export class GameScene extends Phaser.Scene {
     this.shownHeals.clear();
     this.impacts = NO_IMPACTS;
     this.playfieldTick = -1;
+    this.entries = this.level.paths.map((road) => entryPoint(road, this.level));
+    this.bossArrivalTick = null;
+    this.bossNoticeWave = -1;
     this.fx = new FxSprites(this);
     this.findSpriteShots();
     this.selectedHeroId = this.coop
@@ -470,6 +487,13 @@ export class GameScene extends Phaser.Scene {
     this.createHeroViews();
     this.burstLayer = this.add.graphics().setDepth(BURST_DEPTH);
     this.overlay = this.add.graphics().setDepth(4);
+    // Over the units, under the effects: a rift opening glows out of the dark.
+    this.darkness = this.add
+      .rectangle(0, 0, this.level.width, this.level.height, 0x0a0614)
+      .setOrigin(0)
+      .setDepth(3.4)
+      .setAlpha(0)
+      .setVisible(false);
     this.createInterface();
     this.bindInput();
   }
@@ -509,6 +533,8 @@ export class GameScene extends Phaser.Scene {
 
   /** Draws the units, effects and marks where the game has them now. */
   private syncPlayfield(alpha: number): void {
+    const dark = this.bossArrivalTick === null ? 0 : arrivalDarkness(this.game_.tick - this.bossArrivalTick);
+    this.darkness.setAlpha(dark).setVisible(dark > 0);
     this.fx.sync(this.game_.tick);
     this.syncEnemies(this.game_.phase === 'wave' ? alpha : 0);
     this.syncRemains();
@@ -1216,6 +1242,10 @@ export class GameScene extends Phaser.Scene {
       if (!view) {
         view = this.createEnemyView(enemy);
         fresh.push(view);
+        const entry = this.entries[enemy.path];
+        if (entry && isBossArrival(enemy.type, enemy.distance, entry)) {
+          this.announceBoss(this.level.paths[enemy.path], entry, tick);
+        }
       }
       view.sprite.setScale(style.scale * popInScale(view.popTick === null ? null : tick - view.popTick));
       if (view.rising) {
@@ -1340,6 +1370,27 @@ export class GameScene extends Phaser.Scene {
     }
     this.enemyEffects = activeEnemyEffects(this.enemyEffects, tick);
     this.lastDrawn = { tick, lives: game.lives };
+  }
+
+  /**
+   * A boss comes onto the map: a rift tears open at its gate, the map darkens
+   * and rumbles, and the first of the wave is announced. Every player sees it
+   * at the same point of the game: when the boss appears in it.
+   */
+  private announceBoss(road: Path, entry: EntryPoint, tick: number): void {
+    const fx = bossArrivalFx();
+    if (this.fx.canPlay(fx)) {
+      // A step in front of the gate, so the whole rift is on screen.
+      const at = pointAt(road, entry.distance + BOSS_RIFT_AHEAD);
+      const y = at.y + FOOT_DROP;
+      this.fx.play(fxSpawns(fx, { fromX: at.x, fromY: y, x: at.x, y, radius: 0 }), tick);
+    }
+    this.queueImpact(BOSS_ARRIVAL_IMPACT, tick);
+    this.bossArrivalTick = tick;
+    if (this.bossNoticeWave !== this.game_.waveIndex) {
+      this.bossNoticeWave = this.game_.waveIndex;
+      this.showNotice(BOSS_NOTICE);
+    }
   }
 
   private createEnemyView(enemy: Enemy): EnemyView {

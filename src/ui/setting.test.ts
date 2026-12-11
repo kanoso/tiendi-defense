@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_SHORT_NAME, ENDING_LINE, GAME_SUBTITLE, GAME_TITLE } from './setting';
+import { APP_SHORT_NAME, BOSS_NOTICE, ENDING_LINE, GAME_SUBTITLE, GAME_TITLE } from './setting';
 
 describe('the setting', () => {
   it('names the game, with a short name a phone home screen does not cut', () => {
@@ -10,7 +10,7 @@ describe('the setting', () => {
   });
 
   it('keeps its story to single short lines', () => {
-    for (const line of [GAME_SUBTITLE, ...Object.values(ENDING_LINE)]) {
+    for (const line of [GAME_SUBTITLE, BOSS_NOTICE, ...Object.values(ENDING_LINE)]) {
       expect(line).not.toContain('\n');
       expect(line.length).toBeLessThanOrEqual(70);
     }

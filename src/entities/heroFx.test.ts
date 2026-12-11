@@ -7,6 +7,7 @@ import {
   fxFrameName,
   fxPosition,
   fxSpawns,
+  bossArrivalFx,
   heroAbilityFx,
   heroHealFx,
   heroHealSpawns,
@@ -491,6 +492,13 @@ describe('ally heals', () => {
   });
 });
 
+describe('boss arrival', () => {
+  it('tears a rift open on the floor, long enough to be noticed', () => {
+    expect(bossArrivalFx()).toMatchObject([{ name: 'spawn-portal', at: 'spot' }]);
+    expect(bossArrivalFx()[0].ticks).toBeGreaterThanOrEqual(120);
+  });
+});
+
 describe('fxSpawns', () => {
   const sheetUse = (use: Partial<FxUse>): FxUse => ({ name: 'arrow', ticks: 10, at: 'spot', ...use });
   const action = { fromX: 100, fromY: 200, x: 160, y: 120, radius: 50 };
@@ -664,6 +672,7 @@ describe('FX_SHEETS', () => {
       ...towers,
       ...enemies,
       ...HERO_TYPES.flatMap((type) => names(heroHealFx(type))),
+      ...names(bossArrivalFx()),
     ]);
     expect([...used].sort()).toEqual(Object.keys(FX_SHEETS).sort());
   });

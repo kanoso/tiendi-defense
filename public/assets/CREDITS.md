@@ -71,6 +71,7 @@ licencia está en `fx/LICENSE-pixelfx.txt` y debe acompañar a estos archivos.
 | `dark-explosion.png` | `shadow/dark-explosion` | Muerte del jefe | `--sheet --fps 15`, recortado a 100 px |
 | `zap-hit.png` | `lightning/zap-hit` | Cada enemigo alcanzado por el Rayo | `--sheet` |
 | `arcane-beam.png` | `arcane/arcane-beam` | Disparo de Desintegrar | `--sheet --fps 15 --no-actor`, con el rayo alargado (ver abajo) |
+| `spawn-portal.png` | `spawn/spawn-portal` | Llegada de un jefe, en la entrada de su camino | `--sheet --fps 15 --no-actor`, recortado a 88 px |
 | `heal-burst.png` | `pickups/collect-burst` | Curación de Grajo sobre un aliado | `--sheet --no-actor` en verde, recortado a 28 px y cortado a sus primeros 14 cuadros (ver abajo) |
 
 "Recortado a N px" quiere decir que cada cuadro se desvanece hacia el borde del
@@ -95,6 +96,7 @@ python tools/fx-clamp.py healing-bloom.png healing-bloom.json healing-bloom.png 
 python tools/fx-clamp.py snowflake-burst.png snowflake-burst.json snowflake-burst.png 70 106 76 85
 python tools/fx-clamp.py frost-nova.png frost-nova.json frost-nova.png 144 150 81 90
 python tools/fx-clamp.py dark-explosion.png dark-explosion.json dark-explosion.png 140 160 80 100
+python tools/fx-clamp.py spawn-portal.png spawn-portal.json spawn-portal.png 104 110 72 88
 ```
 
 `cannon-blast.png` es el primer 0,73 s de `explosions/small-explosion` (el
@@ -143,7 +145,8 @@ que empiece en la torre (ver `fxCrop` en `src/entities/heroFx.ts`).
 
 El centro del recorte es el pivote del efecto (donde toca el suelo), salvo en
 `crit-hit`, donde es el destello (86, 80), en `mana-burst`, la explosión, y en
-`dark-explosion`, la esfera (140, 160).
+`dark-explosion`, la esfera (140, 160), y en `spawn-portal`, un poco por encima
+de la grieta (104, 110), para que quepa la columna de luz que sale de ella.
 
 La paleta `arcane` de pixelfx es
 `["#140a26","#2b1252","#481c88","#6b2cc0","#9a48ec","#c684ff","#ecc8ff","#ffffff"]`.

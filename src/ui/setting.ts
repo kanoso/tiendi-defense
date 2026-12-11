@@ -12,6 +12,9 @@ export const APP_SHORT_NAME = 'Valdemora';
 /** One line under the title in the menu. */
 export const GAME_SUBTITLE = 'Se abrió un portal y la Horda del Abismo marcha sobre Valdemora.';
 
+/** The notice when a boss comes onto the map. */
+export const BOSS_NOTICE = '¡Un Señor del Abismo cruza el portal!';
+
 /** One line under the big title when a game ends. */
 export const ENDING_LINE = {
   won: 'La Horda retrocede. Valdemora resiste un día más.',
