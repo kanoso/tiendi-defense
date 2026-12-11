@@ -120,7 +120,8 @@ export class HeroCards {
       card.frame.setStrokeStyle(2, hero.id === selectedHeroId ? SELECTION_COLOR : DIM_BORDER);
       const mine = !owners || owners.own.includes(hero.id);
       const owner = owners && !mine ? ` · ${owners.nameOf(hero.id) ?? '—'}` : '';
-      card.title.setText(`${hero.id}  ${HERO_STYLE[hero.type].name} · Nv ${hero.level}${owner}`);
+      // The card is narrow: the short name, never the full one.
+      card.title.setText(`${hero.id}  ${HERO_STYLE[hero.type].shortName} · Nv ${hero.level}${owner}`);
       // Another player's hero is shown, but dimmed: it cannot be ordered from here.
       card.frame.setAlpha(mine ? 1 : 0.6);
       card.title.setAlpha(mine ? 1 : 0.7);

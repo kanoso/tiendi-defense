@@ -1,7 +1,10 @@
-# Tower Defense Heroes
+# Valdemora: La Última Guardia
 
-Juego de defensa de torres en 2D para el navegador. Además de construir torres,
-el jugador mueve a cuatro héroes por el mapa, cada uno con su rol y sus habilidades.
+Juego de defensa de torres en 2D para el navegador. Un portal se abrió y la Horda
+del Abismo marcha sobre el reino de Valdemora; solo resiste lo que queda de la
+guardia real. Además de construir torres, el jugador mueve a cuatro héroes por el
+mapa, cada uno con su rol y sus habilidades: Sir Bruno, el Escudo (guerrero), Lira
+de los Robles (arquera), Maese Orlan (mago) y Grajo, el Sanador (soporte).
 
 **Jugar:** https://kanoso.github.io/tiendi-defense/
 

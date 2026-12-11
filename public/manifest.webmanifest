@@ -1,7 +1,7 @@
 {
-  "name": "Tower Defense Heroes",
-  "short_name": "TD Heroes",
-  "description": "Defiende el camino con torres y cuatro héroes que mueves tú. Solo o en cooperativo.",
+  "name": "Valdemora: La Última Guardia",
+  "short_name": "Valdemora",
+  "description": "Defiende Valdemora de la Horda del Abismo con torres y cuatro héroes que mueves tú. Solo o en cooperativo.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

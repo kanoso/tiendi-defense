@@ -1,6 +1,8 @@
-# Tower Defense Heroes — Definición y alcance
+# Valdemora: La Última Guardia — Definición y alcance
 
-Estado: en desarrollo · Definido: 2026-11-11 · Última actualización: 2026-11-14
+Durante el desarrollo el juego se llamó *Tower Defense Heroes*; el repositorio y la dirección publicada conservan ese nombre.
+
+Estado: en desarrollo · Definido: 2026-11-11 · Última actualización: 2026-11-15
 
 ## 0. Avance
 
@@ -89,10 +91,10 @@ Los héroes atacan solos al enemigo más cercano dentro de su alcance. El jugado
 
 | Héroe | Rol | Ataque básico | Habilidad | Punto débil |
 |---|---|---|---|---|
-| Guerrero | Bloquea el paso | Cuerpo a cuerpo; detiene hasta 2 enemigos | Golpe sísmico: aturde en área | No alcanza enemigos voladores |
-| Mago | Daño en área | Proyectil que explota | Meteoro: daño alto en una zona | Poca vida, ataque lento |
-| Arquera | Un solo objetivo a distancia | Flecha rápida de largo alcance | Ráfaga: dispara a todos en su alcance | Daño bajo contra armadura |
-| Soporte | Cura y ralentiza | Rayo débil que ralentiza | Zona de hielo: ralentiza y cura aliados dentro | Casi no hace daño |
+| Guerrero (Sir Bruno, el Escudo) | Bloquea el paso | Cuerpo a cuerpo; detiene hasta 2 enemigos | Golpe sísmico: aturde en área | No alcanza enemigos voladores |
+| Mago (Maese Orlan) | Daño en área | Proyectil que explota | Meteoro: daño alto en una zona | Poca vida, ataque lento |
+| Arquera (Lira de los Robles) | Un solo objetivo a distancia | Flecha rápida de largo alcance | Ráfaga: dispara a todos en su alcance | Daño bajo contra armadura |
+| Soporte (Grajo, el Sanador) | Cura y ralentiza | Rayo débil que ralentiza | Zona de hielo: ralentiza y cura aliados dentro | Casi no hace daño |
 
 **Reglas comunes**
 
@@ -230,7 +232,7 @@ De 2 a 4 jugadores defienden juntos el mismo mapa.
 
 ## 10. Decisiones pendientes
 
-- Ambientación y nombres de los 4 héroes.
+- ~~Ambientación y nombres de los 4 héroes~~ — resuelto: «Reino bajo asedio». Un portal se abrió y la Horda del Abismo (demonios y orcos, y también no muertos, chamanes y ogros, al mando del Señor del Portal) marcha sobre el reino de Valdemora; los cuatro héroes son lo que queda de la guardia real. El juego pasa a llamarse **Valdemora: La Última Guardia** («Valdemora» en la pantalla de inicio del teléfono). Los héroes son Sir Bruno, el Escudo (Guerrero), Lira de los Robles (Arquera), Maese Orlan (Mago) y Grajo, el Sanador (Soporte). El menú muestra el nombre completo con el rol debajo; donde falta espacio (la barra de héroes de la partida, la sala del cooperativo y los avisos) se usa el nombre corto: Bruno, Lira, Orlan y Grajo. Los mapas conservan sus nombres; la Fortaleza es el último bastión. Los nombres están en `HERO_STYLE` (`src/entities/styles.ts`) y el título y las frases, en `src/ui/setting.ts`; los identificadores internos de los héroes no cambian.
 - ~~Origen del arte~~ — resuelto: paquetes de Kenney y, para héroes y enemigos, de 0x72, todos con licencia CC0 (detalle en `public/assets/CREDITS.md`). Se puede reemplazar por arte propio sin tocar la lógica.
 - ~~Música de fondo~~ — resuelto: «JRPG Epic Rock Battle Theme #1» de HydroGene (CC0), en bucle, al 12 % del volumen elegido.
 - ~~Si el juego debe funcionar en móvil desde el MVP o recién en la fase 4~~ — resuelto: en la fase 4 (controles táctiles, aviso para girar el teléfono, instalable en la pantalla de inicio).

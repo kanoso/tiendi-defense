@@ -32,7 +32,7 @@ const OFF_RIGHT = GAME_WIDTH + 30;
 const meadow: GameMap = {
   id: 'meadow',
   name: 'Pradera',
-  blurb: 'Un solo camino con curvas amplias.',
+  blurb: 'Los campos del reino: un solo camino, de curvas amplias.',
   level: {
     ...sharedRules,
     waves: standardWaves,
@@ -76,7 +76,7 @@ const meadow: GameMap = {
 const canyon: GameMap = {
   id: 'canyon',
   name: 'Desfiladero',
-  blurb: 'El enemigo entra por la derecha y el camino se pliega sobre sí mismo.',
+  blurb: 'La Horda baja por la derecha y el paso se pliega sobre sí mismo.',
   level: {
     ...sharedRules,
     // Its long folds keep enemies under fire for longer, so they come tougher.
@@ -132,7 +132,7 @@ const SHARED_STRETCH = [
 const crossroads: GameMap = {
   id: 'crossroads',
   name: 'Encrucijada',
-  blurb: 'Dos entradas que se unen: hay que repartir la defensa.',
+  blurb: 'La Horda llega por dos caminos que se unen: reparte la defensa.',
   level: {
     ...sharedRules,
     waves: standardWaves.map((wave) => wave.map((group, index) => ({ ...group, path: index % 2 }))),
@@ -176,7 +176,7 @@ const crossroads: GameMap = {
 const swamp: GameMap = {
   id: 'swamp',
   name: 'Pantano',
-  blurb: 'Un camino largo entre aguas: esqueletos que se levantan y chamanes que curan.',
+  blurb: 'Un camino largo entre aguas muertas: esqueletos que se levantan y chamanes que curan.',
   endlessExtras: swampEndless,
   // Specialized towers outlast the campaign's growth: endless grows steeper here.
   endlessHpGrowth: 0.085,
@@ -234,7 +234,7 @@ const INNER_ROAD = [
 const fortress: GameMap = {
   id: 'fortress',
   name: 'Fortaleza',
-  blurb: 'Dos puertas, al oeste y al este, que se unen ante la muralla.',
+  blurb: 'El último bastión: dos puertas, al oeste y al este, y la Horda entera ante la muralla.',
   endlessExtras: fortressEndless,
   endlessHpGrowth: 0.0425,
   level: {

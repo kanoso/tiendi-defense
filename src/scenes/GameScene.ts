@@ -109,6 +109,7 @@ import { makeSavedGame, playerLevel, type SavedGame } from '../progress/savedGam
 import { dropSavedGame, keepSavedGame } from '../progress/savedGameSync';
 import { listen, soundEventsSince, type Heard } from '../ui/soundEvents';
 import { loadSoundsInBackground, SoundPlayer } from '../ui/SoundPlayer';
+import { ENDING_LINE } from '../ui/setting';
 import { setColorIfChanged } from '../ui/text';
 import { Tutorial } from '../ui/tutorial';
 import { volumeLabel } from '../ui/volume';
@@ -290,6 +291,8 @@ export class GameScene extends Phaser.Scene {
   private fullscreenButton: Phaser.GameObjects.Text | null = null;
   /** Title of the pause and of the end of the game. */
   private bigTitle!: Phaser.GameObjects.Text;
+  /** A line of story under the big title when the game ends. */
+  private endLine!: Phaser.GameObjects.Text;
   /** Every button on screen, by what it does. Also read by the browser tests. */
   private controls!: Record<
     'wave' | 'sound' | 'skip' | 'resume' | 'pauseMenu' | 'retry' | 'endMenu',
@@ -836,8 +839,8 @@ export class GameScene extends Phaser.Scene {
       );
       this.showNotice(
         unlocked === -1
-          ? `${style.name} sube a nivel ${hero.level}`
-          : `${style.name} sube a nivel ${hero.level}: ${style.abilities[unlocked]} disponible ` +
+          ? `${style.shortName} sube a nivel ${hero.level}`
+          : `${style.shortName} sube a nivel ${hero.level}: ${style.abilities[unlocked]} disponible ` +
               `(${hero.id}, luego ${ABILITY_KEYS[unlocked]})`,
       );
     }
@@ -1541,7 +1544,7 @@ export class GameScene extends Phaser.Scene {
     // One big title shared by the pause and the end of the game, with the two
     // choices that make sense in each case right under it.
     this.bigTitle = this.add
-      .text(width / 2, height / 2 - 44, '', {
+      .text(width / 2, height / 2 - 56, '', {
         fontFamily: FONT,
         fontSize: '60px',
         fontStyle: 'bold',
@@ -1551,6 +1554,18 @@ export class GameScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(20);
+    this.endLine = this.add
+      .text(width / 2, height / 2 - 8, '', {
+        fontFamily: FONT,
+        fontSize: '17px',
+        fontStyle: 'italic',
+        color: '#e9e2c8',
+        stroke: '#1b1f17',
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5)
+      .setDepth(20)
+      .setVisible(false);
     const choice = (offset: number, label: string, onClick: () => void, primary = false) =>
       this.button(width / 2 + offset, height / 2 + 26, label, onClick, { width: 170, primary })
         .setOrigin(0.5)
@@ -1655,6 +1670,9 @@ export class GameScene extends Phaser.Scene {
     const defeat = endless ? `${game.score} puntos` : 'Derrota';
     const title = over ? (game.phase === 'won' ? `Victoria ${earned}` : defeat) : 'Pausa';
     this.bigTitle.setText(title).setVisible(over || this.paused);
+    const ending = game.phase === 'won' ? ENDING_LINE.won : endless ? ENDING_LINE.endless : ENDING_LINE.lost;
+    if (over && this.endLine.text !== ending) this.endLine.setText(ending);
+    this.endLine.setVisible(over);
     this.controls.resume.setVisible(this.paused && !over);
     this.controls.pauseMenu.setVisible(this.paused && !over);
     this.controls.retry.setVisible(over && !this.coop);

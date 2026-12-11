@@ -22,6 +22,8 @@ export interface Snapshot {
   targetingHeroId: number | null;
   menu: string[];
   endTitle: string | null;
+  /** The line of story under the end title, once the game is over. */
+  endLine: string | null;
   /** The message shown near the top, while it is visible. */
   notice: string | null;
   /** The line under the status bar: a tutorial step or the key summary. */
@@ -64,6 +66,7 @@ export function snapshot(page: Page): Promise<Snapshot> {
       targetingHeroId: scene.aim ? scene.aim.heroId : null,
       menu: scene.towerMenu.entries.map((entry: any) => entry.text.text),
       endTitle: game.phase === 'won' || game.phase === 'lost' ? scene.bigTitle.text : null,
+      endLine: scene.endLine.visible ? scene.endLine.text : null,
       notice: scene.notice.alpha > 0 ? scene.notice.text : null,
       hint: scene.hint.text,
       tick: game.tick,

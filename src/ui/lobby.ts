@@ -290,9 +290,13 @@ export function openLobby(options: LobbyOptions): void {
       const heroId = index + 1;
       const owner = room.players.find((player) => player.heroes.includes(heroId));
       const mine = owner !== undefined && owner.id === me;
-      const choice = button(HERO_STYLE[spawn.type].name, () => link?.session.pick(heroId));
+      // Four of these share a row on a phone: the short name, and under it the
+      // role, so a player knows what each one does, and who has it.
+      const style = HERO_STYLE[spawn.type];
+      const choice = button(style.shortName, () => link?.session.pick(heroId));
       choice.id = `lobby-hero-${heroId}`;
-      choice.append(element('span', owner ? (mine ? 'Tuyo' : owner.name) : 'Libre', 'who'));
+      const who = owner ? (mine ? 'Tuyo' : owner.name) : 'Libre';
+      choice.append(element('span', `${style.role} · ${who}`, 'who'));
       if (mine) choice.classList.add('mine');
       // Someone else's hero cannot be taken from them.
       if (owner && !mine) choice.disabled = true;
