@@ -175,6 +175,23 @@ export function towerShotSpawns(
 const ENEMY_DEATH_FX: FxUse[] = [{ name: 'poof', ticks: 40, at: 'spot' }];
 const BOSS_DEATH_FX: FxUse[] = [{ name: 'dark-explosion', ticks: 120, at: 'spot' }];
 
+/** How long the faint ring showing a blast's real area stays on the ground. */
+export const SPLASH_RING_TICKS = 30;
+const SPLASH_RING_ALPHA = 0.22;
+/** Towers whose blast sprite is smaller than their splash: a ring shows the real area. */
+const SPLASH_RING_TOWERS: ReadonlySet<string> = new Set(['cannon']);
+
+/** The ring under a tower's blast `age` ticks after the shot, or null when there is none. */
+export function towerSplashRing(
+  towerType: string,
+  splashRadius: number,
+  age: number,
+): { radius: number; alpha: number } | null {
+  if (!SPLASH_RING_TOWERS.has(towerType) || splashRadius <= 0) return null;
+  if (age < 0 || age >= SPLASH_RING_TICKS) return null;
+  return { radius: splashRadius, alpha: SPLASH_RING_ALPHA * (1 - age / SPLASH_RING_TICKS) };
+}
+
 export function enemyDeathFx(enemyType: string): readonly FxUse[] {
   return enemyType === 'boss' ? BOSS_DEATH_FX : ENEMY_DEATH_FX;
 }

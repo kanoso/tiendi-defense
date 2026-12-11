@@ -10,6 +10,7 @@ import { openAccountPanel } from '../ui/accountPanel';
 import { continueLabel, type SavedGame } from '../progress/savedGame';
 import { latestSavedGame, localSavedGame } from '../progress/savedGameSync';
 import { clearTicket, loadTicket, tabStore } from '../net/rejoinTicket';
+import { loadFxInBackground } from '../entities/fxSprites';
 import { createIdleAnimations, idleAnimation, keepSpritesCrisp, loadSprites } from '../entities/sprites';
 import { FONT, GROUND_SCALE, HERO_STYLE, SELECTION_COLOR } from '../entities/styles';
 import {
@@ -185,6 +186,8 @@ export class MenuScene extends Phaser.Scene {
       return;
     }
 
+    // While the player picks a map, so the first second of the game already has its effects.
+    loadFxInBackground(this);
     keepSpritesCrisp(this);
     createIdleAnimations(this);
     this.add

@@ -16,6 +16,8 @@ import {
   towerShotFx,
   towerShotSpawns,
   shotBoltAlpha,
+  SPLASH_RING_TICKS,
+  towerSplashRing,
   type FxName,
   type FxSpawn,
   type FxUse,
@@ -165,6 +167,43 @@ describe('tower effects', () => {
     const single = towerShotSpawns(arrow, origin, { x: 40, y: 40 });
     expect(single).toHaveLength(1);
     expect(single[0]).toMatchObject({ x: 0, y: 0, toX: 40, toY: 40 });
+  });
+});
+
+describe('towerSplashRing', () => {
+  const cannon = sharedRules.towerTypes.cannon;
+  const cannonLevels = [
+    ...cannon.levels.map((level) => [null, level] as const),
+    ...(cannon.branches ?? []).flatMap((b) => b.levels.map((level) => [b.id, level] as const)),
+  ];
+
+  it.each(cannonLevels)('rings the real splash of cannon %s', (_branch, level) => {
+    expect(level.splashRadius).toBeGreaterThan(0);
+    expect(towerSplashRing('cannon', level.splashRadius, 0)?.radius).toBe(level.splashRadius);
+  });
+
+  it('covers both cannon branches, Mortero and Bombarda', () => {
+    expect((cannon.branches ?? []).map((b) => b.id).sort()).toEqual(['bombarda', 'mortero']);
+  });
+
+  it('rings no other tower and no shot without splash', () => {
+    expect(towerSplashRing('archery', 40, 0)).toBeNull();
+    expect(towerSplashRing('ice', 40, 0)).toBeNull();
+    expect(towerSplashRing('arcane', 40, 0)).toBeNull();
+    expect(towerSplashRing('cannon', 0, 0)).toBeNull();
+  });
+
+  it('fades out by itself, staying faint', () => {
+    const alphas = Array.from({ length: SPLASH_RING_TICKS }, (_, age) => towerSplashRing('cannon', 50, age)!.alpha);
+    expect(Math.max(...alphas)).toBeLessThanOrEqual(0.25);
+    for (let i = 1; i < alphas.length; i++) expect(alphas[i]).toBeLessThan(alphas[i - 1]);
+    expect(towerSplashRing('cannon', 50, SPLASH_RING_TICKS)).toBeNull();
+    expect(towerSplashRing('cannon', 50, -1)).toBeNull();
+  });
+
+  it('is gone before the fastest cannon shoots again, so rings never pile up', () => {
+    const fastest = Math.min(...cannonLevels.map(([, level]) => level.attackIntervalTicks));
+    expect(SPLASH_RING_TICKS).toBeLessThan(fastest);
   });
 });
 

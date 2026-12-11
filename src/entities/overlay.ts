@@ -28,7 +28,7 @@ import {
 } from './styles';
 import { drawCastEffect, drawZone, type CastEffect } from './abilityEffects';
 import { drawEnemyEffect, type EnemyEffect } from './enemyEffects';
-import { heroShotBolt, shotBoltAlpha, towerFxKey } from './heroFx';
+import { heroShotBolt, shotBoltAlpha, towerFxKey, towerSplashRing } from './heroFx';
 import { headRise, UNIT_SHEETS } from './units';
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -123,6 +123,25 @@ function drawTowerMarks(g: Graphics, { game, level, menuSlot, spriteTowerShots }
     if (!spriteTowerShots.has(towerFxKey(tower.type, tower.branch))) drawTowerShot(g, game, origin, tower.lastShot, stats);
   }
 }
+
+/**
+ * The faint ring of real blast area under a tower's blast sprite. It goes on the burst
+ * layer, under the units and the sprite, and only for towers whose shot is a sprite.
+ */
+export function drawSplashRings(g: Graphics, { game, level, spriteTowerShots }: SplashRingView): void {
+  for (const tower of game.towers) {
+    const shot = tower.lastShot;
+    if (!shot || !spriteTowerShots.has(towerFxKey(tower.type, tower.branch))) continue;
+    const ring = towerSplashRing(tower.type, towerStats(level, tower).splashRadius, game.tick - shot.tick);
+    if (!ring) continue;
+    g.fillStyle(SPLASH_COLOR, ring.alpha);
+    g.fillCircle(shot.x, shot.y, ring.radius);
+    g.lineStyle(1, SPLASH_COLOR, ring.alpha * 2);
+    g.strokeCircle(shot.x, shot.y, ring.radius);
+  }
+}
+
+export type SplashRingView = Pick<OverlayView, 'game' | 'level' | 'spriteTowerShots'>;
 
 function drawTowerShot(
   g: Graphics,

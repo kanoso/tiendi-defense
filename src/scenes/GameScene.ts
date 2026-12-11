@@ -42,7 +42,7 @@ import {
   towerShotFx,
   towerShotSpawns,
 } from '../entities/heroFx';
-import { drawOverlay, type Aim } from '../entities/overlay';
+import { drawOverlay, drawSplashRings, type Aim } from '../entities/overlay';
 import {
   activeEnemyEffects,
   addEnemyEffect,
@@ -1470,6 +1470,11 @@ export class GameScene extends Phaser.Scene {
 
   private drawBursts(): void {
     this.burstLayer.clear();
+    drawSplashRings(this.burstLayer, {
+      game: this.game_,
+      level: this.level,
+      spriteTowerShots: this.spriteTowerShots,
+    });
     for (const effect of this.enemyEffects) {
       if (effect.kind === 'splitPuff') drawEnemyEffect(this.burstLayer, effect, this.game_.tick);
     }
