@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { MAPS } from '../src/data/maps';
 import { HERO_STYLE } from '../src/entities/styles';
+import { TUTORIAL_STEPS } from '../src/ui/tutorial';
 import { ENDING_LINE, GAME_SUBTITLE, GAME_TITLE } from '../src/ui/setting';
 import { forceDefeat, openGame, snapshot } from './game';
 
@@ -26,8 +28,8 @@ interface MenuLayout {
   heroCards: { heroType: string; panel: Rect; texts: (Rect & { text: string })[] }[];
 }
 
-const overlaps = (a: Rect, b: Rect): boolean =>
-  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const overlaps = (a: Rect, b: Rect, margin = 0): boolean =>
+  a.left < b.right + margin && b.left < a.right + margin && a.top < b.bottom + margin && b.top < a.bottom + margin;
 
 const inside = (inner: Rect, outer: Rect): boolean =>
   inner.left >= outer.left && inner.right <= outer.right && inner.top >= outer.top && inner.bottom <= outer.bottom;
@@ -81,12 +83,62 @@ test('the menu shows the title, its line of story and the heroes by name, nothin
   await checkMenu(page);
 });
 
+/** How close a portal may come to the interface: none of it may touch. */
+const PORTAL_MARGIN = 2;
+
+/**
+ * Plays through every line the bar under the status can show on `mapId`
+ * (each tutorial step, then the controls for keys and for touch), checking
+ * that no portal at a gate touches any text or button of the interface.
+ */
+async function checkPortalsClearOfInterface(page: Page, mapId: string): Promise<void> {
+  await page.goto(`/?map=${mapId}`);
+  await page.waitForFunction(() => Boolean((window as any).__game?.scene.getScene('game')?.towerMenu));
+  const check = async (moment: string, hint: string) => {
+    await expect.poll(() => page.evaluate(() => (window as any).__game.scene.getScene('game').hint.text)).toContain(hint);
+    const { portals, hud } = await page.evaluate(() => (window as any).__game.scene.getScene('game').describeHudForTests());
+    expect(portals.length, mapId).toBeGreaterThan(0);
+    for (const portal of portals) {
+      for (const item of hud) {
+        expect(overlaps(portal, item, PORTAL_MARGIN), `${mapId}, ${moment}: the portal touches «${item.name}»`).toBe(false);
+      }
+    }
+  };
+  for (const [index, step] of TUTORIAL_STEPS.entries()) {
+    await page.evaluate((at) => {
+      (window as any).__game.scene.getScene('game').tutorial.step = at;
+    }, index);
+    await check(`tutorial step ${index + 1}`, step.text);
+  }
+  await page.evaluate(() => (window as any).__game.scene.getScene('game').skipTutorial());
+  await check('key controls', await page.evaluate(() => (window as any).__game.scene.getScene('game').hint.text));
+  await page.evaluate(() => {
+    (window as any).__game.scene.getScene('game').usingTouch = true;
+  });
+  await expect
+    .poll(() => page.evaluate(() => (window as any).__game.scene.getScene('game').hint.text))
+    .toContain('Toca');
+  await check('touch controls', await page.evaluate(() => (window as any).__game.scene.getScene('game').hint.text));
+}
+
+for (const map of MAPS) {
+  test(`on ${map.name}, no portal touches the interface`, async ({ page }) => {
+    await checkPortalsClearOfInterface(page, map.id);
+  });
+}
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
 
   test('the menu shows the same, nothing overlapping', async ({ page }) => {
     await checkMenu(page);
   });
+
+  for (const map of MAPS) {
+    test(`on ${map.name}, no portal touches the interface`, async ({ page }) => {
+      await checkPortalsClearOfInterface(page, map.id);
+    });
+  }
 
   test('the hero bar names each hero short enough to fit its card', async ({ page }) => {
     await openGame(page);

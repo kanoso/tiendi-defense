@@ -1,5 +1,6 @@
 import { pointAt, type Path } from '../core/path';
 import { FX_SHEETS } from './heroFx';
+import { FOOT_DROP } from './units';
 
 /**
  * Where the Horde comes onto the map: each road starts off screen, and its
@@ -71,4 +72,22 @@ export function arrivalDarkness(age: number): number {
   if (age < 0 || age >= ARRIVAL_DARK_TICKS) return 0;
   if (age < ARRIVAL_DARK_IN) return (ARRIVAL_DARK_MOST * (age + 1)) / ARRIVAL_DARK_IN;
   return (ARRIVAL_DARK_MOST * (ARRIVAL_DARK_TICKS - age)) / (ARRIVAL_DARK_TICKS - ARRIVAL_DARK_IN);
+}
+
+/**
+ * The visible part of a portal frame round its pivot, in screen px: the
+ * faint glow at the edges of the sheet's frames left out. Measured from
+ * public/assets/fx/horde-portal.png (alpha 40 and up, over all its frames).
+ */
+const PORTAL_BODY = { left: -30, right: 31, top: -54, bottom: 5 };
+
+/** Where the portal at `entry` is drawn on screen: it stands on the floor, `FOOT_DROP` under the gate. */
+export function portalRect(entry: EntryPoint): { left: number; top: number; right: number; bottom: number } {
+  const floorY = entry.y + FOOT_DROP;
+  return {
+    left: entry.x + PORTAL_BODY.left,
+    right: entry.x + PORTAL_BODY.right,
+    top: floorY + PORTAL_BODY.top,
+    bottom: floorY + PORTAL_BODY.bottom,
+  };
 }

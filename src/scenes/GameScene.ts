@@ -33,7 +33,7 @@ import { BlockedSpots } from '../entities/blockedSpots';
 import { drawBoard } from '../entities/board';
 import { blockedOffsets } from '../entities/crowd';
 import { FxSprites, loadFxInBackground } from '../entities/fxSprites';
-import { arrivalDarkness, entryPoint, isBossArrival, isFreshSpawn, type EntryPoint } from '../entities/gates';
+import { arrivalDarkness, entryPoint, isBossArrival, isFreshSpawn, portalRect, type EntryPoint } from '../entities/gates';
 import { HordeGates } from '../entities/hordeGates';
 import {
   bossArrivalFx,
@@ -142,6 +142,7 @@ import { dropSavedGame, keepSavedGame } from '../progress/savedGameSync';
 import { listen, soundEventsSince, type Heard } from '../ui/soundEvents';
 import { loadSoundsInBackground, SoundPlayer } from '../ui/SoundPlayer';
 import { BOSS_NOTICE, ENDING_LINE } from '../ui/setting';
+import { shiftClear, type Rect } from '../ui/hudLayout';
 import { fitTextToWidth, setColorIfChanged } from '../ui/text';
 import { Tutorial } from '../ui/tutorial';
 import { volumeLabel } from '../ui/volume';
@@ -161,6 +162,12 @@ const END_LINE_MARGIN = 40;
 
 const KEY_SUMMARY =
   '1-4: héroe · clic: mover · Q y W: habilidades · clic en +: torre · F: velocidad · P: pausa · M: volumen';
+
+/** Where the line under the status bar starts, and how wide it may wrap. */
+const HINT_LEFT = 16;
+const HINT_WIDTH = 500;
+/** Space the interface keeps from the portals at the gates. */
+const PORTAL_GAP = 6;
 
 const TOUCH_SUMMARY =
   'Toca un héroe o su tarjeta para elegirlo y el mapa para moverlo. Sus habilidades están en la tarjeta. Toca un + para construir.';
@@ -385,6 +392,10 @@ export class GameScene extends Phaser.Scene {
 
   private tutorial!: Tutorial;
   private hint!: Phaser.GameObjects.Text;
+  /** The map, difficulty and mode, under the buttons on the right. */
+  private gameLabel!: Phaser.GameObjects.Text;
+  /** Where the portals are drawn, for the interface to keep clear of. */
+  private portalRects: Rect[] = [];
   /** What the tutorial last saw, to tell when a wave starts or a tower appears. */
   private seenPhase: GameState['phase'] = 'preparing';
   private seenTowers = 0;
@@ -476,6 +487,7 @@ export class GameScene extends Phaser.Scene {
     this.impacts = NO_IMPACTS;
     this.playfieldTick = -1;
     this.entries = this.level.paths.map((road) => entryPoint(road, this.level));
+    this.portalRects = this.entries.map(portalRect);
     this.bossArrivalTick = null;
     this.bossNoticeWave = -1;
     this.fx = new FxSprites(this);
@@ -1737,14 +1749,14 @@ export class GameScene extends Phaser.Scene {
 
     // Shows the tutorial step during a first game, and the controls afterwards.
     this.hint = this.add
-      .text(16, 44, '', {
+      .text(HINT_LEFT, 44, '', {
         fontFamily: FONT,
         fontSize: '13px',
         fontStyle: 'bold',
         color: '#ffffff',
         stroke: '#1b1f17',
         strokeThickness: 3,
-        wordWrap: { width: 500 },
+        wordWrap: { width: HINT_WIDTH },
       })
       .setDepth(10);
 
@@ -1781,7 +1793,7 @@ export class GameScene extends Phaser.Scene {
       : null;
     const wave = topButton('Iniciar oleada', 132, () => this.startWaveOrToggleReady(), true);
 
-    this.add
+    this.gameLabel = this.add
       .text(width - 16, 50, this.describeGame(), {
         fontFamily: FONT,
         fontSize: '13px',
@@ -1795,6 +1807,10 @@ export class GameScene extends Phaser.Scene {
     const skip = this.button(width - 16, 72, 'Saltar tutorial', () => this.skipTutorial(), {
       width: 124,
     }).setOrigin(1, 0);
+    // The label and the button under it move left together, clear of a portal at the right edge.
+    const column = [this.gameLabel, skip];
+    const shift = shiftClear(unionRect(column.map(rectOf)), this.portalRects, 'right', PORTAL_GAP);
+    for (const text of column) text.setX(text.x + shift);
 
     this.heroCards = new HeroCards(
       this,
@@ -1885,6 +1901,42 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Writes the line under the status bar, moved right and wrapped narrower
+   * where it would cover a portal at the left edge. Its right end stays put.
+   */
+  private placeHint(text: string): void {
+    const hint = this.hint.setText(text);
+    let shift = 0;
+    // A narrower line can wrap onto one more row and reach a portal lower down.
+    for (let pass = 0; pass < 3; pass++) {
+      hint.setX(HINT_LEFT + shift).setWordWrapWidth(HINT_WIDTH - shift);
+      const atLeft = { left: HINT_LEFT, top: hint.y, right: HINT_LEFT + hint.width, bottom: hint.y + hint.height };
+      const next = shiftClear(atLeft, this.portalRects, 'left', PORTAL_GAP);
+      if (next === shift) return;
+      shift = next;
+    }
+    hint.setX(HINT_LEFT + shift).setWordWrapWidth(HINT_WIDTH - shift);
+  }
+
+  /**
+   * The interface on screen and the portals, for the browser tests to check
+   * that nothing covers another. Reads only.
+   */
+  describeHudForTests(): { portals: Rect[]; hud: (Rect & { name: string })[] } {
+    const named: [string, Phaser.GameObjects.Text | null | undefined][] = [
+      ['status', this.hud],
+      ['hint', this.hint],
+      ['gameLabel', this.gameLabel],
+      ['fullscreen', this.fullscreenButton],
+      ...Object.entries(this.controls),
+    ];
+    const hud = named
+      .filter((entry): entry is [string, Phaser.GameObjects.Text] => Boolean(entry[1]?.visible))
+      .map(([name, text]) => ({ name, ...rectOf(text) }));
+    return { portals: this.portalRects, hud };
+  }
+
   /** Who is in the shared game and who is still needed for the next wave. */
   private describePlayers(coop: CoopLink): string {
     if (coop.status === 'reconnecting') return 'Se perdió la conexión. Reconectando…';
@@ -1941,7 +1993,8 @@ export class GameScene extends Phaser.Scene {
 
     const lesson = this.tutorial.text;
     const controls = this.usingTouch ? TOUCH_SUMMARY : KEY_SUMMARY;
-    this.hint.setText(lesson ?? (this.coop ? this.describePlayers(this.coop) : controls));
+    const hint = lesson ?? (this.coop ? this.describePlayers(this.coop) : controls);
+    if (hint !== this.hint.text) this.placeHint(hint);
     setColorIfChanged(this.hint, lesson ? '#ffe066' : '#ffffff');
 
     this.controls.wave.setVisible(game.phase === 'preparing');
@@ -1989,6 +2042,22 @@ export class GameScene extends Phaser.Scene {
  */
 function setDepthIfChanged(sprite: Phaser.GameObjects.Image, depth: number): void {
   if (sprite.depth !== depth) sprite.setDepth(depth);
+}
+
+/** Where a text is drawn on screen. */
+function rectOf(text: Phaser.GameObjects.Text): Rect {
+  const bounds = text.getBounds();
+  return { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom };
+}
+
+/** The smallest box round all of `rects`. */
+function unionRect(rects: Rect[]): Rect {
+  return {
+    left: Math.min(...rects.map((rect) => rect.left)),
+    top: Math.min(...rects.map((rect) => rect.top)),
+    right: Math.max(...rects.map((rect) => rect.right)),
+    bottom: Math.max(...rects.map((rect) => rect.bottom)),
+  };
 }
 
 /** Colours a unit for a hit, or puts its own colours back. */
