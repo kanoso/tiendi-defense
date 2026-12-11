@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createGame, step, type Command, type GameState, type Level } from '../core/simulation';
 import { hashState } from '../core/stateHash';
 import { coopLevel } from './coopLevel';
-import { CoopSession } from './CoopSession';
+import { CoopSession, LAG_TICKS, MAX_CATCH_UP_TICKS } from './CoopSession';
 import {
   HASH_EVERY_TURNS,
   TURN_TICKS,
@@ -107,6 +107,41 @@ describe('pacing the game', () => {
     turn(2);
     expect(session.ticksBehind(0)).toBe(3 * TURN_TICKS);
     expect(session.ticksBehind(2 * TURN_TICKS)).toBe(TURN_TICKS);
+  });
+
+  it('asks for no extra steps while the game is only a little behind', () => {
+    for (let i = 0; i < 4; i++) turn(i);
+    expect(session.catchUpSteps(0)).toBe(0);
+  });
+
+  it('asks for enough extra steps to close a gap in one frame', () => {
+    for (let i = 0; i < 40; i++) turn(i);
+    const tick = 10 * TURN_TICKS;
+    const behind = session.ticksBehind(tick);
+    expect(tick + session.catchUpSteps(tick)).toBe(tick + behind - LAG_TICKS);
+  });
+
+  it('never asks for more extra steps than one frame can bear', () => {
+    for (let i = 0; i < 10_000; i++) turn(i);
+    expect(session.catchUpSteps(0)).toBe(MAX_CATCH_UP_TICKS);
+  });
+
+  it('keeps up with the server however few frames the machine manages', () => {
+    // A slow machine whose frame clock is held at one tick a frame (as Phaser
+    // does for a page out of focus) while the server goes on at full pace.
+    let tick = 0;
+    let nextTurn = 0;
+    const receiveUntil = (seconds: number): void => {
+      while (nextTurn < (seconds * 1000) / 50) turn(nextTurn++);
+    };
+    // Comes back from a reload with a few seconds of turns waiting.
+    receiveUntil(3);
+    for (let frame = 1; frame <= 15; frame++) {
+      receiveUntil(3 + frame / 3); // three frames a second
+      if (session.canStep(tick)) tick++;
+      tick += session.catchUpSteps(tick);
+    }
+    expect(session.ticksBehind(tick)).toBeLessThanOrEqual(LAG_TICKS);
   });
 
   it('forgets turns once they have been played', () => {

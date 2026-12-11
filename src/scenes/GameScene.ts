@@ -142,12 +142,10 @@ const TOUCH_SUMMARY =
 /** Extra distance around a hero or a build slot that still counts as touching it. */
 const TAP_MARGIN = 10;
 
-// A shared game normally plays one tick per frame; these let it catch up
-// when it has fallen behind the turns the server already confirmed.
+// A shared game normally plays at the pace of its frame clock, a few ticks a
+// frame at most; when it falls behind the server it catches up as much as the
+// session says (see CoopSession.catchUpSteps).
 const MAX_STEPS_PER_FRAME = 4;
-/** Ticks of delay tolerated before hurrying. */
-const LAG_TICKS = 12;
-const CATCH_UP_STEPS = 8;
 
 const TUTORIAL_SEEN_KEY = 'tower-defense-heroes.tutorial-seen';
 
@@ -545,9 +543,7 @@ export class GameScene extends Phaser.Scene {
       steps++;
     }
     // Fallen well behind (a slow frame, a tab in the background): hurry up.
-    for (let extra = 0; extra < CATCH_UP_STEPS && session.ticksBehind(this.game_.tick) > LAG_TICKS; extra++) {
-      play();
-    }
+    for (let extra = session.catchUpSteps(this.game_.tick); extra > 0; extra--) play();
     // Waiting for the server: do not let unspent time pile up into a later rush.
     if (!session.canStep(this.game_.tick)) this.coopClock = Math.min(this.coopClock, STEP_MS);
     return session.canStep(this.game_.tick) ? Math.min(1, this.coopClock / STEP_MS) : 0;

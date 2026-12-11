@@ -12,6 +12,15 @@ import {
   type SignalKind,
 } from './protocol';
 
+/** Ticks of delay a shared game tolerates before hurrying to catch up. */
+export const LAG_TICKS = 12;
+/**
+ * The most extra ticks played in a single frame to catch up: two seconds of
+ * game. Enough for a machine at one frame a second to outrun the server, small
+ * enough that a long absence is made up over a few frames instead of one freeze.
+ */
+export const MAX_CATCH_UP_TICKS = 120;
+
 /** A signal another player (or this one) put on the map. */
 export interface ReceivedSignal {
   playerId: number;
@@ -173,6 +182,17 @@ export class CoopSession {
   /** How many confirmed ticks the local game still has to play. */
   ticksBehind(tick: number): number {
     return (this.confirmedTurn + 1) * TURN_TICKS - tick;
+  }
+
+  /**
+   * How many extra steps to play this frame to get back within `LAG_TICKS` of
+   * the server. It depends only on how far behind the game is, never on the
+   * frame rate: a slow machine, or a page whose frame clock is held back while
+   * out of focus, still closes the gap instead of falling further behind.
+   */
+  catchUpSteps(tick: number): number {
+    const excess = this.ticksBehind(tick) - LAG_TICKS;
+    return excess > 0 ? Math.min(excess, MAX_CATCH_UP_TICKS) : 0;
   }
 
   bufferedTurns(): number {
