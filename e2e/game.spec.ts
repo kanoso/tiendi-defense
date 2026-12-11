@@ -7,9 +7,11 @@ import {
   clickMenuOption,
   clickSlot,
   forceDefeat,
+  giveGold,
   giveHeroesLevel,
   holdNotices,
   openGame,
+  slotPosition,
   snapshot,
 } from './game';
 
@@ -167,6 +169,8 @@ test('a hero that loses health flashes its hit frame, then goes back to its loop
 type DrawnUnits = {
   tick: number;
   units: { kind: 'hero' | 'enemy'; id: number; y: number; depth: number; flying: boolean }[];
+  /** Each tower by the row it stands on, `y` given like the units'; its parts span `depth` to `topDepth`. */
+  towers: { slot: number; y: number; depth: number; topDepth: number }[];
   bodies: { id: number; startTick: number; alpha: number; angle: number; visible: boolean; interactive: boolean }[];
   lowestMarkDepth: number;
 };
@@ -264,6 +268,42 @@ test('units lower on the screen are drawn in front, flyers above them and the ma
   }
   const deepestGround = Math.max(...ground.map((unit) => unit.depth));
   for (const flyer of drawn.units.filter((unit) => unit.flying)) expect(flyer.depth).toBeGreaterThan(deepestGround);
+  for (const unit of drawn.units) expect(unit.depth).toBeLessThan(drawn.lowestMarkDepth);
+});
+
+test('a tower hides a unit standing behind it, and a unit standing in front of it hides the tower', async ({
+  page,
+}) => {
+  await giveGold(page, 1000);
+  await page.evaluate(() => {
+    const scene = (window as any).__game.scene.getScene('game');
+    scene.issue({ type: 'buildTower', slot: 0, tower: Object.keys(scene.level.towerTypes)[0] });
+  });
+  await expect.poll(async () => (await drawnUnits(page)).towers.length).toBe(1);
+  await page.keyboard.press('P');
+  await expect.poll(async () => (await snapshot(page)).paused).toBe(true);
+
+  // Test setup only, while paused: one hero just behind the tower (higher on
+  // the screen, its body over the tower's top) and one just in front.
+  const slot = await slotPosition(page, 0);
+  await page.evaluate(({ x, y }) => {
+    const [behind, front] = (window as any).__game.scene.getScene('game').game_.heroes;
+    for (const [hero, dy] of [[behind, -12], [front, 12]] as const) {
+      hero.x = hero.targetX = x;
+      hero.y = hero.targetY = y + dy;
+    }
+  }, slot);
+  await expect
+    .poll(async () => (await drawnUnits(page)).units.filter((unit) => unit.kind === 'hero').map((unit) => unit.y))
+    .toEqual(expect.arrayContaining([slot.y - 12, slot.y + 12]));
+
+  const drawn = await drawnUnits(page);
+  const [tower] = drawn.towers;
+  const behind = drawn.units.find((unit) => unit.kind === 'hero' && unit.y === slot.y - 12)!;
+  const front = drawn.units.find((unit) => unit.kind === 'hero' && unit.y === slot.y + 12)!;
+  expect(tower.depth).toBeGreaterThan(behind.depth);
+  expect(tower.topDepth).toBeLessThan(front.depth);
+  // Its level number stays over every unit, like the heroes' numbers.
   for (const unit of drawn.units) expect(unit.depth).toBeLessThan(drawn.lowestMarkDepth);
 });
 

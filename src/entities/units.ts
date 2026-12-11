@@ -127,9 +127,10 @@ export function headRise(sheet: UnitSheet, scale: number): number {
   return sheet.bodyRows * scale - FOOT_DROP;
 }
 
-// Units are drawn by where their feet are: the one lower on the screen is in
-// front. Flyers hover above all of them. Everything stays between the towers
-// (depth 2) and the hero numbers (3), under the marks drawn over the map (4).
+// Units and towers are drawn by where their feet are: the one lower on the
+// screen is in front, so a unit walking behind a tall tower is hidden by it.
+// Flyers hover above all of them. Everything stays between the bodies on the
+// ground (just over 2) and the hero numbers (3), under the marks over the map (4).
 const GROUND_DEPTH = { min: 2.1, max: 2.5 };
 const FLYING_DEPTH = { min: 2.6, max: 2.9 };
 
@@ -144,7 +145,18 @@ export function unitDepth(feetY: number, flying: boolean, mapHeight: number): nu
   return band.min + (band.max - band.min) * down;
 }
 
-// Bodies of killed enemies lie under every living unit, above the towers and shadows.
+/**
+ * The depth of each part of a tower whose foot (the bottom row of its art) is
+ * at `feetY`: among the walking units, a hair behind one standing on the same
+ * row. Within a pixel's step, so no unit can come between its parts.
+ */
+export function towerDepths(feetY: number, mapHeight: number): { base: number; banner: number; icon: number } {
+  const step = (GROUND_DEPTH.max - GROUND_DEPTH.min) / mapHeight;
+  const row = unitDepth(feetY, false, mapHeight);
+  return { base: row - step * 0.4, banner: row - step * 0.3, icon: row - step * 0.2 };
+}
+
+// Bodies of killed enemies lie under every living unit and tower, above the shadows.
 const REMAINS_DEPTH = { min: 2.02, max: 2.08 };
 /** The dust of a zombie bursting: over the body it came from, under the small zombies it let out. */
 export const BURST_DEPTH = 2.09;

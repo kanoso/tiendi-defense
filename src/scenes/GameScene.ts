@@ -110,6 +110,7 @@ import {
   remainsDepth,
   tapsUnit,
   ticksSinceHit,
+  towerDepths,
   trackHit,
   UNIT_SHEETS,
   unitDepth,
@@ -1523,8 +1524,21 @@ export class GameScene extends Phaser.Scene {
         interactive: Boolean(sprite?.input),
       };
     });
-    const labels = [...this.heroViews.values()].map((view) => view.label.depth);
-    return { tick: this.game_.tick, units, bodies, lowestMarkDepth: Math.min(this.overlay.depth, ...labels) };
+    // Each tower by the row it stands on, given like the units' (feet `FOOT_DROP` below `y`).
+    const towers = this.game_.towers.flatMap((tower) => {
+      const view = this.towerViews.get(tower.id);
+      if (!view) return [];
+      const parts = [view.base, view.banner, view.icon].map((part) => part.depth);
+      return [{ slot: tower.slot, y: view.base.y - FOOT_DROP, depth: Math.min(...parts), topDepth: Math.max(...parts) }];
+    });
+    const labels = [...this.heroViews.values(), ...this.towerViews.values()].map((view) => view.label.depth);
+    return {
+      tick: this.game_.tick,
+      units,
+      towers,
+      bodies,
+      lowestMarkDepth: Math.min(this.overlay.depth, ...labels),
+    };
   }
 
   /**
@@ -1665,22 +1679,24 @@ export class GameScene extends Phaser.Scene {
       let view = this.towerViews.get(tower.id);
       if (!view) {
         const point = this.level.buildSlots[tower.slot];
-        // The tower stands on the bottom row of its art, a little below the middle of its spot.
+        // The tower stands on the bottom row of its art, a little below the middle of its spot,
+        // and is drawn among the units by that row: in front of those behind it, behind those in front.
+        const depth = towerDepths(point.y + TOWER_FOOT, this.level.height);
         const base = this.add
           .image(point.x, point.y + TOWER_FOOT, 'tower-1')
           .setOrigin(0.5, 1)
           .setScale(TOWER_ART_SCALE)
-          .setDepth(2);
+          .setDepth(depth.base);
         const banner = this.add
           .image(point.x, point.y + TOWER_FOOT, 'tower-1')
           .setOrigin(0.5, 1)
           .setScale(TOWER_ART_SCALE)
-          .setDepth(2)
+          .setDepth(depth.banner)
           .setVisible(false);
         const icon = this.add
           .image(point.x, point.y, TOWER_STYLE[tower.type].icon)
           .setScale(TOWER_ICON_SCALE)
-          .setDepth(2);
+          .setDepth(depth.icon);
         const label = this.add
           .text(point.x + 15, point.y + 14, '', {
             fontFamily: FONT,
@@ -1691,7 +1707,8 @@ export class GameScene extends Phaser.Scene {
             strokeThickness: 3,
           })
           .setOrigin(0.5)
-          .setDepth(2);
+          // Over the units, like the heroes' numbers: a unit in front never hides the level.
+          .setDepth(3);
         view = { base, banner, icon, label, level: -1, branch: null, badge: null };
         this.towerViews.set(tower.id, view);
       }
