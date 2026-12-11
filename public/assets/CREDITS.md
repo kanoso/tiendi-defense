@@ -71,6 +71,7 @@ licencia está en `fx/LICENSE-pixelfx.txt` y debe acompañar a estos archivos.
 | `dark-explosion.png` | `shadow/dark-explosion` | Muerte del jefe | `--sheet --fps 15`, recortado a 100 px |
 | `zap-hit.png` | `lightning/zap-hit` | Cada enemigo alcanzado por el Rayo | `--sheet` |
 | `arcane-beam.png` | `arcane/arcane-beam` | Disparo de Desintegrar | `--sheet --fps 15 --no-actor`, con el rayo alargado (ver abajo) |
+| `horde-portal.png` | `arcane/portal` | Portal en cada entrada de la Horda, en bucle | `--sheet --fps 15 --no-actor`, más pequeño y con la paleta del vacío, recortado a 32 px (ver abajo) |
 | `spawn-portal.png` | `spawn/spawn-portal` | Llegada de un jefe, en la entrada de su camino | `--sheet --fps 15 --no-actor`, recortado a 88 px |
 | `heal-burst.png` | `pickups/collect-burst` | Curación de Grajo sobre un aliado | `--sheet --no-actor` en verde, recortado a 28 px y cortado a sus primeros 14 cuadros (ver abajo) |
 
@@ -135,6 +136,20 @@ la figura gris de pixelfx aun con `--no-actor`, y `holy/heal-aoe` por ancho:
 node tools/render.mjs pickups/collect-burst --sheet --no-actor --opts '{"palette":["#0a2a12","#145c26","#1f8f3a","#36c95a","#62f08a","#a8ffbf","#e4ffe9","#ffffff"]}'
 python tools/fx-clamp.py collect-burst.png collect-burst.json collect-burst.png 56 64 20 28
 python tools/fx-cut.py collect-burst.png collect-burst.json heal-burst.png heal-burst.json heal-burst 0 14 26 34 60 64 --fade 4
+```
+
+`horde-portal.png` es `arcane/portal` con la grieta más pequeña (radios 13 × 22
+en vez de 17 × 29, para que no llegue a las líneas de estado sobre los caminos
+de arriba) y la paleta `VOID` de los efectos de sombra de pixelfx, la misma del
+portal por el que llegan los jefes. Se recorta a 32 px alrededor de la grieta
+(76, 82) y cada cuadro se corta a la caja de 64 × 68 px que empieza en (44, 44);
+el pivote queda en el suelo, bajo la grieta (32, 62). Es un bucle: no se
+desvanece:
+
+```
+node tools/render.mjs arcane/portal --sheet --fps 15 --no-actor --opts '{"palette":["#06040b","#150c26","#2a1150","#461a84","#6f2cc0","#9d5cec","#cfa6ff","#f6eaff"],"width":13,"height":22}'
+python tools/fx-clamp.py portal.png portal.json portal.png 76 82 24 32
+python tools/fx-cut.py portal.png portal.json horde-portal.png horde-portal.json horde-portal 0 36 44 44 64 68
 ```
 
 `arcane-beam.png` se exportó con el rayo más largo que el de pixelfx, para que

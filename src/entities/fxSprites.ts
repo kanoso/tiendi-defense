@@ -7,9 +7,12 @@ const FX_DEPTH = 3.5;
 
 const FX_NAMES = Object.keys(FX_SHEETS) as FxName[];
 
-function textureKey(name: FxName): string {
+/** The texture an effect sheet is loaded as. */
+export function fxTextureKey(name: FxName): string {
   return `fx-${name}`;
 }
+
+const textureKey = fxTextureKey;
 
 /** Shared by every scene: the menu starts the load, a game opened early waits for it. */
 const loading = new FxLoadTracker();

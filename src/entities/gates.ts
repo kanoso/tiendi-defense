@@ -1,4 +1,5 @@
 import { pointAt, type Path } from '../core/path';
+import { FX_SHEETS } from './heroFx';
 
 /**
  * Where the Horde comes onto the map: each road starts off screen, and its
@@ -26,11 +27,38 @@ export function entryPoint(road: Path, screen: { width: number; height: number }
   return { x: at.x, y: at.y, distance, facing: ahead.x < at.x ? -1 : 1 };
 }
 
+/** The portal at each gate loops every 2.4 s, as pixelfx plays it at 15 frames a second. */
+export const GATE_LOOP_TICKS = 144;
+/** Gates start their loops this many frames apart, so two on one map do not turn in step. */
+const GATE_PHASE_FRAMES = 13;
+
+/** The frame of the portal at gate number `gate` on `tick`. It follows game ticks: still in a pause. */
+export function gateFrame(tick: number, gate = 0): number {
+  const frames = FX_SHEETS['horde-portal'].frames;
+  const frame = Math.floor((tick * frames) / GATE_LOOP_TICKS) + gate * GATE_PHASE_FRAMES;
+  return ((frame % frames) + frames) % frames;
+}
+
+/** How long a portal flares after an enemy comes through it. */
+export const GATE_FLARE_TICKS = 24;
+const GATE_FLARE_MOST = 0.6;
+
+/** How bright the flare over a portal is `age` ticks after an enemy came through; null for never. */
+export function gateFlare(age: number | null): number {
+  if (age === null || age < 0 || age >= GATE_FLARE_TICKS) return 0;
+  return GATE_FLARE_MOST * (1 - age / GATE_FLARE_TICKS);
+}
+
 /** How far past its gate a boss may be and still be arriving: a boss first seen further on is not announced. */
 const ARRIVAL_WINDOW = 60;
 
 export function isBossArrival(enemyType: string, distance: number, entry: EntryPoint): boolean {
-  return enemyType === 'boss' && distance <= entry.distance + ARRIVAL_WINDOW;
+  return enemyType === 'boss' && isFreshSpawn(distance, entry);
+}
+
+/** Whether an enemy first seen `distance` along its road has only just come through its gate. */
+export function isFreshSpawn(distance: number, entry: EntryPoint): boolean {
+  return distance <= entry.distance + ARRIVAL_WINDOW;
 }
 
 /** How long the map stays darkened when a boss arrives, in game ticks. */

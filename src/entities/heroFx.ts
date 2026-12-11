@@ -53,6 +53,10 @@ export const FX_SHEETS = {
   'cannon-blast': { frames: 22, frameWidth: 100, frameHeight: 100, pivotX: 50, pivotY: 62 },
   // The first 0.47 s of pixelfx's collect burst in a healing green, faded out at 28 px: its point is
   // the feet of the ally healed, its flash 30 px up, round the middle of the body.
+  // The portal at each gate the Horde comes through: pixelfx's portal, smaller (radii 13 × 22) and
+  // in the void palette of its shadow effects, looping, cut to 64 × 68 px round the rift (its point
+  // is the floor under it). Small enough to stay under the status lines over the top roads.
+  'horde-portal': { frames: 36, frameWidth: 64, frameHeight: 68, pivotX: 32, pivotY: 62 },
   // A boss coming through: pixelfx's spawn portal, faded out at 88 px round the rift.
   'spawn-portal': { frames: 58, frameWidth: 208, frameHeight: 150, pivotX: 104, pivotY: 122 },
   'heal-burst': { frames: 14, frameWidth: 60, frameHeight: 64, pivotX: 30, pivotY: 60 },

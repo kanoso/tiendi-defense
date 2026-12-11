@@ -33,7 +33,8 @@ import { BlockedSpots } from '../entities/blockedSpots';
 import { drawBoard } from '../entities/board';
 import { blockedOffsets } from '../entities/crowd';
 import { FxSprites, loadFxInBackground } from '../entities/fxSprites';
-import { arrivalDarkness, entryPoint, isBossArrival, type EntryPoint } from '../entities/gates';
+import { arrivalDarkness, entryPoint, isBossArrival, isFreshSpawn, type EntryPoint } from '../entities/gates';
+import { HordeGates } from '../entities/hordeGates';
 import {
   bossArrivalFx,
   enemyDeathFx,
@@ -328,6 +329,8 @@ export class GameScene extends Phaser.Scene {
   private impacts: ImpactState = NO_IMPACTS;
   /** Where each road comes onto the map, by path index. */
   private entries: EntryPoint[] = [];
+  /** The portals at the gates. Also read by the browser tests. */
+  private gates!: HordeGates;
   /** When the latest boss arrived, to darken the map for a moment; null before any. */
   private bossArrivalTick: number | null = null;
   /** The wave whose boss was last announced: two bosses in a wave get one notice. */
@@ -484,6 +487,7 @@ export class GameScene extends Phaser.Scene {
 
     drawBoard(this, this.level);
     this.blockedSpots = new BlockedSpots(this, this.level);
+    this.gates = new HordeGates(this, this.entries);
     this.createHeroViews();
     this.burstLayer = this.add.graphics().setDepth(BURST_DEPTH);
     this.overlay = this.add.graphics().setDepth(4);
@@ -535,6 +539,7 @@ export class GameScene extends Phaser.Scene {
   private syncPlayfield(alpha: number): void {
     const dark = this.bossArrivalTick === null ? 0 : arrivalDarkness(this.game_.tick - this.bossArrivalTick);
     this.darkness.setAlpha(dark).setVisible(dark > 0);
+    this.gates.sync(this.game_.tick);
     this.fx.sync(this.game_.tick);
     this.syncEnemies(this.game_.phase === 'wave' ? alpha : 0);
     this.syncRemains();
@@ -1243,6 +1248,7 @@ export class GameScene extends Phaser.Scene {
         view = this.createEnemyView(enemy);
         fresh.push(view);
         const entry = this.entries[enemy.path];
+        if (entry && isFreshSpawn(enemy.distance, entry)) this.gates.spawned(enemy.path, tick);
         if (entry && isBossArrival(enemy.type, enemy.distance, entry)) {
           this.announceBoss(this.level.paths[enemy.path], entry, tick);
         }

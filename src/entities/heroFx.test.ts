@@ -673,6 +673,8 @@ describe('FX_SHEETS', () => {
       ...enemies,
       ...HERO_TYPES.flatMap((type) => names(heroHealFx(type))),
       ...names(bossArrivalFx()),
+      // The portals at the gates (see `entities/gates.ts`).
+      'horde-portal',
     ]);
     expect([...used].sort()).toEqual(Object.keys(FX_SHEETS).sort());
   });

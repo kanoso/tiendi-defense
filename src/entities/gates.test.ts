@@ -2,12 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { createPath, pointAt } from '../core/path';
 import { GAME_HEIGHT, GAME_WIDTH } from '../data/rules';
 import { MAPS } from '../data/maps';
+import { FX_SHEETS } from './heroFx';
 import {
   ARRIVAL_DARK_TICKS,
   arrivalDarkness,
   ENTRY_INSET,
   entryPoint,
+  GATE_FLARE_TICKS,
+  GATE_LOOP_TICKS,
+  gateFlare,
+  gateFrame,
   isBossArrival,
+  isFreshSpawn,
 } from './gates';
 
 const SCREEN = { width: GAME_WIDTH, height: GAME_HEIGHT };
@@ -63,6 +69,15 @@ describe('isBossArrival', () => {
   });
 });
 
+describe('isFreshSpawn', () => {
+  const entry = { x: 40, y: 100, distance: 70, facing: 1 as const };
+
+  it('is an enemy first seen at its gate, not one first seen down the road (a zombie bursting, a catch-up)', () => {
+    expect(isFreshSpawn(0, entry)).toBe(true);
+    expect(isFreshSpawn(300, entry)).toBe(false);
+  });
+});
+
 describe('arrivalDarkness', () => {
   it('darkens the map a little, then lets go', () => {
     expect(arrivalDarkness(-1)).toBe(0);
@@ -72,5 +87,34 @@ describe('arrivalDarkness', () => {
     expect(most).toBeGreaterThan(0.1);
     expect(most).toBeLessThanOrEqual(0.3);
     expect(arrivalDarkness(ARRIVAL_DARK_TICKS - 2)).toBeLessThan(most);
+  });
+});
+
+describe('gateFrame', () => {
+  const frames = FX_SHEETS['horde-portal'].frames;
+
+  it('plays the whole loop over and over, following game ticks', () => {
+    expect(gateFrame(0)).toBe(0);
+    expect(gateFrame(GATE_LOOP_TICKS - 1)).toBe(frames - 1);
+    expect(gateFrame(GATE_LOOP_TICKS)).toBe(0);
+    expect(gateFrame(GATE_LOOP_TICKS * 7 + 1)).toBe(gateFrame(1));
+  });
+
+  it('starts each gate at its own point of the loop', () => {
+    expect(gateFrame(0, 1)).not.toBe(gateFrame(0, 0));
+  });
+
+  it('turns slowly, as pixelfx plays it (15 frames a second)', () => {
+    expect(GATE_LOOP_TICKS / frames).toBe(4);
+  });
+});
+
+describe('gateFlare', () => {
+  it('flares when the Horde comes through, then dies down', () => {
+    expect(gateFlare(null)).toBe(0);
+    expect(gateFlare(-1)).toBe(0);
+    expect(gateFlare(0)).toBeGreaterThan(0.3);
+    expect(gateFlare(GATE_FLARE_TICKS / 2)).toBeLessThan(gateFlare(0));
+    expect(gateFlare(GATE_FLARE_TICKS)).toBe(0);
   });
 });
