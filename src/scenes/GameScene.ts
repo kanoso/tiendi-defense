@@ -137,13 +137,14 @@ import {
 import { HeroCards } from '../ui/HeroCards';
 import { TowerMenu } from '../ui/TowerMenu';
 import { endlessBest, recordEndless, recordVictory, starsFor } from '../progress/progress';
-import { loadProgress, saveProgress } from '../progress/storage';
+import { loadMotion, loadProgress, saveMotion, saveProgress } from '../progress/storage';
 import { makeSavedGame, playerLevel, type SavedGame } from '../progress/savedGame';
 import { dropSavedGame, keepSavedGame } from '../progress/savedGameSync';
 import { listen, soundEventsSince, type Heard } from '../ui/soundEvents';
 import { loadSoundsInBackground, SoundPlayer } from '../ui/SoundPlayer';
 import { BOSS_NOTICE, ENDING_LINE } from '../ui/setting';
 import { shiftClear, type Rect } from '../ui/hudLayout';
+import { motionLabel, motionReduced, nextMotion, type MotionChoice } from '../ui/motion';
 import { fitTextToWidth, setColorIfChanged } from '../ui/text';
 import { Tutorial } from '../ui/tutorial';
 import { volumeLabel } from '../ui/volume';
@@ -350,6 +351,8 @@ export class GameScene extends Phaser.Scene {
   private knownLevels = new Map<number, number>();
   /** Heavy hits freezing and shaking the picture (only drawn: see `impacts`). Also read by the browser tests. */
   private impacts: ImpactState = NO_IMPACTS;
+  /** Whether the player asked for less motion here, said no, or follows their system. */
+  private motion: MotionChoice = 'system';
   /** Where each road comes onto the map, by path index. */
   private entries: EntryPoint[] = [];
   /** The portals at the gates. Also read by the browser tests. */
@@ -379,7 +382,7 @@ export class GameScene extends Phaser.Scene {
   private endLine!: Phaser.GameObjects.Text;
   /** Every button on screen, by what it does. Also read by the browser tests. */
   private controls!: Record<
-    'wave' | 'sound' | 'skip' | 'resume' | 'pauseMenu' | 'retry' | 'endMenu',
+    'wave' | 'sound' | 'skip' | 'resume' | 'pauseMenu' | 'retry' | 'endMenu' | 'motion',
     Phaser.GameObjects.Text
   > &
     // Speed and pause only exist alone; the signals only in a shared game.
@@ -486,6 +489,7 @@ export class GameScene extends Phaser.Scene {
     this.shownTowerShots.clear();
     this.shownHeals.clear();
     this.impacts = NO_IMPACTS;
+    this.motion = loadMotion();
     this.playfieldTick = -1;
     this.entries = this.level.paths.map((road) => entryPoint(road, this.level));
     this.portalRects = this.entries.map(portalRect);
@@ -590,9 +594,14 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  /** Queues a heavy hit `delayTicks` after `tick`, unless the player asked the system for less motion. */
+  /** Whether to leave out shakes and freezes: the player asked for less motion, here or in their system. */
+  private reducesMotion(): boolean {
+    return motionReduced(this.motion, prefersReducedMotion());
+  }
+
+  /** Queues a heavy hit `delayTicks` after `tick`, unless the player asked for less motion. */
   private queueImpact({ delayTicks, impact }: TimedImpact, tick: number): void {
-    if (prefersReducedMotion()) return;
+    if (this.reducesMotion()) return;
     this.impacts = queueImpact(this.impacts, impact, tick + delayTicks);
   }
 
@@ -741,6 +750,14 @@ export class GameScene extends Phaser.Scene {
     this.showNotice(this.sounds.muted ? 'Sonido desactivado' : `Volumen: ${percent} %`);
     // A sample at the new level, so the player hears what they chose.
     this.sounds.play('select');
+  }
+
+  /** Moves to the next choice of reduced motion, keeps it, and stops any shake at once if motion is now reduced. */
+  private cycleMotion(): void {
+    this.motion = nextMotion(this.motion);
+    saveMotion(this.motion);
+    if (this.reducesMotion()) this.impacts = NO_IMPACTS;
+    this.controls.motion.setText(motionLabel(this.motion));
   }
 
   private skipTutorial(): void {
@@ -1884,6 +1901,12 @@ export class GameScene extends Phaser.Scene {
     const pauseMenu = choice(92, 'Elegir mapa', () => this.goToMenu());
     const retry = choice(-92, 'Jugar de nuevo', () => this.scene.restart(), true);
     const endMenu = choice(92, 'Elegir mapa', () => this.goToMenu());
+    // Under the pause choices: shakes and freezes off, on, or as the system asks.
+    const motion = this.button(width / 2, height / 2 + 72, motionLabel(this.motion), () => this.cycleMotion(), {
+      width: 354,
+    })
+      .setOrigin(0.5)
+      .setDepth(21);
 
     this.controls = {
       wave,
@@ -1898,6 +1921,7 @@ export class GameScene extends Phaser.Scene {
       pauseMenu,
       retry,
       endMenu,
+      motion,
     };
   }
 
@@ -2039,6 +2063,7 @@ export class GameScene extends Phaser.Scene {
     this.endLine.setVisible(over);
     this.controls.resume.setVisible(this.paused && !over);
     this.controls.pauseMenu.setVisible(this.paused && !over);
+    this.controls.motion.setVisible(this.paused && !over);
     this.controls.retry.setVisible(over && !this.coop);
     this.controls.endMenu.setVisible(over);
 
@@ -2089,7 +2114,7 @@ function cssColor(color: number): string {
   return `#${color.toString(16).padStart(6, '0')}`;
 }
 
-/** Whether the player asked their system for less motion: no shakes nor freezes then. */
+/** Whether the player asked their system for less motion (see `reducesMotion` for the game's own choice). */
 function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

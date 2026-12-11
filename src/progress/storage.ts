@@ -1,10 +1,12 @@
 import { findDifficulty, type DifficultyId } from '../data/difficulty';
 import { findMode, type GameMode } from '../data/modes';
+import { parseMotion, type MotionChoice } from '../ui/motion';
 import { parseProgress, serializeProgress, type Progress } from './progress';
 
 const PROGRESS_KEY = 'tower-defense-heroes.progress';
 const DIFFICULTY_KEY = 'tower-defense-heroes.difficulty';
 const MODE_KEY = 'tower-defense-heroes.mode';
+const MOTION_KEY = 'tower-defense-heroes.motion';
 
 // Browser storage can be unavailable (private windows, blocked site data). The
 // game then works the same, it just does not remember anything between visits.
@@ -78,6 +80,23 @@ export function loadMode(): GameMode {
 export function saveMode(mode: GameMode): void {
   try {
     localStorage.setItem(MODE_KEY, mode);
+  } catch {
+    // Nothing to do: see above.
+  }
+}
+
+/** Whether the player asked the game for less motion. Following the system for a first visit. */
+export function loadMotion(): MotionChoice {
+  try {
+    return parseMotion(localStorage.getItem(MOTION_KEY));
+  } catch {
+    return 'system';
+  }
+}
+
+export function saveMotion(choice: MotionChoice): void {
+  try {
+    localStorage.setItem(MOTION_KEY, choice);
   } catch {
     // Nothing to do: see above.
   }

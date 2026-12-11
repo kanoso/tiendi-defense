@@ -466,3 +466,62 @@ test('defeat is announced and the R key starts a fresh game', async ({ page }) =
   expect(fresh.towers).toEqual([]);
   expect(fresh.endTitle).toBeNull();
 });
+
+/** Clicks the reduced-motion button on the pause screen and returns its new text. */
+async function cycleMotion(page: Page): Promise<string> {
+  const center = await page.evaluate(() => {
+    const { x, y } = (window as any).__game.scene.getScene('game').controls.motion.getCenter();
+    return { x, y };
+  });
+  const before = await motionText(page);
+  await clickMap(page, center.x, center.y);
+  await expect.poll(() => motionText(page)).not.toBe(before);
+  return motionText(page);
+}
+
+function motionText(page: Page): Promise<string> {
+  return page.evaluate(() => (window as any).__game.scene.getScene('game').controls.motion.text);
+}
+
+/** Test setup only: a heavy hit lands now, as a boss arriving would. Returns whether it will shake the screen. */
+function hitHard(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const scene = (window as any).__game.scene.getScene('game');
+    scene.queueImpact({ delayTicks: 0, impact: { stopTicks: 4, shakeTicks: 20, amp: 3 } }, scene.game_.tick);
+    return scene.impacts.queued.length > 0 || scene.impacts.shake !== null;
+  });
+}
+
+test('reduced motion chosen on the pause screen turns the shakes off, and is remembered', async ({ page }) => {
+  await page.keyboard.press('P');
+  await expect.poll(async () => (await snapshot(page)).paused).toBe(true);
+  expect(await hitHard(page)).toBe(true);
+  expect(await motionText(page)).toBe('Movimiento reducido: Sistema');
+  expect(await cycleMotion(page)).toBe('Movimiento reducido: Sí');
+  // A shake already on its way is dropped at once.
+  const impacts = () =>
+    page.evaluate(() => {
+      const { queued, shake } = (window as any).__game.scene.getScene('game').impacts;
+      return queued.length > 0 || shake !== null;
+    });
+  expect(await impacts()).toBe(false);
+  await page.keyboard.press('P');
+  expect(await hitHard(page)).toBe(false);
+
+  await openGame(page);
+  expect(await hitHard(page)).toBe(false);
+  await page.keyboard.press('P');
+  await expect.poll(() => motionText(page)).toBe('Movimiento reducido: Sí');
+});
+
+test('a system that asks for less motion has no shakes, unless the player turns them back on', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openGame(page);
+  expect(await hitHard(page)).toBe(false);
+  await page.keyboard.press('P');
+  await expect.poll(async () => (await snapshot(page)).paused).toBe(true);
+  await cycleMotion(page);
+  expect(await cycleMotion(page)).toBe('Movimiento reducido: No');
+  await page.keyboard.press('P');
+  expect(await hitHard(page)).toBe(true);
+});
