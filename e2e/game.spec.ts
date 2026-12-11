@@ -363,6 +363,8 @@ test('each ability plays its own visual effect', async ({ page }) => {
       const scene = (window as any).__game.scene.getScene('game');
       return [...scene.castEffects.map((effect: any) => effect.kind), ...scene.fx.playingNames()];
     });
+  // The sheets load in the background; until they arrive the effects are drawn by hand.
+  await page.waitForFunction(() => (window as any).__game.scene.getScene('game').fx.allLoaded());
   await giveHeroesLevel(page, 4);
   await page.keyboard.press('Space');
   await expect.poll(async () => (await snapshot(page)).enemies).toBeGreaterThan(0);

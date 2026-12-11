@@ -20,7 +20,7 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 1",
@@ -42,7 +42,7 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 2",
@@ -64,7 +64,7 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 3",
@@ -86,7 +86,7 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 4",
@@ -108,7 +108,7 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 5",
@@ -130,7 +130,7 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 6",
@@ -152,7 +152,7 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 7",
@@ -174,7 +174,7 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 8",
@@ -196,13 +196,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 9",
    "frame": {
-    "x": 2448,
-    "y": 0,
+    "x": 0,
+    "y": 232,
     "w": 272,
     "h": 232
    },
@@ -218,12 +218,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 10",
    "frame": {
-    "x": 0,
+    "x": 272,
     "y": 232,
     "w": 272,
     "h": 232
@@ -240,12 +240,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 11",
    "frame": {
-    "x": 272,
+    "x": 544,
     "y": 232,
     "w": 272,
     "h": 232
@@ -262,12 +262,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 12",
    "frame": {
-    "x": 544,
+    "x": 816,
     "y": 232,
     "w": 272,
     "h": 232
@@ -284,12 +284,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 13",
    "frame": {
-    "x": 816,
+    "x": 1088,
     "y": 232,
     "w": 272,
     "h": 232
@@ -306,12 +306,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 14",
    "frame": {
-    "x": 1088,
+    "x": 1360,
     "y": 232,
     "w": 272,
     "h": 232
@@ -328,12 +328,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 15",
    "frame": {
-    "x": 1360,
+    "x": 1632,
     "y": 232,
     "w": 272,
     "h": 232
@@ -350,12 +350,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 16",
    "frame": {
-    "x": 1632,
+    "x": 1904,
     "y": 232,
     "w": 272,
     "h": 232
@@ -372,12 +372,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 17",
    "frame": {
-    "x": 1904,
+    "x": 2176,
     "y": 232,
     "w": 272,
     "h": 232
@@ -394,13 +394,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 18",
    "frame": {
-    "x": 2176,
-    "y": 232,
+    "x": 0,
+    "y": 464,
     "w": 272,
     "h": 232
    },
@@ -416,13 +416,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 19",
    "frame": {
-    "x": 2448,
-    "y": 232,
+    "x": 272,
+    "y": 464,
     "w": 272,
     "h": 232
    },
@@ -438,12 +438,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 20",
    "frame": {
-    "x": 0,
+    "x": 544,
     "y": 464,
     "w": 272,
     "h": 232
@@ -460,12 +460,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 21",
    "frame": {
-    "x": 272,
+    "x": 816,
     "y": 464,
     "w": 272,
     "h": 232
@@ -482,12 +482,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 22",
    "frame": {
-    "x": 544,
+    "x": 1088,
     "y": 464,
     "w": 272,
     "h": 232
@@ -504,12 +504,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 23",
    "frame": {
-    "x": 816,
+    "x": 1360,
     "y": 464,
     "w": 272,
     "h": 232
@@ -526,12 +526,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 24",
    "frame": {
-    "x": 1088,
+    "x": 1632,
     "y": 464,
     "w": 272,
     "h": 232
@@ -548,12 +548,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 25",
    "frame": {
-    "x": 1360,
+    "x": 1904,
     "y": 464,
     "w": 272,
     "h": 232
@@ -570,12 +570,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 26",
    "frame": {
-    "x": 1632,
+    "x": 2176,
     "y": 464,
     "w": 272,
     "h": 232
@@ -592,13 +592,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 27",
    "frame": {
-    "x": 1904,
-    "y": 464,
+    "x": 0,
+    "y": 696,
     "w": 272,
     "h": 232
    },
@@ -614,13 +614,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 28",
    "frame": {
-    "x": 2176,
-    "y": 464,
+    "x": 272,
+    "y": 696,
     "w": 272,
     "h": 232
    },
@@ -636,13 +636,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 29",
    "frame": {
-    "x": 2448,
-    "y": 464,
+    "x": 544,
+    "y": 696,
     "w": 272,
     "h": 232
    },
@@ -658,12 +658,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 30",
    "frame": {
-    "x": 0,
+    "x": 816,
     "y": 696,
     "w": 272,
     "h": 232
@@ -680,12 +680,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 31",
    "frame": {
-    "x": 272,
+    "x": 1088,
     "y": 696,
     "w": 272,
     "h": 232
@@ -702,12 +702,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 32",
    "frame": {
-    "x": 544,
+    "x": 1360,
     "y": 696,
     "w": 272,
     "h": 232
@@ -724,12 +724,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 33",
    "frame": {
-    "x": 816,
+    "x": 1632,
     "y": 696,
     "w": 272,
     "h": 232
@@ -746,12 +746,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 34",
    "frame": {
-    "x": 1088,
+    "x": 1904,
     "y": 696,
     "w": 272,
     "h": 232
@@ -768,12 +768,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 35",
    "frame": {
-    "x": 1360,
+    "x": 2176,
     "y": 696,
     "w": 272,
     "h": 232
@@ -790,13 +790,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 36",
    "frame": {
-    "x": 1632,
-    "y": 696,
+    "x": 0,
+    "y": 928,
     "w": 272,
     "h": 232
    },
@@ -812,13 +812,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 37",
    "frame": {
-    "x": 1904,
-    "y": 696,
+    "x": 272,
+    "y": 928,
     "w": 272,
     "h": 232
    },
@@ -834,13 +834,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 38",
    "frame": {
-    "x": 2176,
-    "y": 696,
+    "x": 544,
+    "y": 928,
     "w": 272,
     "h": 232
    },
@@ -856,13 +856,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 39",
    "frame": {
-    "x": 2448,
-    "y": 696,
+    "x": 816,
+    "y": 928,
     "w": 272,
     "h": 232
    },
@@ -878,12 +878,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 40",
    "frame": {
-    "x": 0,
+    "x": 1088,
     "y": 928,
     "w": 272,
     "h": 232
@@ -900,12 +900,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 41",
    "frame": {
-    "x": 272,
+    "x": 1360,
     "y": 928,
     "w": 272,
     "h": 232
@@ -922,12 +922,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 42",
    "frame": {
-    "x": 544,
+    "x": 1632,
     "y": 928,
     "w": 272,
     "h": 232
@@ -944,12 +944,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 43",
    "frame": {
-    "x": 816,
+    "x": 1904,
     "y": 928,
     "w": 272,
     "h": 232
@@ -966,12 +966,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 44",
    "frame": {
-    "x": 1088,
+    "x": 2176,
     "y": 928,
     "w": 272,
     "h": 232
@@ -988,13 +988,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 45",
    "frame": {
-    "x": 1360,
-    "y": 928,
+    "x": 0,
+    "y": 1160,
     "w": 272,
     "h": 232
    },
@@ -1010,13 +1010,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 46",
    "frame": {
-    "x": 1632,
-    "y": 928,
+    "x": 272,
+    "y": 1160,
     "w": 272,
     "h": 232
    },
@@ -1032,13 +1032,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 47",
    "frame": {
-    "x": 1904,
-    "y": 928,
+    "x": 544,
+    "y": 1160,
     "w": 272,
     "h": 232
    },
@@ -1054,13 +1054,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 48",
    "frame": {
-    "x": 2176,
-    "y": 928,
+    "x": 816,
+    "y": 1160,
     "w": 272,
     "h": 232
    },
@@ -1076,13 +1076,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 49",
    "frame": {
-    "x": 2448,
-    "y": 928,
+    "x": 1088,
+    "y": 1160,
     "w": 272,
     "h": 232
    },
@@ -1098,12 +1098,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 50",
    "frame": {
-    "x": 0,
+    "x": 1360,
     "y": 1160,
     "w": 272,
     "h": 232
@@ -1120,12 +1120,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 51",
    "frame": {
-    "x": 272,
+    "x": 1632,
     "y": 1160,
     "w": 272,
     "h": 232
@@ -1142,12 +1142,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 52",
    "frame": {
-    "x": 544,
+    "x": 1904,
     "y": 1160,
     "w": 272,
     "h": 232
@@ -1164,12 +1164,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 53",
    "frame": {
-    "x": 816,
+    "x": 2176,
     "y": 1160,
     "w": 272,
     "h": 232
@@ -1186,13 +1186,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 54",
    "frame": {
-    "x": 1088,
-    "y": 1160,
+    "x": 0,
+    "y": 1392,
     "w": 272,
     "h": 232
    },
@@ -1208,13 +1208,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 55",
    "frame": {
-    "x": 1360,
-    "y": 1160,
+    "x": 272,
+    "y": 1392,
     "w": 272,
     "h": 232
    },
@@ -1230,13 +1230,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 56",
    "frame": {
-    "x": 1632,
-    "y": 1160,
+    "x": 544,
+    "y": 1392,
     "w": 272,
     "h": 232
    },
@@ -1252,13 +1252,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 57",
    "frame": {
-    "x": 1904,
-    "y": 1160,
+    "x": 816,
+    "y": 1392,
     "w": 272,
     "h": 232
    },
@@ -1274,13 +1274,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 58",
    "frame": {
-    "x": 2176,
-    "y": 1160,
+    "x": 1088,
+    "y": 1392,
     "w": 272,
     "h": 232
    },
@@ -1296,13 +1296,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 59",
    "frame": {
-    "x": 2448,
-    "y": 1160,
+    "x": 1360,
+    "y": 1392,
     "w": 272,
     "h": 232
    },
@@ -1318,12 +1318,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 60",
    "frame": {
-    "x": 0,
+    "x": 1632,
     "y": 1392,
     "w": 272,
     "h": 232
@@ -1340,12 +1340,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 61",
    "frame": {
-    "x": 272,
+    "x": 1904,
     "y": 1392,
     "w": 272,
     "h": 232
@@ -1362,12 +1362,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 62",
    "frame": {
-    "x": 544,
+    "x": 2176,
     "y": 1392,
     "w": 272,
     "h": 232
@@ -1384,13 +1384,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 63",
    "frame": {
-    "x": 816,
-    "y": 1392,
+    "x": 0,
+    "y": 1624,
     "w": 272,
     "h": 232
    },
@@ -1406,13 +1406,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 64",
    "frame": {
-    "x": 1088,
-    "y": 1392,
+    "x": 272,
+    "y": 1624,
     "w": 272,
     "h": 232
    },
@@ -1428,13 +1428,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 65",
    "frame": {
-    "x": 1360,
-    "y": 1392,
+    "x": 544,
+    "y": 1624,
     "w": 272,
     "h": 232
    },
@@ -1450,13 +1450,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 66",
    "frame": {
-    "x": 1632,
-    "y": 1392,
+    "x": 816,
+    "y": 1624,
     "w": 272,
     "h": 232
    },
@@ -1472,13 +1472,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 67",
    "frame": {
-    "x": 1904,
-    "y": 1392,
+    "x": 1088,
+    "y": 1624,
     "w": 272,
     "h": 232
    },
@@ -1494,13 +1494,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 68",
    "frame": {
-    "x": 2176,
-    "y": 1392,
+    "x": 1360,
+    "y": 1624,
     "w": 272,
     "h": 232
    },
@@ -1516,13 +1516,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 69",
    "frame": {
-    "x": 2448,
-    "y": 1392,
+    "x": 1632,
+    "y": 1624,
     "w": 272,
     "h": 232
    },
@@ -1538,12 +1538,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 70",
    "frame": {
-    "x": 0,
+    "x": 1904,
     "y": 1624,
     "w": 272,
     "h": 232
@@ -1560,12 +1560,12 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 71",
    "frame": {
-    "x": 272,
+    "x": 2176,
     "y": 1624,
     "w": 272,
     "h": 232
@@ -1582,13 +1582,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 72",
    "frame": {
-    "x": 544,
-    "y": 1624,
+    "x": 0,
+    "y": 1856,
     "w": 272,
     "h": 232
    },
@@ -1604,13 +1604,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 73",
    "frame": {
-    "x": 816,
-    "y": 1624,
+    "x": 272,
+    "y": 1856,
     "w": 272,
     "h": 232
    },
@@ -1626,13 +1626,13 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 74",
    "frame": {
-    "x": 1088,
-    "y": 1624,
+    "x": 544,
+    "y": 1856,
     "w": 272,
     "h": 232
    },
@@ -1648,187 +1648,11 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "meteor 75",
    "frame": {
-    "x": 1360,
-    "y": 1624,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 76",
-   "frame": {
-    "x": 1632,
-    "y": 1624,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 77",
-   "frame": {
-    "x": 1904,
-    "y": 1624,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 78",
-   "frame": {
-    "x": 2176,
-    "y": 1624,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 79",
-   "frame": {
-    "x": 2448,
-    "y": 1624,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 80",
-   "frame": {
-    "x": 0,
-    "y": 1856,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 81",
-   "frame": {
-    "x": 272,
-    "y": 1856,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 82",
-   "frame": {
-    "x": 544,
-    "y": 1856,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 83",
-   "frame": {
     "x": 816,
     "y": 1856,
     "w": 272,
@@ -1846,381 +1670,7 @@
     "w": 272,
     "h": 232
    },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 84",
-   "frame": {
-    "x": 1088,
-    "y": 1856,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 85",
-   "frame": {
-    "x": 1360,
-    "y": 1856,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 86",
-   "frame": {
-    "x": 1632,
-    "y": 1856,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 87",
-   "frame": {
-    "x": 1904,
-    "y": 1856,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 88",
-   "frame": {
-    "x": 2176,
-    "y": 1856,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 89",
-   "frame": {
-    "x": 2448,
-    "y": 1856,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 90",
-   "frame": {
-    "x": 0,
-    "y": 2088,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 91",
-   "frame": {
-    "x": 272,
-    "y": 2088,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 92",
-   "frame": {
-    "x": 544,
-    "y": 2088,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 93",
-   "frame": {
-    "x": 816,
-    "y": 2088,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 94",
-   "frame": {
-    "x": 1088,
-    "y": 2088,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 95",
-   "frame": {
-    "x": 1360,
-    "y": 2088,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 96",
-   "frame": {
-    "x": 1632,
-    "y": 2088,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 97",
-   "frame": {
-    "x": 1904,
-    "y": 2088,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 98",
-   "frame": {
-    "x": 2176,
-    "y": 2088,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 99",
-   "frame": {
-    "x": 2448,
-    "y": 2088,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
-  },
-  {
-   "filename": "meteor 100",
-   "frame": {
-    "x": 0,
-    "y": 2320,
-    "w": 272,
-    "h": 232
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 272,
-    "h": 232
-   },
-   "sourceSize": {
-    "w": 272,
-    "h": 232
-   },
-   "duration": 50
+   "duration": 67
   }
  ],
  "meta": {
@@ -2229,24 +1679,24 @@
   "image": "meteor.png",
   "format": "RGBA8888",
   "size": {
-   "w": 2720,
-   "h": 2552
+   "w": 2448,
+   "h": 2088
   },
   "scale": "1",
   "frameTags": [
    {
     "name": "meteor",
     "from": 0,
-    "to": 100,
+    "to": 75,
     "direction": "forward"
    }
   ],
   "pixelfx": {
    "id": "fire/meteor",
    "name": "Meteor",
-   "fps": 20,
+   "fps": 15,
    "loop": false,
-   "frames": 101,
+   "frames": 76,
    "frameSize": [
     272,
     232
@@ -2255,7 +1705,7 @@
     150,
     208
    ],
-   "columns": 10
+   "columns": 9
   }
  }
 }

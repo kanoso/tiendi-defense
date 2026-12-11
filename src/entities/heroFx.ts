@@ -1,7 +1,8 @@
+import type { Shot } from '../core/simulation';
 import { FOOT_DROP } from './units';
 
 /**
- * Effects drawn as sprite sheets (from pixelfx, see `public/assets/CREDITS.md`)
+ * Effects of heroes, towers and enemy deaths drawn as sprite sheets (from pixelfx, see `public/assets/CREDITS.md`)
  * instead of with `Graphics`. Each sheet is an atlas in `public/assets/fx/`; its
  * frames are named `<name> <index>`.
  */
@@ -26,16 +27,20 @@ export interface FxSheet {
 // the exported JSON.
 export const FX_SHEETS = {
   'mana-burst': { frames: 55, frameWidth: 208, frameHeight: 150, pivotX: 104, pivotY: 124 },
-  meteor: { frames: 101, frameWidth: 272, frameHeight: 232, pivotX: 150, pivotY: 208 },
-  'lightning-strike': { frames: 61, frameWidth: 240, frameHeight: 264, pivotX: 120, pivotY: 228 },
+  meteor: { frames: 76, frameWidth: 272, frameHeight: 232, pivotX: 150, pivotY: 208 },
+  'lightning-strike': { frames: 46, frameWidth: 240, frameHeight: 264, pivotX: 120, pivotY: 228 },
   'sword-slash': { frames: 24, frameWidth: 136, frameHeight: 104, pivotX: 44, pivotY: 92, bodyX: 44, bodyY: 73 },
-  'ground-slam': { frames: 65, frameWidth: 288, frameHeight: 208, pivotX: 144, pivotY: 164 },
-  'healing-bloom': { frames: 67, frameWidth: 124, frameHeight: 120, pivotX: 62, pivotY: 108 },
+  'ground-slam': { frames: 49, frameWidth: 288, frameHeight: 208, pivotX: 144, pivotY: 164 },
+  'healing-bloom': { frames: 51, frameWidth: 124, frameHeight: 120, pivotX: 62, pivotY: 108 },
   arrow: { frames: 18, frameWidth: 112, frameHeight: 32, pivotX: 92, pivotY: 16 },
   'crit-hit': { frames: 28, frameWidth: 216, frameHeight: 136, pivotX: 84, pivotY: 106 },
   'ice-lance': { frames: 24, frameWidth: 176, frameHeight: 64, pivotX: 146, pivotY: 32 },
-  'snowflake-burst': { frames: 65, frameWidth: 140, frameHeight: 120, pivotX: 70, pivotY: 106 },
-  'frost-nova': { frames: 69, frameWidth: 288, frameHeight: 192, pivotX: 144, pivotY: 150 },
+  'snowflake-burst': { frames: 49, frameWidth: 140, frameHeight: 120, pivotX: 70, pivotY: 106 },
+  'blunt-hit': { frames: 28, frameWidth: 128, frameHeight: 88, pivotX: 64, pivotY: 72 },
+  'plasma-shot': { frames: 24, frameWidth: 144, frameHeight: 60, pivotX: 108, pivotY: 30 },
+  poof: { frames: 49, frameWidth: 112, frameHeight: 92, pivotX: 56, pivotY: 80 },
+  'dark-explosion': { frames: 58, frameWidth: 280, frameHeight: 248, pivotX: 140, pivotY: 206 },
+  'frost-nova': { frames: 52, frameWidth: 288, frameHeight: 192, pivotX: 144, pivotY: 150 },
 } satisfies Record<string, FxSheet>;
 
 export type FxName = keyof typeof FX_SHEETS;
@@ -122,6 +127,56 @@ export function heroShotBolt(heroType: string): boolean {
 
 export function heroAbilityFx(heroType: string, ability: number): readonly FxUse[] {
   return HERO_FX[heroType]?.abilities[ability] ?? NONE;
+}
+
+/** How far the cannon's blast sheet reaches: it was faded out there when exported. */
+export const CANNON_BLAST_RADIUS = 50;
+
+/**
+ * Towers by type, and the branches that look different from their type. A
+ * branch set to `null` is left to the drawn effects for now: its shot shows an
+ * area (ventisca) or a chain (rayo), or is a beam (desintegrar).
+ */
+const TOWER_FX: Partial<Record<string, { shot: FxUse[]; branches?: Record<string, FxUse[] | null> }>> = {
+  archery: { shot: [{ name: 'arrow', ticks: 8, at: 'fly' }] },
+  // No shell flies: it lands where it was aimed. A mortar's splash is wider
+  // than the blast, which only shows where the shell came down.
+  cannon: { shot: [{ name: 'blunt-hit', ticks: 40, at: 'spot' }] },
+  ice: { shot: [{ name: 'ice-lance', ticks: 10, at: 'fly' }], branches: { ventisca: null } },
+  arcane: { shot: [{ name: 'plasma-shot', ticks: 12, at: 'fly' }], branches: { rayo: null, desintegrar: null } },
+};
+
+export function towerShotFx(towerType: string, branch: string | null): readonly FxUse[] {
+  const tower = TOWER_FX[towerType];
+  if (!tower) return NONE;
+  const own = branch === null ? undefined : tower.branches?.[branch];
+  if (own === null) return NONE;
+  return own ?? tower.shot;
+}
+
+/** One key per tower type and branch, for keeping track of which play as sprites. */
+export function towerFxKey(towerType: string, branch: string | null): string {
+  return `${towerType}/${branch ?? ''}`;
+}
+
+/** A tower's shot, placed: once for each enemy it struck directly, or once at the spot it shot. */
+export function towerShotSpawns(
+  uses: readonly FxUse[],
+  origin: { x: number; y: number },
+  shot: Pick<Shot, 'x' | 'y' | 'struck'>,
+): FxSpawn[] {
+  const targets = shot.struck && shot.struck.length > 0 ? shot.struck : [shot];
+  return targets.flatMap((target) =>
+    fxSpawns(uses, { fromX: origin.x, fromY: origin.y, x: target.x, y: target.y, radius: 0 }),
+  );
+}
+
+/** Every enemy goes in a puff; the boss in a dark blast, faded out at 100 px. */
+const ENEMY_DEATH_FX: FxUse[] = [{ name: 'poof', ticks: 40, at: 'spot' }];
+const BOSS_DEATH_FX: FxUse[] = [{ name: 'dark-explosion', ticks: 120, at: 'spot' }];
+
+export function enemyDeathFx(enemyType: string): readonly FxUse[] {
+  return enemyType === 'boss' ? BOSS_DEATH_FX : ENEMY_DEATH_FX;
 }
 
 /**

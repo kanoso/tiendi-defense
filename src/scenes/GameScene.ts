@@ -32,8 +32,16 @@ import { CAST_EFFECT_TICKS, type CastEffect } from '../entities/abilityEffects';
 import { BlockedSpots } from '../entities/blockedSpots';
 import { drawBoard } from '../entities/board';
 import { blockedOffsets } from '../entities/crowd';
-import { FxSprites, keepFxCrisp, loadFxSheets } from '../entities/fxSprites';
-import { fxSpawns, heroAbilityFx, heroShotFx } from '../entities/heroFx';
+import { FxSprites, loadFxInBackground } from '../entities/fxSprites';
+import {
+  enemyDeathFx,
+  fxSpawns,
+  heroAbilityFx,
+  heroShotFx,
+  towerFxKey,
+  towerShotFx,
+  towerShotSpawns,
+} from '../entities/heroFx';
 import { drawOverlay, type Aim } from '../entities/overlay';
 import {
   activeEnemyEffects,
@@ -283,6 +291,10 @@ export class GameScene extends Phaser.Scene {
   private fx!: FxSprites;
   /** Hero types whose attack is a sprite effect, so the overlay does not draw it too. */
   private spriteShotTypes = new Set<string>();
+  /** The same for towers, by `towerFxKey`. */
+  private spriteTowerShots = new Set<string>();
+  /** Tick of the last shot already shown for each tower that shoots sprites. */
+  private shownTowerShots = new Map<number, number>();
   /** Last level seen for each hero, to notice when one goes up. */
   private knownLevels = new Map<number, number>();
 
@@ -362,12 +374,12 @@ export class GameScene extends Phaser.Scene {
 
   preload(): void {
     loadSprites(this);
-    loadFxSheets(this);
   }
 
   create(): void {
     keepSpritesCrisp(this);
-    keepFxCrisp(this);
+    // Effect sheets come in the background too, ahead of the sounds (the music is the largest file).
+    loadFxInBackground(this, () => this.findSpriteShots());
     // Sounds load in the background: the game must start even where audio is
     // slow, blocked or missing. Each sound simply stays quiet until it arrives.
     loadSoundsInBackground(this);
@@ -399,12 +411,9 @@ export class GameScene extends Phaser.Scene {
     this.castEffects = [];
     this.shownCasts.clear();
     this.shownShots.clear();
+    this.shownTowerShots.clear();
     this.fx = new FxSprites(this);
-    this.spriteShotTypes = new Set(
-      this.game_.heroes
-        .map((hero) => hero.type)
-        .filter((type) => this.fx.canPlay(heroShotFx(type))),
-    );
+    this.findSpriteShots();
     this.selectedHeroId = this.coop
       ? (this.coop.session.ownHeroes()[0] ?? null)
       : (this.game_.heroes[0]?.id ?? null);
@@ -449,6 +458,7 @@ export class GameScene extends Phaser.Scene {
     this.stopAimingIfUnavailable();
     this.trackCastEffects();
     this.trackSpriteShots();
+    this.trackTowerShots();
     this.fx.sync(this.game_.tick);
     this.announceLevelUps();
     this.trackFrozenEnemies();
@@ -466,6 +476,7 @@ export class GameScene extends Phaser.Scene {
       aim: this.aim,
       castEffects: this.castEffects,
       spriteShotTypes: this.spriteShotTypes,
+      spriteTowerShots: this.spriteTowerShots,
       enemyEffects: this.enemyEffects,
       pointer: { x: this.input.activePointer.worldX, y: this.input.activePointer.worldY },
       enemyPositions: this.enemyPositions,
@@ -497,6 +508,10 @@ export class GameScene extends Phaser.Scene {
       this.castEffects = [];
       this.shownCasts.clear();
       this.shownShots.clear();
+      this.shownTowerShots.clear();
+      for (const tower of snapshot.towers) {
+        if (tower.lastShot) this.shownTowerShots.set(tower.id, tower.lastShot.tick);
+      }
       for (const hero of snapshot.heroes) {
         if (hero.lastCast) this.shownCasts.set(hero.id, hero.lastCast.tick);
         if (hero.lastShot) this.shownShots.set(hero.id, hero.lastShot.tick);
@@ -894,6 +909,33 @@ export class GameScene extends Phaser.Scene {
     this.castEffects = this.castEffects.filter(
       (effect) => tick - effect.startTick < CAST_EFFECT_TICKS[effect.kind],
     );
+  }
+
+  /** Notes which heroes' attacks can play as sprites: those whose sheets have arrived. */
+  private findSpriteShots(): void {
+    if (!this.fx || !this.game_) return;
+    this.spriteShotTypes = new Set(
+      this.game_.heroes.map((hero) => hero.type).filter((type) => this.fx.canPlay(heroShotFx(type))),
+    );
+    this.spriteTowerShots = new Set(
+      Object.entries(this.level.towerTypes).flatMap(([type, tower]) =>
+        [null, ...(tower.branches ?? []).map((branch) => branch.id)]
+          .filter((branch) => this.fx.canPlay(towerShotFx(type, branch)))
+          .map((branch) => towerFxKey(type, branch)),
+      ),
+    );
+  }
+
+  /** Starts the sprite effect of every tower shot since the last frame, where the tower has one. */
+  private trackTowerShots(): void {
+    for (const tower of this.game_.towers) {
+      const shot = tower.lastShot;
+      if (!shot || this.shownTowerShots.get(tower.id) === shot.tick) continue;
+      this.shownTowerShots.set(tower.id, shot.tick);
+      if (!this.spriteTowerShots.has(towerFxKey(tower.type, tower.branch))) continue;
+      const origin = this.level.buildSlots[tower.slot];
+      this.fx.play(towerShotSpawns(towerShotFx(tower.type, tower.branch), origin, shot), shot.tick);
+    }
   }
 
   /** Starts the sprite effect of every hero attack since the last frame, where the hero has one. */
@@ -1371,6 +1413,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   private leaveRemains(id: number, view: EnemyView, tick: number): void {
+    // A puff where it fell, at its feet (a flyer's are up in the air).
+    const death = enemyDeathFx(view.type);
+    if (this.fx.canPlay(death)) {
+      const feetY = view.ground.y + FOOT_DROP - view.lift;
+      this.fx.play(fxSpawns(death, { fromX: view.ground.x, fromY: feetY, x: view.ground.x, y: feetY, radius: 0 }), tick);
+    }
     this.remains = addRemains(this.remains, {
       id,
       sprite: view.unit,

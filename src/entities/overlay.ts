@@ -28,7 +28,7 @@ import {
 } from './styles';
 import { drawCastEffect, drawZone, type CastEffect } from './abilityEffects';
 import { drawEnemyEffect, type EnemyEffect } from './enemyEffects';
-import { heroShotBolt, shotBoltAlpha } from './heroFx';
+import { heroShotBolt, shotBoltAlpha, towerFxKey } from './heroFx';
 import { headRise, UNIT_SHEETS } from './units';
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -55,6 +55,8 @@ export interface OverlayView {
   castEffects: readonly CastEffect[];
   /** Hero types whose attack plays as a sprite effect instead of being drawn here. */
   spriteShotTypes: ReadonlySet<string>;
+  /** Towers whose shot plays as a sprite effect, by `towerFxKey`. */
+  spriteTowerShots: ReadonlySet<string>;
   /** Shamans' heals a moment ago, still playing. Zombies bursting are drawn by the scene, under the units. */
   enemyEffects: readonly EnemyEffect[];
   pointer: Point;
@@ -111,23 +113,33 @@ function drawTargeting(g: Graphics, { game, level, aim, pointer }: OverlayView):
   g.strokeCircle(x, y, ability.radius);
 }
 
-function drawTowerMarks(g: Graphics, { game, level, menuSlot }: OverlayView): void {
+function drawTowerMarks(g: Graphics, { game, level, menuSlot, spriteTowerShots }: OverlayView): void {
   for (const tower of game.towers) {
     const origin = level.buildSlots[tower.slot];
     const stats = towerStats(level, tower);
     if (tower.slot === menuSlot) drawRange(g, origin, stats.range);
     if (tower.branch !== null) drawBranchRing(g, origin, BRANCH_STYLE[tower.branch]?.color ?? SHOT_COLOR);
-    const shot = tower.lastShot;
-    if ((stats.chainJumps ?? 0) > 0) {
-      drawLightning(g, game, origin, shot);
-    } else if ((stats.targets ?? 1) > 1) {
-      drawVolley(g, game, origin, shot, stats.splashRadius);
-    } else {
-      const color = stats.slowTicks > 0 ? SLOW_COLOR : SHOT_COLOR;
-      // Piercing bolts and huge blasts are drawn heavier than plain shots.
-      const width = stats.damage >= 300 ? 6 : (stats.armorPierce ?? 0) > 0 ? 4 : 2;
-      drawShot(g, game, origin, shot, color, stats.splashRadius, width, stats.slowTicks > 0 ? SLOW_COLOR : SPLASH_COLOR);
-    }
+    // A shot played as a sprite is not drawn too; the marks on what it froze or stunned still are.
+    if (!spriteTowerShots.has(towerFxKey(tower.type, tower.branch))) drawTowerShot(g, game, origin, tower.lastShot, stats);
+  }
+}
+
+function drawTowerShot(
+  g: Graphics,
+  game: GameState,
+  origin: Point,
+  shot: Shot | null,
+  stats: ReturnType<typeof towerStats>,
+): void {
+  if ((stats.chainJumps ?? 0) > 0) {
+    drawLightning(g, game, origin, shot);
+  } else if ((stats.targets ?? 1) > 1) {
+    drawVolley(g, game, origin, shot, stats.splashRadius);
+  } else {
+    const color = stats.slowTicks > 0 ? SLOW_COLOR : SHOT_COLOR;
+    // Piercing bolts and huge blasts are drawn heavier than plain shots.
+    const width = stats.damage >= 300 ? 6 : (stats.armorPierce ?? 0) > 0 ? 4 : 2;
+    drawShot(g, game, origin, shot, color, stats.splashRadius, width, stats.slowTicks > 0 ? SLOW_COLOR : SPLASH_COLOR);
   }
 }
 

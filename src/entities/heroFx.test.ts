@@ -10,7 +10,11 @@ import {
   heroAbilityFx,
   heroShotBolt,
   heroShotFx,
+  enemyDeathFx,
+  CANNON_BLAST_RADIUS,
   SHOT_BOLT_TICKS,
+  towerShotFx,
+  towerShotSpawns,
   shotBoltAlpha,
   type FxName,
   type FxSpawn,
@@ -100,6 +104,81 @@ describe('hero effects', () => {
     for (const use of heroShotFx(type)) {
       expect((use.delayTicks ?? 0) + use.ticks).toBeLessThanOrEqual(interval);
     }
+  });
+});
+
+describe('tower effects', () => {
+  const towerTypes = sharedRules.towerTypes;
+
+  it.each([
+    ['archery', null, 'arrow', 'fly'],
+    ['archery', 'ballesta', 'arrow', 'fly'],
+    ['archery', 'lluvia', 'arrow', 'fly'],
+    ['cannon', null, 'blunt-hit', 'spot'],
+    ['cannon', 'mortero', 'blunt-hit', 'spot'],
+    ['cannon', 'bombarda', 'blunt-hit', 'spot'],
+    ['ice', null, 'ice-lance', 'fly'],
+    ['ice', 'escarcha', 'ice-lance', 'fly'],
+    ['arcane', null, 'plasma-shot', 'fly'],
+  ])('plays the %s tower (branch %s) as %s', (type, branch, name, at) => {
+    expect(towerShotFx(type, branch)).toMatchObject([{ name, at }]);
+  });
+
+  it('leaves the branches whose shot shows an area or a chain to the drawn effects, for now', () => {
+    expect(towerShotFx('ice', 'ventisca')).toEqual([]);
+    expect(towerShotFx('arcane', 'rayo')).toEqual([]);
+    expect(towerShotFx('arcane', 'desintegrar')).toEqual([]);
+    expect(towerShotFx('catapult', null)).toEqual([]);
+  });
+
+  it('plays every other branch as a sprite: none is forgotten', () => {
+    // Every branch is either played as a sprite or left on purpose: none forgotten.
+    const all = Object.entries(towerTypes).flatMap(([type, tower]) =>
+      (tower.branches ?? []).map((b) => [type, b.id] as const),
+    );
+    const left = all.filter(([type, branch]) => towerShotFx(type, branch).length === 0).map(([, branch]) => branch);
+    expect(left.sort()).toEqual(['desintegrar', 'rayo', 'ventisca']);
+  });
+
+  it('keeps the cannon blast inside the smallest splash a cannon has', () => {
+    const smallest = Math.min(...towerTypes.cannon.levels.map((level) => level.splashRadius));
+    expect(smallest).toBeGreaterThanOrEqual(CANNON_BLAST_RADIUS);
+  });
+
+  it('plays one shot for each enemy struck directly, or one at the spot shot', () => {
+    const arrow = towerShotFx('archery', 'lluvia');
+    const origin = { x: 0, y: 0 };
+    const volley = towerShotSpawns(arrow, origin, {
+      x: 10,
+      y: 0,
+      struck: [
+        { id: 1, x: 10, y: 0 },
+        { id: 2, x: 0, y: 20 },
+        { id: 3, x: -30, y: 0 },
+      ],
+    });
+    expect(volley.map((spawn) => [spawn.toX, spawn.toY])).toEqual([
+      [10, 0],
+      [0, 20],
+      [-30, 0],
+    ]);
+    const single = towerShotSpawns(arrow, origin, { x: 40, y: 40 });
+    expect(single).toHaveLength(1);
+    expect(single[0]).toMatchObject({ x: 0, y: 0, toX: 40, toY: 40 });
+  });
+});
+
+describe('enemy deaths', () => {
+  it('puffs every enemy away, and the boss goes up in something bigger', () => {
+    for (const type of Object.keys(sharedRules.enemyTypes)) {
+      const expected = type === 'boss' ? 'dark-explosion' : 'poof';
+      expect(enemyDeathFx(type)).toMatchObject([{ name: expected, at: 'spot' }]);
+    }
+  });
+
+  it('keeps the everyday puff short: many enemies die at once', () => {
+    const [poof] = enemyDeathFx('soldier');
+    expect(poof.ticks).toBeLessThanOrEqual(60);
   });
 });
 
@@ -260,13 +339,20 @@ describe('FX_SHEETS', () => {
     }
   });
 
-  it('is used by some hero, so no sheet is loaded for nothing', () => {
-    const used = new Set(
-      HERO_TYPES.flatMap((type) => [
+  it('is used by some hero, tower or enemy, so no sheet is loaded for nothing', () => {
+    const towers = Object.entries(sharedRules.towerTypes).flatMap(([type, tower]) => [
+      ...names(towerShotFx(type, null)),
+      ...(tower.branches ?? []).flatMap((branch) => names(towerShotFx(type, branch.id))),
+    ]);
+    const enemies = Object.keys(sharedRules.enemyTypes).flatMap((type) => names(enemyDeathFx(type)));
+    const used = new Set([
+      ...HERO_TYPES.flatMap((type) => [
         ...names(heroShotFx(type)),
         ...[0, 1].flatMap((ability) => names(heroAbilityFx(type, ability))),
       ]),
-    );
+      ...towers,
+      ...enemies,
+    ]);
     expect([...used].sort()).toEqual(Object.keys(FX_SHEETS).sort());
   });
 });

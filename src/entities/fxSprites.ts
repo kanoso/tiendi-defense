@@ -10,20 +10,32 @@ function textureKey(name: FxName): string {
   return `fx-${name}`;
 }
 
-/** Call from the scene's `preload`. */
-export function loadFxSheets(scene: Phaser.Scene): void {
-  for (const name of FX_NAMES) {
-    scene.load.atlas(textureKey(name), `assets/fx/${name}.png`, `assets/fx/${name}.json`);
-  }
-}
+/**
+ * Call from the scene's `create`, before anything else loads in the background:
+ * the game starts without waiting for the sheets, and until one arrives its
+ * effects are drawn by hand (see `FxSprites.canPlay`). `onArrive` is called as
+ * each one comes in.
+ */
+export function loadFxInBackground(scene: Phaser.Scene, onArrive: () => void): void {
+  const keys = new Set(FX_NAMES.map(textureKey));
+  const arrived = (key: string): void => {
+    if (!keys.has(key)) return;
+    // Pixel art, like the sprites: never smoothed.
+    scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    onArrive();
+  };
+  // The texture manager is the whole game's: stop listening when this scene ends.
+  scene.textures.on(Phaser.Textures.Events.ADD, arrived);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.textures.off(Phaser.Textures.Events.ADD, arrived));
 
-/** Pixel art, like the sprites: never smoothed. */
-export function keepFxCrisp(scene: Phaser.Scene): void {
+  let queued = false;
   for (const name of FX_NAMES) {
-    if (scene.textures.exists(textureKey(name))) {
-      scene.textures.get(textureKey(name)).setFilter(Phaser.Textures.FilterMode.NEAREST);
-    }
+    // Already there after a restart or a second visit to the scene.
+    if (scene.textures.exists(textureKey(name))) continue;
+    scene.load.atlas(textureKey(name), `assets/fx/${name}.png`, `assets/fx/${name}.json`);
+    queued = true;
   }
+  if (queued) scene.load.start();
 }
 
 /**
@@ -58,6 +70,11 @@ export class FxSprites {
         .setVisible(false);
       this.playing.push({ spawn, startTick, image });
     }
+  }
+
+  /** Whether every sheet has arrived. Read by the browser tests. */
+  allLoaded(): boolean {
+    return FX_NAMES.every((name) => this.scene.textures.exists(textureKey(name)));
   }
 
   /** The effects playing or waiting to, by name. Read by the browser tests. */

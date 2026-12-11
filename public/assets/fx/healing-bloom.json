@@ -20,7 +20,7 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 1",
@@ -42,7 +42,7 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 2",
@@ -64,7 +64,7 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 3",
@@ -86,7 +86,7 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 4",
@@ -108,7 +108,7 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 5",
@@ -130,7 +130,7 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 6",
@@ -152,7 +152,7 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 7",
@@ -174,13 +174,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 8",
    "frame": {
-    "x": 992,
-    "y": 0,
+    "x": 0,
+    "y": 120,
     "w": 124,
     "h": 120
    },
@@ -196,12 +196,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 9",
    "frame": {
-    "x": 0,
+    "x": 124,
     "y": 120,
     "w": 124,
     "h": 120
@@ -218,12 +218,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 10",
    "frame": {
-    "x": 124,
+    "x": 248,
     "y": 120,
     "w": 124,
     "h": 120
@@ -240,12 +240,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 11",
    "frame": {
-    "x": 248,
+    "x": 372,
     "y": 120,
     "w": 124,
     "h": 120
@@ -262,12 +262,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 12",
    "frame": {
-    "x": 372,
+    "x": 496,
     "y": 120,
     "w": 124,
     "h": 120
@@ -284,12 +284,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 13",
    "frame": {
-    "x": 496,
+    "x": 620,
     "y": 120,
     "w": 124,
     "h": 120
@@ -306,12 +306,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 14",
    "frame": {
-    "x": 620,
+    "x": 744,
     "y": 120,
     "w": 124,
     "h": 120
@@ -328,12 +328,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 15",
    "frame": {
-    "x": 744,
+    "x": 868,
     "y": 120,
     "w": 124,
     "h": 120
@@ -350,13 +350,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 16",
    "frame": {
-    "x": 868,
-    "y": 120,
+    "x": 0,
+    "y": 240,
     "w": 124,
     "h": 120
    },
@@ -372,13 +372,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 17",
    "frame": {
-    "x": 992,
-    "y": 120,
+    "x": 124,
+    "y": 240,
     "w": 124,
     "h": 120
    },
@@ -394,12 +394,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 18",
    "frame": {
-    "x": 0,
+    "x": 248,
     "y": 240,
     "w": 124,
     "h": 120
@@ -416,12 +416,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 19",
    "frame": {
-    "x": 124,
+    "x": 372,
     "y": 240,
     "w": 124,
     "h": 120
@@ -438,12 +438,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 20",
    "frame": {
-    "x": 248,
+    "x": 496,
     "y": 240,
     "w": 124,
     "h": 120
@@ -460,12 +460,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 21",
    "frame": {
-    "x": 372,
+    "x": 620,
     "y": 240,
     "w": 124,
     "h": 120
@@ -482,12 +482,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 22",
    "frame": {
-    "x": 496,
+    "x": 744,
     "y": 240,
     "w": 124,
     "h": 120
@@ -504,12 +504,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 23",
    "frame": {
-    "x": 620,
+    "x": 868,
     "y": 240,
     "w": 124,
     "h": 120
@@ -526,13 +526,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 24",
    "frame": {
-    "x": 744,
-    "y": 240,
+    "x": 0,
+    "y": 360,
     "w": 124,
     "h": 120
    },
@@ -548,13 +548,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 25",
    "frame": {
-    "x": 868,
-    "y": 240,
+    "x": 124,
+    "y": 360,
     "w": 124,
     "h": 120
    },
@@ -570,13 +570,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 26",
    "frame": {
-    "x": 992,
-    "y": 240,
+    "x": 248,
+    "y": 360,
     "w": 124,
     "h": 120
    },
@@ -592,12 +592,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 27",
    "frame": {
-    "x": 0,
+    "x": 372,
     "y": 360,
     "w": 124,
     "h": 120
@@ -614,12 +614,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 28",
    "frame": {
-    "x": 124,
+    "x": 496,
     "y": 360,
     "w": 124,
     "h": 120
@@ -636,12 +636,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 29",
    "frame": {
-    "x": 248,
+    "x": 620,
     "y": 360,
     "w": 124,
     "h": 120
@@ -658,12 +658,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 30",
    "frame": {
-    "x": 372,
+    "x": 744,
     "y": 360,
     "w": 124,
     "h": 120
@@ -680,12 +680,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 31",
    "frame": {
-    "x": 496,
+    "x": 868,
     "y": 360,
     "w": 124,
     "h": 120
@@ -702,13 +702,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 32",
    "frame": {
-    "x": 620,
-    "y": 360,
+    "x": 0,
+    "y": 480,
     "w": 124,
     "h": 120
    },
@@ -724,13 +724,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 33",
    "frame": {
-    "x": 744,
-    "y": 360,
+    "x": 124,
+    "y": 480,
     "w": 124,
     "h": 120
    },
@@ -746,13 +746,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 34",
    "frame": {
-    "x": 868,
-    "y": 360,
+    "x": 248,
+    "y": 480,
     "w": 124,
     "h": 120
    },
@@ -768,13 +768,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 35",
    "frame": {
-    "x": 992,
-    "y": 360,
+    "x": 372,
+    "y": 480,
     "w": 124,
     "h": 120
    },
@@ -790,12 +790,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 36",
    "frame": {
-    "x": 0,
+    "x": 496,
     "y": 480,
     "w": 124,
     "h": 120
@@ -812,12 +812,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 37",
    "frame": {
-    "x": 124,
+    "x": 620,
     "y": 480,
     "w": 124,
     "h": 120
@@ -834,12 +834,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 38",
    "frame": {
-    "x": 248,
+    "x": 744,
     "y": 480,
     "w": 124,
     "h": 120
@@ -856,12 +856,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 39",
    "frame": {
-    "x": 372,
+    "x": 868,
     "y": 480,
     "w": 124,
     "h": 120
@@ -878,13 +878,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 40",
    "frame": {
-    "x": 496,
-    "y": 480,
+    "x": 0,
+    "y": 600,
     "w": 124,
     "h": 120
    },
@@ -900,13 +900,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 41",
    "frame": {
-    "x": 620,
-    "y": 480,
+    "x": 124,
+    "y": 600,
     "w": 124,
     "h": 120
    },
@@ -922,13 +922,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 42",
    "frame": {
-    "x": 744,
-    "y": 480,
+    "x": 248,
+    "y": 600,
     "w": 124,
     "h": 120
    },
@@ -944,13 +944,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 43",
    "frame": {
-    "x": 868,
-    "y": 480,
+    "x": 372,
+    "y": 600,
     "w": 124,
     "h": 120
    },
@@ -966,13 +966,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 44",
    "frame": {
-    "x": 992,
-    "y": 480,
+    "x": 496,
+    "y": 600,
     "w": 124,
     "h": 120
    },
@@ -988,12 +988,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 45",
    "frame": {
-    "x": 0,
+    "x": 620,
     "y": 600,
     "w": 124,
     "h": 120
@@ -1010,12 +1010,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 46",
    "frame": {
-    "x": 124,
+    "x": 744,
     "y": 600,
     "w": 124,
     "h": 120
@@ -1032,12 +1032,12 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 47",
    "frame": {
-    "x": 248,
+    "x": 868,
     "y": 600,
     "w": 124,
     "h": 120
@@ -1054,13 +1054,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 48",
    "frame": {
-    "x": 372,
-    "y": 600,
+    "x": 0,
+    "y": 720,
     "w": 124,
     "h": 120
    },
@@ -1076,13 +1076,13 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 49",
    "frame": {
-    "x": 496,
-    "y": 600,
+    "x": 124,
+    "y": 720,
     "w": 124,
     "h": 120
    },
@@ -1098,143 +1098,11 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
+   "duration": 67
   },
   {
    "filename": "healing-bloom 50",
    "frame": {
-    "x": 620,
-    "y": 600,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 51",
-   "frame": {
-    "x": 744,
-    "y": 600,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 52",
-   "frame": {
-    "x": 868,
-    "y": 600,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 53",
-   "frame": {
-    "x": 992,
-    "y": 600,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 54",
-   "frame": {
-    "x": 0,
-    "y": 720,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 55",
-   "frame": {
-    "x": 124,
-    "y": 720,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 56",
-   "frame": {
     "x": 248,
     "y": 720,
     "w": 124,
@@ -1252,227 +1120,7 @@
     "w": 124,
     "h": 120
    },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 57",
-   "frame": {
-    "x": 372,
-    "y": 720,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 58",
-   "frame": {
-    "x": 496,
-    "y": 720,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 59",
-   "frame": {
-    "x": 620,
-    "y": 720,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 60",
-   "frame": {
-    "x": 744,
-    "y": 720,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 61",
-   "frame": {
-    "x": 868,
-    "y": 720,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 62",
-   "frame": {
-    "x": 992,
-    "y": 720,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 63",
-   "frame": {
-    "x": 0,
-    "y": 840,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 64",
-   "frame": {
-    "x": 124,
-    "y": 840,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 65",
-   "frame": {
-    "x": 248,
-    "y": 840,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
-  },
-  {
-   "filename": "healing-bloom 66",
-   "frame": {
-    "x": 372,
-    "y": 840,
-    "w": 124,
-    "h": 120
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 124,
-    "h": 120
-   },
-   "sourceSize": {
-    "w": 124,
-    "h": 120
-   },
-   "duration": 50
+   "duration": 67
   }
  ],
  "meta": {
@@ -1481,24 +1129,24 @@
   "image": "healing-bloom.png",
   "format": "RGBA8888",
   "size": {
-   "w": 1116,
-   "h": 960
+   "w": 992,
+   "h": 840
   },
   "scale": "1",
   "frameTags": [
    {
     "name": "healing-bloom",
     "from": 0,
-    "to": 66,
+    "to": 50,
     "direction": "forward"
    }
   ],
   "pixelfx": {
    "id": "nature/healing-bloom",
    "name": "Healing bloom",
-   "fps": 20,
+   "fps": 15,
    "loop": false,
-   "frames": 67,
+   "frames": 51,
    "frameSize": [
     124,
     120
@@ -1507,7 +1155,7 @@
     62,
     108
    ],
-   "columns": 9
+   "columns": 8
   }
  }
 }
