@@ -8,6 +8,7 @@ import {
   clickSlot,
   forceDefeat,
   giveHeroesLevel,
+  holdNotices,
   openGame,
   snapshot,
 } from './game';
@@ -271,6 +272,7 @@ test('a locked ability does not fire and says when it unlocks', async ({ page })
   await expect.poll(async () => (await snapshot(page)).enemies).toBeGreaterThan(0);
 
   await page.keyboard.press('1');
+  await holdNotices(page);
   await page.keyboard.press('q');
   await expect.poll(async () => (await snapshot(page)).notice).toContain('nivel 2');
   expect((await snapshot(page)).heroes[0].cast).toBe(false);
@@ -284,12 +286,14 @@ test('an ability on cooldown says how long is left', async ({ page }) => {
   await page.keyboard.press('1');
   await page.keyboard.press('q');
   await expect.poll(async () => (await snapshot(page)).heroes[0].cast).toBe(true);
+  await holdNotices(page);
   await page.keyboard.press('q');
   await expect.poll(async () => (await snapshot(page)).notice).toContain('en recarga');
 });
 
 test('pressing the ability key between waves explains why nothing happens', async ({ page }) => {
   await giveHeroesLevel(page, 2);
+  await holdNotices(page);
   await page.keyboard.press('q');
   await expect.poll(async () => (await snapshot(page)).notice).toContain('durante una oleada');
 });

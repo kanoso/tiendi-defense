@@ -116,15 +116,35 @@ export async function clickMenuOption(page: Page, label: string): Promise<void> 
 /**
  * Test setup only: lifts every hero to a level, as if they had earned the
  * experience, so ability tests do not have to play through a whole wave first.
+ *
+ * It returns only once the scene has seen the new levels and announced them.
+ * The scene announces level ups in its next frame, after that frame's key
+ * presses: a key pressed before then would have its own notice covered by the
+ * level up ones.
  */
-export function giveHeroesLevel(page: Page, heroLevel: number): Promise<void> {
-  return page.evaluate((wanted) => {
+export async function giveHeroesLevel(page: Page, heroLevel: number): Promise<void> {
+  await page.evaluate((wanted) => {
     const scene: Scene = (window as any).__game.scene.getScene('game');
     for (const hero of scene.game_.heroes) {
       hero.level = wanted;
       hero.xp = scene.level.xpThresholds[wanted - 1];
     }
   }, heroLevel);
+  await page.waitForFunction((wanted) => {
+    const scene: Scene = (window as any).__game.scene.getScene('game');
+    return scene.game_.heroes.every((hero: any) => scene.knownLevels.get(hero.id) === wanted);
+  }, heroLevel);
+}
+
+/**
+ * Test setup only: stops the scene's tweens, so a notice shown from now on
+ * stays up instead of fading after two seconds. A busy machine can otherwise
+ * let it fade between two looks. The game itself keeps running.
+ */
+export function holdNotices(page: Page): Promise<void> {
+  return page.evaluate(() => {
+    (window as any).__game.scene.getScene('game').tweens.timeScale = 0;
+  });
 }
 
 /** Test setup only: sets the gold, as if it had been earned. */
