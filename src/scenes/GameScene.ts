@@ -32,6 +32,8 @@ import { CAST_EFFECT_TICKS, type CastEffect } from '../entities/abilityEffects';
 import { BlockedSpots } from '../entities/blockedSpots';
 import { drawBoard } from '../entities/board';
 import { blockedOffsets } from '../entities/crowd';
+import { FxSprites, keepFxCrisp, loadFxSheets } from '../entities/fxSprites';
+import { heroAbilityFx, heroShotFx } from '../entities/heroFx';
 import { drawOverlay, type Aim } from '../entities/overlay';
 import {
   activeEnemyEffects,
@@ -275,6 +277,12 @@ export class GameScene extends Phaser.Scene {
   private castEffects: CastEffect[] = [];
   /** Tick of the last cast already shown for each hero, to spot a new one. */
   private shownCasts = new Map<number, number>();
+  /** Tick of the last attack already shown for each hero whose attack is a sprite effect. */
+  private shownShots = new Map<number, number>();
+  /** Sprite effects on the map: the mage's attack and abilities (see `heroFx`). */
+  private fx!: FxSprites;
+  /** Hero types whose attack is a sprite effect, so the overlay does not draw it too. */
+  private spriteShotTypes = new Set<string>();
   /** Last level seen for each hero, to notice when one goes up. */
   private knownLevels = new Map<number, number>();
 
@@ -354,10 +362,12 @@ export class GameScene extends Phaser.Scene {
 
   preload(): void {
     loadSprites(this);
+    loadFxSheets(this);
   }
 
   create(): void {
     keepSpritesCrisp(this);
+    keepFxCrisp(this);
     // Sounds load in the background: the game must start even where audio is
     // slow, blocked or missing. Each sound simply stays quiet until it arrives.
     loadSoundsInBackground(this);
@@ -388,6 +398,16 @@ export class GameScene extends Phaser.Scene {
     this.knownLevels.clear();
     this.castEffects = [];
     this.shownCasts.clear();
+    this.shownShots.clear();
+    this.fx = new FxSprites(this);
+    this.spriteShotTypes = new Set(
+      this.game_.heroes
+        .map((hero) => hero.type)
+        .filter((type) => {
+          const fx = heroShotFx(type);
+          return fx !== null && this.fx.canPlay(fx);
+        }),
+    );
     this.selectedHeroId = this.coop
       ? (this.coop.session.ownHeroes()[0] ?? null)
       : (this.game_.heroes[0]?.id ?? null);
@@ -431,6 +451,8 @@ export class GameScene extends Phaser.Scene {
     this.followTutorial();
     this.stopAimingIfUnavailable();
     this.trackCastEffects();
+    this.trackSpriteShots();
+    this.fx.sync(this.game_.tick);
     this.announceLevelUps();
     this.trackFrozenEnemies();
     this.syncEnemies(this.game_.phase === 'wave' ? alpha : 0);
@@ -446,6 +468,7 @@ export class GameScene extends Phaser.Scene {
       menuSlot: this.towerMenu.slot,
       aim: this.aim,
       castEffects: this.castEffects,
+      spriteShotTypes: this.spriteShotTypes,
       enemyEffects: this.enemyEffects,
       pointer: { x: this.input.activePointer.worldX, y: this.input.activePointer.worldY },
       enemyPositions: this.enemyPositions,
@@ -476,8 +499,10 @@ export class GameScene extends Phaser.Scene {
       this.heard = listen(snapshot);
       this.castEffects = [];
       this.shownCasts.clear();
+      this.shownShots.clear();
       for (const hero of snapshot.heroes) {
         if (hero.lastCast) this.shownCasts.set(hero.id, hero.lastCast.tick);
+        if (hero.lastShot) this.shownShots.set(hero.id, hero.lastShot.tick);
         // Health that differs from this copy's is a correction, not a hit.
         const view = this.heroViews.get(hero.id);
         if (view) {
@@ -853,6 +878,11 @@ export class GameScene extends Phaser.Scene {
       const cast = hero.lastCast;
       if (!cast || this.shownCasts.get(hero.id) === cast.tick) continue;
       this.shownCasts.set(hero.id, cast.tick);
+      const fx = heroAbilityFx(hero.type, cast.ability);
+      if (fx && this.fx.canPlay(fx)) {
+        this.fx.play(fx, cast.x, cast.y, cast.tick);
+        continue;
+      }
       this.castEffects.push({
         kind: HERO_STYLE[hero.type].effects[cast.ability],
         x: cast.x,
@@ -866,6 +896,17 @@ export class GameScene extends Phaser.Scene {
     this.castEffects = this.castEffects.filter(
       (effect) => tick - effect.startTick < CAST_EFFECT_TICKS[effect.kind],
     );
+  }
+
+  /** Starts the sprite effect of every hero attack since the last frame, where the hero has one. */
+  private trackSpriteShots(): void {
+    for (const hero of this.game_.heroes) {
+      const shot = hero.lastShot;
+      if (!shot || !this.spriteShotTypes.has(hero.type) || this.shownShots.get(hero.id) === shot.tick) continue;
+      this.shownShots.set(hero.id, shot.tick);
+      const fx = heroShotFx(hero.type);
+      if (fx) this.fx.play(fx, shot.x, shot.y, shot.tick);
+    }
   }
 
   /**

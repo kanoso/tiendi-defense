@@ -357,11 +357,12 @@ test('the second ability fires with its own key once unlocked', async ({ page })
 });
 
 test('each ability plays its own visual effect', async ({ page }) => {
-  // Which effect is playing, read from what the scene is drawing.
+  // Which effect is playing, read from what the scene is drawing: by hand, or as a sprite sheet.
   const playing = () =>
-    page.evaluate(() =>
-      (window as any).__game.scene.getScene('game').castEffects.map((effect: any) => effect.kind),
-    );
+    page.evaluate(() => {
+      const scene = (window as any).__game.scene.getScene('game');
+      return [...scene.castEffects.map((effect: any) => effect.kind), ...scene.fx.playingNames()];
+    });
   await giveHeroesLevel(page, 4);
   await page.keyboard.press('Space');
   await expect.poll(async () => (await snapshot(page)).enemies).toBeGreaterThan(0);

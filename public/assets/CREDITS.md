@@ -44,6 +44,23 @@ Si se cambia el tamaño de los cuadros o su cantidad, hay que actualizar
 
 Solo se copiaron los sprites que el juego usa, renombrados según su función.
 
+## Efectos
+
+Los archivos de `fx/` son hojas de sprites exportadas de **pixelfx**
+(https://github.com/patch-gg/pixelfx, versión 0.3.1), con licencia MIT:
+Copyright (c) 2026 Patch y Copyright (c) 2026 Hugo Duprez. El texto completo de la
+licencia está en `fx/LICENSE-pixelfx.txt` y debe acompañar a estos archivos.
+
+| Archivo del juego | Efecto original | Uso | Exportado con |
+|---|---|---|---|
+| `mana-burst.png` | `arcane/mana-burst` | Ataque del mago | `--sheet` |
+| `meteor.png` | `fire/meteor` | Meteoro | `--sheet --fps 20` |
+| `lightning-strike.png` | `lightning/lightning-strike` | Tormenta arcana | `--sheet --fps 20` y la paleta `arcane` de pixelfx (`--opts '{"palette":[...]}'`) |
+
+Cada `.png` va con su `.json` (atlas que lee Phaser). Si se vuelve a exportar un
+efecto, hay que actualizar `FX_SHEETS` en `src/entities/heroFx.ts`; una prueba
+comprueba que coincidan.
+
 ## Sonidos
 
 Los archivos de `audio/` provienen de otros dos paquetes de **Kenney**, también con

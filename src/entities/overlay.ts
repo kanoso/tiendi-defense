@@ -52,6 +52,8 @@ export interface OverlayView {
   aim: Aim | null;
   /** Abilities cast a moment ago, still playing their effect. */
   castEffects: readonly CastEffect[];
+  /** Hero types whose attack plays as a sprite effect instead of being drawn here. */
+  spriteShotTypes: ReadonlySet<string>;
   /** Shamans' heals a moment ago, still playing. Zombies bursting are drawn by the scene, under the units. */
   enemyEffects: readonly EnemyEffect[];
   pointer: Point;
@@ -176,7 +178,7 @@ function zigzag(a: Point, b: Point, seed: number): Point[] {
   return points;
 }
 
-function drawHeroMarks(g: Graphics, { game, level, selectedHeroId }: OverlayView): void {
+function drawHeroMarks(g: Graphics, { game, level, selectedHeroId, spriteShotTypes }: OverlayView): void {
   for (const hero of game.heroes) {
     if (!isAlive(hero)) {
       drawRespawnProgress(g, level, hero);
@@ -186,7 +188,7 @@ function drawHeroMarks(g: Graphics, { game, level, selectedHeroId }: OverlayView
     if (hero.id === selectedHeroId) drawSelection(g, hero, type.range);
     if (type.blockCount > 0) {
       drawSlash(g, game, hero, hero.lastShot);
-    } else {
+    } else if (!spriteShotTypes.has(hero.type)) {
       const color = type.slowTicks > 0 ? SLOW_COLOR : SHOT_COLOR;
       drawShot(g, game, hero, hero.lastShot, color, type.splashRadius);
     }
