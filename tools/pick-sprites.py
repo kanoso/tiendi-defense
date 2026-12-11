@@ -24,7 +24,6 @@ CHOSEN = {
     "tiny-town": {
         118: "icon-archery",
         105: "icon-cannon",
-        126: "tower-base",
         0: "grass",
         1: "grass-tuft",
         2: "grass-flowers",

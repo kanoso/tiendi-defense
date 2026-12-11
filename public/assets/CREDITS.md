@@ -11,8 +11,22 @@ Dos son de **Kenney** (www.kenney.nl), descargados de OpenGameArt:
 
 - **Tiny Dungeon** (1.0): iconos de las torres de hielo y arcana.
   https://opengameart.org/content/tiny-dungeon
-- **Tiny Town**: terreno, árboles, base de las torres e iconos de arquería y cañón.
+- **Tiny Town**: terreno, árboles e iconos de arquería y cañón.
   https://opengameart.org/content/tiny-town
+
+Las torres (`tower-1.png`, `tower-2.png`, `tower-3.png`) y los estandartes de las
+ramas (`banner-<rama>.png`) están dibujados a mano, píxel a píxel, con
+`tools/tower-art.py`, en los colores de la piedra de Tiny Town sobre la que se
+alzaban antes (la losa 126) y el contorno oscuro de los iconos de los dos
+paquetes. Ni Tiny Town ni Tiny Dungeon traen la misma torre en varios tamaños:
+se buscó en los dos (CC0, de su página oficial en kenney.nl) y no hay variantes.
+Cada nivel sube y ensancha la torre (almenas en el 2; torreones y puerta en el
+3) y cada rama pone su color en las almenas de los torreones y una bandera con
+su emblema:
+
+```
+python tools/tower-art.py public/assets/sprites
+```
 
 Los héroes y los enemigos son del paquete **16x16 DungeonTileset II** (versión 1.7),
 de **0x72**: https://0x72.itch.io/dungeontileset-ii
@@ -74,6 +88,7 @@ licencia está en `fx/LICENSE-pixelfx.txt` y debe acompañar a estos archivos.
 | `horde-portal.png` | `arcane/portal` | Portal en cada entrada de la Horda, en bucle | `--sheet --fps 15 --no-actor`, más pequeño y con la paleta del vacío, recortado a 32 px (ver abajo) |
 | `spawn-portal.png` | `spawn/spawn-portal` | Llegada de un jefe, en la entrada de su camino | `--sheet --fps 15 --no-actor`, recortado a 88 px |
 | `heal-burst.png` | `pickups/collect-burst` | Curación de Grajo sobre un aliado | `--sheet --no-actor` en verde, recortado a 28 px y cortado a sus primeros 14 cuadros (ver abajo) |
+| `upgrade-burst.png` | `ui/level-up` | Torre mejorada o especializada | `--sheet --no-actor --fps 15` sin el texto, recortado a 34 px y cortado a los cuadros 5 a 19 (ver abajo) |
 
 "Recortado a N px" quiere decir que cada cuadro se desvanece hacia el borde del
 radio de la habilidad (N px), para que el efecto no pase del área que afecta.
@@ -136,6 +151,21 @@ la figura gris de pixelfx aun con `--no-actor`, y `holy/heal-aoe` por ancho:
 node tools/render.mjs pickups/collect-burst --sheet --no-actor --opts '{"palette":["#0a2a12","#145c26","#1f8f3a","#36c95a","#62f08a","#a8ffbf","#e4ffe9","#ffffff"]}'
 python tools/fx-clamp.py collect-burst.png collect-burst.json collect-burst.png 56 64 20 28
 python tools/fx-cut.py collect-burst.png collect-burst.json heal-burst.png heal-burst.json heal-burst 0 14 26 34 60 64 --fade 4
+```
+
+`upgrade-burst.png` es `ui/level-up` sin el texto `LEVEL UP!` (que estaría en
+inglés): la columna de luz dorada y los anillos que suben por ella, sobre la torre
+mejorada. Se recorta a 34 px alrededor de un punto 24 px por encima del pie
+(88, 90), para que no salga de la torre al camino, y se queda con los cuadros 5
+a 19, cada uno cortado a la caja de 72 × 72 px que empieza en (52, 54); los 5
+últimos se desvanecen. Empieza en el estallido (los primeros cuadros dejan ver la
+figura gris de pixelfx aun con `--no-actor`). El pivote queda en el pie de la
+torre (36, 60):
+
+```
+node tools/render.mjs ui/level-up --sheet --no-actor --fps 15 --opts '{"text":""}'
+python tools/fx-clamp.py level-up.png level-up.json level-up.png 88 90 22 34
+python tools/fx-cut.py level-up.png level-up.json upgrade-burst.png upgrade-burst.json upgrade-burst 5 15 52 54 72 72 --fade 5
 ```
 
 `horde-portal.png` es `arcane/portal` con la grieta más pequeña (radios 13 × 22

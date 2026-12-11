@@ -42,6 +42,8 @@ import {
   heroAbilityFx,
   heroHealFx,
   heroHealSpawns,
+  towerUpgradeFx,
+  towerUpgradeSpawns,
   heroShotFx,
   towerFxKey,
   towerShotFx,
@@ -125,7 +127,9 @@ import {
   HERO_SCALE,
   HERO_STYLE,
   SLOT_RADIUS,
-  TOWER_BASE_SCALE,
+  TOWER_ART_SCALE,
+  TOWER_FOOT,
+  towerArt,
   TOWER_ICON_SCALE,
   TOWER_STYLE,
 } from '../entities/styles';
@@ -146,6 +150,10 @@ const HERO_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR'];
 
 /** How long a first ask to leave a shared game waits for the second. */
 const LEAVE_CONFIRM_MS = 3000;
+
+/** The ring that marks an upgrade while the upgrade sheet has not arrived. */
+const UPGRADE_GLOW_TICKS = 30;
+const UPGRADE_GLOW_COLOR = 0xffde5e;
 
 /** The line of story under the big title at the end of a game. */
 const END_LINE_SIZE = { largest: 17, smallest: 13 };
@@ -240,8 +248,13 @@ const STRIKE_MARGIN = 12;
 
 interface TowerView {
   base: Phaser.GameObjects.Image;
+  /** The branch banner over the biggest tower, hidden before it specializes. */
+  banner: Phaser.GameObjects.Image;
   icon: Phaser.GameObjects.Image;
   label: Phaser.GameObjects.Text;
+  /** What the art shows, to tell when the tower is upgraded. */
+  level: number;
+  branch: string | null;
   /** Colour of the branch badge under the level number, or null before it specializes. */
   badge: number | null;
 }
@@ -283,6 +296,8 @@ export class GameScene extends Phaser.Scene {
   private enemyPositions = new Map<number, Point>();
   private heroViews = new Map<number, HeroView>();
   private towerViews = new Map<number, TowerView>();
+  /** Upgrades celebrated by hand while the upgrade sheet has not arrived. */
+  private upgradeGlows: { x: number; y: number; tick: number }[] = [];
   /** The spots still blocked by rocks, and those cleared. Also read by the browser tests. */
   private blockedSpots!: BlockedSpots;
   /** Killed enemies still falling, drawn only. Also read by the browser tests. */
@@ -444,6 +459,7 @@ export class GameScene extends Phaser.Scene {
     this.enemyPositions.clear();
     this.heroViews.clear();
     this.towerViews.clear();
+    this.upgradeGlows = [];
     // The images went with the old scene; the bodies belong to the old game.
     this.remains = [];
     this.remainsSprites = [];
@@ -1611,6 +1627,23 @@ export class GameScene extends Phaser.Scene {
     for (const effect of this.enemyEffects) {
       if (effect.kind === 'splitPuff') drawEnemyEffect(this.burstLayer, effect, this.game_.tick);
     }
+    this.upgradeGlows = this.upgradeGlows.filter((glow) => this.game_.tick - glow.tick < UPGRADE_GLOW_TICKS);
+    for (const glow of this.upgradeGlows) {
+      const t = (this.game_.tick - glow.tick) / UPGRADE_GLOW_TICKS;
+      this.burstLayer.lineStyle(3, UPGRADE_GLOW_COLOR, 1 - t);
+      this.burstLayer.strokeEllipse(glow.x, glow.y - 4, 20 + 24 * t, 8 + 10 * t);
+    }
+  }
+
+  /**
+   * A pillar of gold light at an upgraded tower. Until its sheet arrives, a gold ring
+   * drawn with the bursts stands in for it.
+   */
+  private celebrateUpgrade(slot: number): void {
+    const point = this.level.buildSlots[slot];
+    const tick = this.game_.tick;
+    if (this.fx.canPlay(towerUpgradeFx())) this.fx.play(towerUpgradeSpawns(point), tick);
+    else this.upgradeGlows.push({ x: point.x, y: point.y + TOWER_FOOT, tick });
   }
 
   private syncTowers(): void {
@@ -1620,12 +1653,20 @@ export class GameScene extends Phaser.Scene {
       let view = this.towerViews.get(tower.id);
       if (!view) {
         const point = this.level.buildSlots[tower.slot];
+        // The tower stands on the bottom row of its art, a little below the middle of its spot.
         const base = this.add
-          .image(point.x, point.y, 'tower-base')
-          .setScale(TOWER_BASE_SCALE)
+          .image(point.x, point.y + TOWER_FOOT, 'tower-1')
+          .setOrigin(0.5, 1)
+          .setScale(TOWER_ART_SCALE)
           .setDepth(2);
+        const banner = this.add
+          .image(point.x, point.y + TOWER_FOOT, 'tower-1')
+          .setOrigin(0.5, 1)
+          .setScale(TOWER_ART_SCALE)
+          .setDepth(2)
+          .setVisible(false);
         const icon = this.add
-          .image(point.x, point.y - 2, TOWER_STYLE[tower.type].icon)
+          .image(point.x, point.y, TOWER_STYLE[tower.type].icon)
           .setScale(TOWER_ICON_SCALE)
           .setDepth(2);
         const label = this.add
@@ -1639,11 +1680,23 @@ export class GameScene extends Phaser.Scene {
           })
           .setOrigin(0.5)
           .setDepth(2);
-        view = { base, icon, label, badge: null };
+        view = { base, banner, icon, label, level: -1, branch: null, badge: null };
         this.towerViews.set(tower.id, view);
       }
+      if (tower.level !== view.level || tower.branch !== view.branch) {
+        // A tower that was already standing has just been upgraded: celebrate it.
+        if (view.level >= 0) this.celebrateUpgrade(tower.slot);
+        view.level = tower.level;
+        view.branch = tower.branch;
+        const art = towerArt(tower.level, tower.branch);
+        const point = this.level.buildSlots[tower.slot];
+        view.base.setTexture(art.body);
+        view.banner.setVisible(art.banner !== null);
+        if (art.banner !== null) view.banner.setTexture(art.banner);
+        view.icon.setY(point.y + TOWER_FOOT - art.iconRise);
+      }
       // The number is the tower's level; a specialized tower's sits on a badge
-      // in the colour of its branch (the ring around it is drawn with the overlay).
+      // in the colour of its branch, the colour of its banner.
       view.label.setText(String(tower.level + 1));
       const badge = tower.branch === null ? null : (BRANCH_STYLE[tower.branch]?.color ?? null);
       if (badge !== view.badge) {
@@ -1658,6 +1711,7 @@ export class GameScene extends Phaser.Scene {
     for (const [id, view] of this.towerViews) {
       if (!standing.has(id)) {
         view.base.destroy();
+        view.banner.destroy();
         view.icon.destroy();
         view.label.destroy();
         this.towerViews.delete(id);

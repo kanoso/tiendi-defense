@@ -8,6 +8,8 @@ import {
   fxPosition,
   fxSpawns,
   bossArrivalFx,
+  towerUpgradeFx,
+  towerUpgradeSpawns,
   heroAbilityFx,
   heroHealFx,
   heroHealSpawns,
@@ -35,6 +37,7 @@ import {
   type FxSpawn,
   type FxUse,
 } from './heroFx';
+import { TOWER_FOOT } from './styles';
 import { FOOT_DROP } from './units';
 
 const HERO_TYPES = ['warrior', 'archer', 'mage', 'support'];
@@ -499,6 +502,20 @@ describe('boss arrival', () => {
   });
 });
 
+describe('tower upgrade', () => {
+  it('raises a short burst of light from the foot of the tower', () => {
+    expect(towerUpgradeFx()).toMatchObject([{ name: 'upgrade-burst', at: 'spot' }]);
+    const { pivotX, pivotY } = FX_SHEETS['upgrade-burst'];
+    expect(towerUpgradeSpawns({ x: 300, y: 200 })).toMatchObject([
+      { name: 'upgrade-burst', x: 300, y: 200 + TOWER_FOOT, angle: 0, originX: pivotX, originY: pivotY },
+    ]);
+  });
+
+  it('is over in about a second', () => {
+    expect(towerUpgradeFx()[0].ticks).toBeLessThanOrEqual(75);
+  });
+});
+
 describe('fxSpawns', () => {
   const sheetUse = (use: Partial<FxUse>): FxUse => ({ name: 'arrow', ticks: 10, at: 'spot', ...use });
   const action = { fromX: 100, fromY: 200, x: 160, y: 120, radius: 50 };
@@ -673,6 +690,7 @@ describe('FX_SHEETS', () => {
       ...enemies,
       ...HERO_TYPES.flatMap((type) => names(heroHealFx(type))),
       ...names(bossArrivalFx()),
+      ...names(towerUpgradeFx()),
       // The portals at the gates (see `entities/gates.ts`).
       'horde-portal',
     ]);

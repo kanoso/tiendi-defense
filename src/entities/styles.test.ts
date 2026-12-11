@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAPS } from '../data/maps';
-import { HERO_SHORT_NAME_MAX, HERO_STYLE } from './styles';
+import { existsSync } from 'node:fs';
+import { BRANCH_STYLE, HERO_SHORT_NAME_MAX, HERO_STYLE, TOWER_SPRITES, towerArt } from './styles';
 
 describe('hero names', () => {
   const heroTypes = new Set(MAPS.flatMap((map) => Object.keys(map.level.heroTypes)));
@@ -26,5 +27,37 @@ describe('hero names', () => {
   it('gives every hero a short name of its own', () => {
     const shortNames = Object.values(HERO_STYLE).map((style) => style.shortName);
     expect(new Set(shortNames).size).toBe(shortNames.length);
+  });
+});
+
+describe('towerArt', () => {
+  it('grows the tower with each level', () => {
+    expect(towerArt(0, null).body).toBe('tower-1');
+    expect(towerArt(1, null).body).toBe('tower-2');
+    expect(towerArt(2, null).body).toBe('tower-3');
+  });
+
+  it('keeps the biggest tower for the branches, and flies the branch banner on it', () => {
+    for (const branch of Object.keys(BRANCH_STYLE)) {
+      expect(towerArt(3, branch)).toMatchObject({ body: 'tower-3', banner: `banner-${branch}` });
+      expect(towerArt(4, branch)).toMatchObject({ body: 'tower-3', banner: `banner-${branch}` });
+    }
+    expect(towerArt(2, null).banner).toBeNull();
+  });
+
+  it('lifts the icon onto the front of the wall, higher on a taller tower', () => {
+    expect(towerArt(1, null).iconRise).toBeGreaterThan(towerArt(0, null).iconRise);
+  });
+
+  it('only names sprites the game loads, all of them drawn', () => {
+    const loaded = new Set<string>(TOWER_SPRITES);
+    for (const level of [0, 1, 2, 3]) {
+      for (const branch of [null, ...Object.keys(BRANCH_STYLE)]) {
+        const art = towerArt(level, branch);
+        expect(loaded.has(art.body)).toBe(true);
+        if (art.banner !== null) expect(loaded.has(art.banner)).toBe(true);
+      }
+    }
+    for (const name of TOWER_SPRITES) expect(existsSync(`public/assets/sprites/${name}.png`)).toBe(true);
   });
 });

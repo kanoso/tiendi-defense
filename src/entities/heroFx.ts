@@ -1,4 +1,5 @@
 import type { Shot } from '../core/simulation';
+import { TOWER_FOOT } from './styles';
 import { FOOT_DROP } from './units';
 
 /**
@@ -60,6 +61,7 @@ export const FX_SHEETS = {
   // A boss coming through: pixelfx's spawn portal, faded out at 88 px round the rift.
   'spawn-portal': { frames: 58, frameWidth: 208, frameHeight: 150, pivotX: 104, pivotY: 122 },
   'heal-burst': { frames: 14, frameWidth: 60, frameHeight: 64, pivotX: 30, pivotY: 60 },
+  'upgrade-burst': { frames: 15, frameWidth: 72, frameHeight: 72, pivotX: 36, pivotY: 60 },
 } satisfies Record<string, FxSheet>;
 
 export type FxName = keyof typeof FX_SHEETS;
@@ -353,6 +355,19 @@ const BOSS_ARRIVAL_FX: FxUse[] = [{ name: 'spawn-portal', ticks: 180, at: 'spot'
 
 export function bossArrivalFx(): readonly FxUse[] {
   return BOSS_ARRIVAL_FX;
+}
+
+/** A tower upgraded or specialized: a pillar of gold light rising from its foot, about a second long. */
+const TOWER_UPGRADE_FX: FxUse[] = [{ name: 'upgrade-burst', ticks: 60, at: 'spot' }];
+
+export function towerUpgradeFx(): readonly FxUse[] {
+  return TOWER_UPGRADE_FX;
+}
+
+/** The upgrade burst for the tower standing on `spot` (the middle of its build spot). */
+export function towerUpgradeSpawns(spot: { x: number; y: number }): FxSpawn[] {
+  const y = spot.y + TOWER_FOOT;
+  return fxSpawns(TOWER_UPGRADE_FX, { fromX: spot.x, fromY: y, x: spot.x, y, radius: 0 });
 }
 
 export function enemyDeathFx(enemyType: string): readonly FxUse[] {

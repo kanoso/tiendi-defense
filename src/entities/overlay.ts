@@ -11,7 +11,6 @@ import {
   type Shot,
 } from '../core/simulation';
 import {
-  BRANCH_STYLE,
   ENEMY_STYLE,
   HEAL_COLOR,
   HERO_RADIUS,
@@ -21,7 +20,6 @@ import {
   SELECTION_COLOR,
   SHOT_COLOR,
   SHOT_VISIBLE_TICKS,
-  SLOT_RADIUS,
   SLOW_COLOR,
   SPLASH_COLOR,
   STUN_COLOR,
@@ -129,7 +127,6 @@ function drawTowerMarks(g: Graphics, { game, level, menuSlot, spriteTowerShots }
     const origin = level.buildSlots[tower.slot];
     const stats = towerStats(level, tower);
     if (tower.slot === menuSlot) drawRange(g, origin, stats.range);
-    if (tower.branch !== null) drawBranchRing(g, origin, BRANCH_STYLE[tower.branch]?.color ?? SHOT_COLOR);
     // A shot played as a sprite is not drawn too, unless its line is kept under the sprites (a chain),
     // nor one shown by its ring alone (see `drawSplashRings`). The marks on what it slowed,
     // froze or stunned still are.
@@ -198,12 +195,6 @@ function drawVolley(g: Graphics, game: GameState, origin: Point, shot: Shot | nu
   for (const hit of shot.struck ?? [shot]) {
     drawShot(g, game, origin, { tick: shot.tick, x: hit.x, y: hit.y }, SHOT_COLOR, splashRadius);
   }
-}
-
-/** A specialized tower wears a ring in the colour of its branch. */
-function drawBranchRing(g: Graphics, center: Point, color: number): void {
-  g.lineStyle(3, color, 0.9);
-  g.strokeCircle(center.x, center.y, SLOT_RADIUS + 3);
 }
 
 /** A bolt that zigzags from the tower to the first enemy, then on to each one it jumped to. */

@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
+import { TOWER_SPRITES } from './styles';
 import { FRAME_SPACING, IDLE_FPS, LOOP_FRAMES, UNIT_SHEETS, type UnitName } from './units';
 
 /** Every still image the game draws. The name is both the texture key and the file name. */
 export const SPRITES = [
-  'tower-base',
+  ...TOWER_SPRITES,
   'icon-archery',
   'icon-cannon',
   'icon-ice',

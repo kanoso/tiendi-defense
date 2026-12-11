@@ -12,7 +12,6 @@ export const SLOT_RADIUS = 18;
 
 /** The sprites are 16 px pixel art; these are how many times larger they are drawn. */
 export const HERO_SCALE = 2;
-export const TOWER_BASE_SCALE = 2.25;
 export const TOWER_ICON_SCALE = 1.5;
 export const GROUND_SCALE = 2;
 
@@ -113,7 +112,7 @@ export const LIGHTNING_COLOR = 0xd9c2ff;
 /** How an enemy frozen by an ice tower is coloured. */
 export const FROZEN_TINT = 0x7fd4ff;
 
-/** The colour that marks a tower specialized into each branch: its badge and the ring around it. */
+/** The colour that marks a tower specialized into each branch: its badge and its banner (tools/tower-art.py). */
 export const BRANCH_STYLE: Record<string, { color: number }> = {
   ballesta: { color: 0xf0c060 },
   lluvia: { color: 0x9be36b },
@@ -125,7 +124,28 @@ export const BRANCH_STYLE: Record<string, { color: number }> = {
   desintegrar: { color: 0xff7ad9 },
 };
 
-/** `icon` sits on top of the shared stone base. */
+/** The stone tower at each level, and the banner each branch flies over the biggest (see tools/tower-art.py). */
+export const TOWER_SPRITES = [
+  'tower-1',
+  'tower-2',
+  'tower-3',
+  ...Object.keys(BRANCH_STYLE).map((branch) => `banner-${branch}`),
+];
+
+/** The towers are drawn this many times larger, like the units. */
+export const TOWER_ART_SCALE = 2;
+/** How far below the middle of its spot a tower stands: the bottom row of its art. */
+export const TOWER_FOOT = 16;
+
+/** The tower art for a level, and how high above the floor (in screen px) its kind's icon sits on the wall. */
+export function towerArt(level: number, branch: string | null): { body: string; banner: string | null; iconRise: number } {
+  const body = level <= 0 ? 'tower-1' : level === 1 ? 'tower-2' : 'tower-3';
+  // In art pixels: the middle of the front wall, under the battlement (and above the door at level 3).
+  const rise = level <= 0 ? 8 : level === 1 ? 10 : 9;
+  return { body, banner: branch === null ? null : `banner-${branch}`, iconRise: rise * TOWER_ART_SCALE };
+}
+
+/** `icon` sits on the front of the tower. */
 export const TOWER_STYLE: Record<string, { name: string; icon: SpriteName }> = {
   archery: { name: 'Arquería', icon: 'icon-archery' },
   cannon: { name: 'Cañón', icon: 'icon-cannon' },
