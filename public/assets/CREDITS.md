@@ -56,6 +56,17 @@ licencia está en `fx/LICENSE-pixelfx.txt` y debe acompañar a estos archivos.
 | `mana-burst.png` | `arcane/mana-burst` | Ataque del mago | `--sheet` con una paleta violeta más saturada (ver abajo) |
 | `meteor.png` | `fire/meteor` | Meteoro | `--sheet --fps 20` |
 | `lightning-strike.png` | `lightning/lightning-strike` | Tormenta arcana | `--sheet --fps 20` y la paleta `arcane` de pixelfx (`--opts '{"palette":[...]}'`) |
+| `sword-slash.png` | `melee/sword-slash` | Ataque del guerrero | `--sheet` |
+| `ground-slam.png` | `impacts/ground-slam` | Golpe sísmico | `--sheet --fps 20`, recortado a 75 px |
+| `healing-bloom.png` | `nature/healing-bloom` | Segundo aliento | `--sheet --fps 20`, recortado a 70 px |
+| `arrow.png` | `projectiles/arrow` | Ataque, Ráfaga y Tiro perforante de la arquera | `--sheet`, con contorno |
+| `crit-hit.png` | `impacts/crit-hit` | Impacto del Tiro perforante | `--sheet`, recortado a 30 px |
+| `ice-lance.png` | `ice/ice-lance` | Ataque del soporte | `--sheet` |
+| `snowflake-burst.png` | `ice/snowflake-burst` | Zona de hielo | `--sheet --fps 20`, recortado a 85 px |
+| `frost-nova.png` | `ice/frost-nova` | Congelación | `--sheet --fps 20`, recortado a 90 px |
+
+"Recortado a N px" quiere decir que cada cuadro se desvanece hacia el borde del
+radio de la habilidad (N px), para que el efecto no pase del área que afecta.
 
 Para que se lea sobre el césped, `mana-burst.png` se retocó después de exportarlo:
 paleta `["#12061f","#260a4a","#3d0f7a","#5a14b0","#7a22e0","#9b3cff","#c27bff","#f4e6ff"]`,
@@ -69,7 +80,16 @@ Los retoques se aplican con los scripts de `tools/` (requieren Python con `numpy
 ```
 python tools/fx-outline.py mana-burst.png mana-burst.json mana-burst.png
 python tools/fx-clamp.py mana-burst.png mana-burst.json mana-burst.png 104 96 36 45
+python tools/fx-outline.py arrow.png arrow.json arrow.png
+python tools/fx-clamp.py crit-hit.png crit-hit.json crit-hit.png 86 80 10 30
+python tools/fx-clamp.py ground-slam.png ground-slam.json ground-slam.png 144 164 66 75
+python tools/fx-clamp.py healing-bloom.png healing-bloom.json healing-bloom.png 62 108 61 70
+python tools/fx-clamp.py snowflake-burst.png snowflake-burst.json snowflake-burst.png 70 106 76 85
+python tools/fx-clamp.py frost-nova.png frost-nova.json frost-nova.png 144 150 81 90
 ```
+
+El centro del recorte es el pivote del efecto (donde toca el suelo), salvo en
+`crit-hit`, donde es el destello (86, 80), y en `mana-burst`, la explosión.
 
 Cada `.png` va con su `.json` (atlas que lee Phaser). Si se vuelve a exportar un
 efecto, hay que actualizar `FX_SHEETS` en `src/entities/heroFx.ts`; una prueba

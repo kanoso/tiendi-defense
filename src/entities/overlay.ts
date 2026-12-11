@@ -28,7 +28,7 @@ import {
 } from './styles';
 import { drawCastEffect, drawZone, type CastEffect } from './abilityEffects';
 import { drawEnemyEffect, type EnemyEffect } from './enemyEffects';
-import { shotBoltAlpha } from './heroFx';
+import { heroShotBolt, shotBoltAlpha } from './heroFx';
 import { headRise, UNIT_SHEETS } from './units';
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -187,11 +187,11 @@ function drawHeroMarks(g: Graphics, { game, level, selectedHeroId, spriteShotTyp
     }
     const type = level.heroTypes[hero.type];
     if (hero.id === selectedHeroId) drawSelection(g, hero, type.range);
-    if (type.blockCount > 0) {
+    if (spriteShotTypes.has(hero.type)) {
+      // The attack is a sprite. One that only shows where it lands gets a bolt to show who sent it.
+      if (heroShotBolt(hero.type)) drawShotBolt(g, game, hero, hero.lastShot);
+    } else if (type.blockCount > 0) {
       drawSlash(g, game, hero, hero.lastShot);
-    } else if (spriteShotTypes.has(hero.type)) {
-      // The burst where it lands is a sprite; the bolt shows who sent it.
-      drawShotBolt(g, game, hero, hero.lastShot);
     } else {
       const color = type.slowTicks > 0 ? SLOW_COLOR : SHOT_COLOR;
       drawShot(g, game, hero, hero.lastShot, color, type.splashRadius);

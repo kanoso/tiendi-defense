@@ -369,12 +369,12 @@ test('each ability plays its own visual effect', async ({ page }) => {
 
   // Hero key, ability key, whether it needs a spot on the map, and its effect.
   const abilities = [
-    ['1', 'q', false, 'quake'],
-    ['2', 'q', false, 'volley'],
-    ['2', 'w', true, 'pierce'],
+    ['1', 'q', false, 'ground-slam'],
+    ['2', 'q', false, 'arrow'],
+    ['2', 'w', true, 'crit-hit'],
     ['3', 'q', true, 'meteor'],
-    ['4', 'w', true, 'freeze'],
-    ['1', 'w', false, 'zone'],
+    ['4', 'w', true, 'frost-nova'],
+    ['1', 'w', false, 'healing-bloom'],
   ] as const;
   for (const [hero, key, aimed, effect] of abilities) {
     await page.keyboard.press(hero);
@@ -385,8 +385,14 @@ test('each ability plays its own visual effect', async ({ page }) => {
 });
 
 test('an ability effect goes away by itself', async ({ page }) => {
+  // The warrior's seismic strike, drawn by hand or played as a sprite sheet.
+  // (Attacks play sprite sheets too, so only that one is counted.)
   const playing = () =>
-    page.evaluate(() => (window as any).__game.scene.getScene('game').castEffects.length);
+    page.evaluate(() => {
+      const scene = (window as any).__game.scene.getScene('game');
+      const sprites = scene.fx.playingNames().filter((name: string) => name === 'ground-slam');
+      return scene.castEffects.length + sprites.length;
+    });
   await giveHeroesLevel(page, 2);
   await page.keyboard.press('Space');
   await expect.poll(async () => (await snapshot(page)).enemies).toBeGreaterThan(0);

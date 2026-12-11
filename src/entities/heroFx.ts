@@ -1,3 +1,5 @@
+import { FOOT_DROP } from './units';
+
 /**
  * Effects drawn as sprite sheets (from pixelfx, see `public/assets/CREDITS.md`)
  * instead of with `Graphics`. Each sheet is an atlas in `public/assets/fx/`; its
@@ -7,56 +9,218 @@ export interface FxSheet {
   frames: number;
   frameWidth: number;
   frameHeight: number;
-  /** The point of the frame that sits where the effect happens: where it lands or hits the floor. */
+  /**
+   * The point of the frame that sits where the effect happens: where it lands
+   * or hits the floor, the feet of whoever swings, the tip of what flies.
+   */
   pivotX: number;
   pivotY: number;
-  /** How long the whole sheet plays, in game ticks (60 per second). */
-  ticks: number;
-  scale: number;
+  /** For a swing: the middle of the swinger's body, which the swing turns round. */
+  bodyX?: number;
+  bodyY?: number;
 }
 
 // Drawn at 1x: twice as fine as the units (16 px art at 2x), but at 2x the
-// effects would dwarf the areas they stand for. A test checks these against the
-// exported JSON.
+// effects would dwarf the areas they stand for. Area effects are faded out at
+// the edge of the ability's radius when exported. A test checks these against
+// the exported JSON.
 export const FX_SHEETS = {
-  /** The mage's attack. Sped up to end before his next one. */
-  'mana-burst': { frames: 55, frameWidth: 208, frameHeight: 150, pivotX: 104, pivotY: 124, ticks: 60, scale: 1 },
-  /** Meteor. Twice as fast as exported, so the rock lands soon after the damage. */
-  meteor: { frames: 101, frameWidth: 272, frameHeight: 232, pivotX: 150, pivotY: 208, ticks: 150, scale: 1 },
-  /** Arcane storm opening: recoloured to the storm's violet. Ends well before the zone does. */
-  'lightning-strike': {
-    frames: 61,
-    frameWidth: 240,
-    frameHeight: 264,
-    pivotX: 120,
-    pivotY: 228,
-    ticks: 180,
-    scale: 1,
-  },
+  'mana-burst': { frames: 55, frameWidth: 208, frameHeight: 150, pivotX: 104, pivotY: 124 },
+  meteor: { frames: 101, frameWidth: 272, frameHeight: 232, pivotX: 150, pivotY: 208 },
+  'lightning-strike': { frames: 61, frameWidth: 240, frameHeight: 264, pivotX: 120, pivotY: 228 },
+  'sword-slash': { frames: 24, frameWidth: 136, frameHeight: 104, pivotX: 44, pivotY: 92, bodyX: 44, bodyY: 73 },
+  'ground-slam': { frames: 65, frameWidth: 288, frameHeight: 208, pivotX: 144, pivotY: 164 },
+  'healing-bloom': { frames: 67, frameWidth: 124, frameHeight: 120, pivotX: 62, pivotY: 108 },
+  arrow: { frames: 18, frameWidth: 112, frameHeight: 32, pivotX: 92, pivotY: 16 },
+  'crit-hit': { frames: 28, frameWidth: 216, frameHeight: 136, pivotX: 84, pivotY: 106 },
+  'ice-lance': { frames: 24, frameWidth: 176, frameHeight: 64, pivotX: 146, pivotY: 32 },
+  'snowflake-burst': { frames: 65, frameWidth: 140, frameHeight: 120, pivotX: 70, pivotY: 106 },
+  'frost-nova': { frames: 69, frameWidth: 288, frameHeight: 192, pivotX: 144, pivotY: 150 },
 } satisfies Record<string, FxSheet>;
 
 export type FxName = keyof typeof FX_SHEETS;
 
-/** Which heroes have sprite effects: for their attack and for each ability, in order. */
-const HERO_FX: Partial<Record<string, { shot: FxName | null; abilities: (FxName | null)[] }>> = {
-  mage: { shot: 'mana-burst', abilities: ['meteor', 'lightning-strike'] },
-};
-
-export function heroShotFx(heroType: string): FxName | null {
-  return HERO_FX[heroType]?.shot ?? null;
+/**
+ * One sheet played for something a hero does. Where it plays:
+ * - `spot`: on the spot the attack or ability landed.
+ * - `hero`: at the hero's feet, unturned.
+ * - `swing`: round the middle of the hero's body, turned to face the spot (sheets are drawn facing right).
+ * - `fly`: from the hero to the spot (and `overshoot` px on), pointing the way it flies.
+ * - `fan`: `count` of them flying out of the hero in every direction, as far as the ability reaches.
+ */
+export interface FxUse {
+  name: FxName;
+  /** How long it plays, in game ticks (60 per second): the whole sheet, or the whole flight. */
+  ticks: number;
+  at: 'spot' | 'hero' | 'swing' | 'fly' | 'fan';
+  delayTicks?: number;
+  overshoot?: number;
+  count?: number;
 }
 
-export function heroAbilityFx(heroType: string, ability: number): FxName | null {
-  return HERO_FX[heroType]?.abilities[ability] ?? null;
+interface HeroFx {
+  shot: FxUse[];
+  /** Draw a bolt from the hero to the spot as well: an attack that only shows where it lands. */
+  bolt: boolean;
+  abilities: FxUse[][];
+}
+
+const HERO_FX: Partial<Record<string, HeroFx>> = {
+  warrior: {
+    shot: [{ name: 'sword-slash', ticks: 32, at: 'swing' }],
+    bolt: false,
+    abilities: [
+      // Seismic strike: sped up, so the dust settles before the stun wears off.
+      [{ name: 'ground-slam', ticks: 120, at: 'hero' }],
+      // Second wind: the healing circle opens with a flower; the circle itself is drawn.
+      [{ name: 'healing-bloom', ticks: 150, at: 'hero' }],
+    ],
+  },
+  archer: {
+    shot: [{ name: 'arrow', ticks: 8, at: 'fly' }],
+    bolt: false,
+    abilities: [
+      [{ name: 'arrow', ticks: 20, at: 'fan', count: 18 }],
+      // Piercing shot: the arrow goes through and on; the hit flashes as it passes.
+      [
+        { name: 'arrow', ticks: 10, at: 'fly', overshoot: 70 },
+        { name: 'crit-hit', ticks: 36, at: 'spot', delayTicks: 7 },
+      ],
+    ],
+  },
+  mage: {
+    shot: [{ name: 'mana-burst', ticks: 60, at: 'spot' }],
+    bolt: true,
+    abilities: [
+      // Twice as fast as exported, so the rock lands soon after the damage.
+      [{ name: 'meteor', ticks: 150, at: 'spot' }],
+      // Recoloured to the storm's violet. Ends well before the zone does.
+      [{ name: 'lightning-strike', ticks: 180, at: 'spot' }],
+    ],
+  },
+  support: {
+    shot: [{ name: 'ice-lance', ticks: 10, at: 'fly' }],
+    bolt: false,
+    abilities: [
+      // Ice zone: a burst of snow as it opens; the zone itself is drawn.
+      [{ name: 'snowflake-burst', ticks: 120, at: 'spot' }],
+      // Deep freeze: lasts as long as the stun.
+      [{ name: 'frost-nova', ticks: 180, at: 'spot' }],
+    ],
+  },
+};
+
+const NONE: readonly FxUse[] = [];
+
+export function heroShotFx(heroType: string): readonly FxUse[] {
+  return HERO_FX[heroType]?.shot ?? NONE;
+}
+
+export function heroShotBolt(heroType: string): boolean {
+  return HERO_FX[heroType]?.bolt ?? false;
+}
+
+export function heroAbilityFx(heroType: string, ability: number): readonly FxUse[] {
+  return HERO_FX[heroType]?.abilities[ability] ?? NONE;
+}
+
+/**
+ * One sheet to play, placed: the point (`originX`, `originY`) of its frames
+ * starts at (`x`, `y`) and ends at (`toX`, `toY`), and it turns round that point.
+ */
+export interface FxSpawn {
+  name: FxName;
+  ticks: number;
+  delayTicks: number;
+  x: number;
+  y: number;
+  toX: number;
+  toY: number;
+  originX: number;
+  originY: number;
+  /** Turn, in radians; sheets are drawn facing right. */
+  angle: number;
+  /** Mirrored top to bottom before turning: what arcs over the top still does when it points left. */
+  mirror: boolean;
+}
+
+/** Where the hero stood, where the action landed, and how far it reaches. */
+export interface FxAction {
+  fromX: number;
+  fromY: number;
+  x: number;
+  y: number;
+  radius: number;
+}
+
+export function fxSpawns(uses: readonly FxUse[], action: FxAction): FxSpawn[] {
+  return uses.flatMap((use) => placeUse(use, action));
+}
+
+function placeUse(use: FxUse, { fromX, fromY, x, y, radius }: FxAction): FxSpawn[] {
+  const sheet: FxSheet = FX_SHEETS[use.name];
+  const base = {
+    name: use.name,
+    ticks: use.ticks,
+    delayTicks: use.delayTicks ?? 0,
+    originX: sheet.pivotX,
+    originY: sheet.pivotY,
+    angle: 0,
+    mirror: false,
+  };
+  switch (use.at) {
+    case 'spot':
+      return [{ ...base, x, y, toX: x, toY: y }];
+    case 'hero': {
+      const feetY = fromY + FOOT_DROP;
+      return [{ ...base, x: fromX, y: feetY, toX: fromX, toY: feetY }];
+    }
+    case 'swing': {
+      const angle = Math.atan2(y - fromY, x - fromX);
+      return [
+        {
+          ...base,
+          x: fromX,
+          y: fromY,
+          toX: fromX,
+          toY: fromY,
+          originX: sheet.bodyX ?? sheet.pivotX,
+          originY: sheet.bodyY ?? sheet.pivotY,
+          angle,
+          mirror: Math.cos(angle) < -1e-9,
+        },
+      ];
+    }
+    case 'fly': {
+      const angle = Math.atan2(y - fromY, x - fromX);
+      const on = use.overshoot ?? 0;
+      return [{ ...base, x: fromX, y: fromY, toX: x + Math.cos(angle) * on, toY: y + Math.sin(angle) * on, angle }];
+    }
+    case 'fan': {
+      const count = use.count ?? 1;
+      return Array.from({ length: count }, (_, i) => {
+        const angle = (i / count) * Math.PI * 2;
+        const toX = fromX + Math.cos(angle) * radius;
+        const toY = fromY + Math.sin(angle) * radius;
+        return { ...base, x: fromX, y: fromY, toX, toY, angle };
+      });
+    }
+  }
+}
+
+/** Where an effect is `age` ticks after it started (its delay already counted out). */
+export function fxPosition(spawn: FxSpawn, age: number): { x: number; y: number } {
+  const t = Math.min(1, Math.max(0, age / spawn.ticks));
+  return { x: spawn.x + (spawn.toX - spawn.x) * t, y: spawn.y + (spawn.toY - spawn.y) * t };
 }
 
 /**
  * The frame to show `age` ticks after the effect started, or null when it has
  * not started or is over. It follows game ticks, so it holds still in a pause.
  */
-export function fxFrame(sheet: FxSheet, age: number): number | null {
-  if (age < 0 || age >= sheet.ticks) return null;
-  return Math.floor((age * sheet.frames) / sheet.ticks);
+export function fxFrame(sheet: { frames: number }, ticks: number, age: number): number | null {
+  if (age < 0 || age >= ticks) return null;
+  return Math.floor((age * sheet.frames) / ticks);
 }
 
 /** How long the bolt from a hero to what its sprite-effect attack hit stays on screen, in game ticks. */

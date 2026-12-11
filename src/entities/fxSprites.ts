@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FX_SHEETS, fxFrame, fxFrameName, type FxName } from './heroFx';
+import { FX_SHEETS, fxFrame, fxFrameName, fxPosition, type FxName, type FxSpawn, type FxUse } from './heroFx';
 
 /** Above the units and their labels, under the overlay's health bars and aiming. */
 const FX_DEPTH = 3.5;
@@ -27,45 +27,60 @@ export function keepFxCrisp(scene: Phaser.Scene): void {
 }
 
 /**
- * Sprite effects playing on the map. Their frames follow game ticks (see
- * `fxFrame`), so they freeze with a pause and run faster at double speed.
+ * Sprite effects playing on the map. Their frames and flight follow game ticks
+ * (see `fxFrame` and `fxPosition`), so they freeze with a pause and run faster
+ * at double speed.
  */
 export class FxSprites {
-  private playing: { name: FxName; startTick: number; image: Phaser.GameObjects.Image }[] = [];
+  private playing: { spawn: FxSpawn; startTick: number; image: Phaser.GameObjects.Image }[] = [];
 
   constructor(private readonly scene: Phaser.Scene) {}
 
-  /** False if the sheet did not load: the caller then draws the effect itself. */
-  canPlay(name: FxName): boolean {
-    return this.scene.textures.exists(textureKey(name));
+  /**
+   * False if one of the sheets is missing or did not load: the caller then
+   * draws the effect itself. Also false for nothing to play.
+   */
+  canPlay(uses: readonly FxUse[]): boolean {
+    return uses.length > 0 && uses.every((use) => this.scene.textures.exists(textureKey(use.name)));
   }
 
-  /** Starts an effect whose pivot (where it lands) sits on (`x`, `y`). */
-  play(name: FxName, x: number, y: number, startTick: number): void {
-    const sheet = FX_SHEETS[name];
-    const image = this.scene.add
-      .image(x, y, textureKey(name), fxFrameName(name, 0))
-      .setOrigin(sheet.pivotX / sheet.frameWidth, sheet.pivotY / sheet.frameHeight)
-      .setScale(sheet.scale)
-      .setDepth(FX_DEPTH)
-      .setVisible(false);
-    this.playing.push({ name, startTick, image });
+  /** Starts the effects, `startTick` being when what they show happened. */
+  play(spawns: readonly FxSpawn[], startTick: number): void {
+    for (const spawn of spawns) {
+      const sheet = FX_SHEETS[spawn.name];
+      const image = this.scene.add
+        .image(spawn.x, spawn.y, textureKey(spawn.name), fxFrameName(spawn.name, 0))
+        .setOrigin(spawn.originX / sheet.frameWidth, spawn.originY / sheet.frameHeight)
+        .setRotation(spawn.angle)
+        // A negative scale mirrors round the origin; `setFlipY` would mirror inside the frame instead.
+        .setScale(1, spawn.mirror ? -1 : 1)
+        .setDepth(FX_DEPTH)
+        .setVisible(false);
+      this.playing.push({ spawn, startTick, image });
+    }
   }
 
-  /** The effects playing now, by name. Read by the browser tests. */
+  /** The effects playing or waiting to, by name. Read by the browser tests. */
   playingNames(): FxName[] {
-    return this.playing.map(({ name }) => name);
+    return this.playing.map(({ spawn }) => spawn.name);
   }
 
-  /** Shows the right frame of each effect, and drops the ones that are over. */
+  /** Shows the right frame of each effect where it is now, and drops the ones that are over. */
   sync(tick: number): void {
-    this.playing = this.playing.filter(({ name, startTick, image }) => {
-      const frame = fxFrame(FX_SHEETS[name], tick - startTick);
+    this.playing = this.playing.filter(({ spawn, startTick, image }) => {
+      const age = tick - startTick - spawn.delayTicks;
+      // Waiting for its delay. (A game reloaded to an earlier tick holds it back too.)
+      if (age < 0) {
+        image.setVisible(false);
+        return true;
+      }
+      const frame = fxFrame(FX_SHEETS[spawn.name], spawn.ticks, age);
       if (frame === null) {
         image.destroy();
         return false;
       }
-      image.setFrame(fxFrameName(name, frame)).setVisible(true);
+      const at = fxPosition(spawn, age);
+      image.setFrame(fxFrameName(spawn.name, frame)).setPosition(at.x, at.y).setVisible(true);
       return true;
     });
   }

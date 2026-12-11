@@ -33,7 +33,7 @@ import { BlockedSpots } from '../entities/blockedSpots';
 import { drawBoard } from '../entities/board';
 import { blockedOffsets } from '../entities/crowd';
 import { FxSprites, keepFxCrisp, loadFxSheets } from '../entities/fxSprites';
-import { heroAbilityFx, heroShotFx } from '../entities/heroFx';
+import { fxSpawns, heroAbilityFx, heroShotFx } from '../entities/heroFx';
 import { drawOverlay, type Aim } from '../entities/overlay';
 import {
   activeEnemyEffects,
@@ -403,10 +403,7 @@ export class GameScene extends Phaser.Scene {
     this.spriteShotTypes = new Set(
       this.game_.heroes
         .map((hero) => hero.type)
-        .filter((type) => {
-          const fx = heroShotFx(type);
-          return fx !== null && this.fx.canPlay(fx);
-        }),
+        .filter((type) => this.fx.canPlay(heroShotFx(type))),
     );
     this.selectedHeroId = this.coop
       ? (this.coop.session.ownHeroes()[0] ?? null)
@@ -878,9 +875,10 @@ export class GameScene extends Phaser.Scene {
       const cast = hero.lastCast;
       if (!cast || this.shownCasts.get(hero.id) === cast.tick) continue;
       this.shownCasts.set(hero.id, cast.tick);
+      const radius = this.level.heroTypes[hero.type].abilities[cast.ability].radius;
       const fx = heroAbilityFx(hero.type, cast.ability);
-      if (fx && this.fx.canPlay(fx)) {
-        this.fx.play(fx, cast.x, cast.y, cast.tick);
+      if (this.fx.canPlay(fx)) {
+        this.fx.play(fxSpawns(fx, { fromX: hero.x, fromY: hero.y, x: cast.x, y: cast.y, radius }), cast.tick);
         continue;
       }
       this.castEffects.push({
@@ -889,7 +887,7 @@ export class GameScene extends Phaser.Scene {
         y: cast.y,
         originX: hero.x,
         originY: hero.y,
-        radius: this.level.heroTypes[hero.type].abilities[cast.ability].radius,
+        radius,
         startTick: cast.tick,
       });
     }
@@ -904,8 +902,9 @@ export class GameScene extends Phaser.Scene {
       const shot = hero.lastShot;
       if (!shot || !this.spriteShotTypes.has(hero.type) || this.shownShots.get(hero.id) === shot.tick) continue;
       this.shownShots.set(hero.id, shot.tick);
-      const fx = heroShotFx(hero.type);
-      if (fx) this.fx.play(fx, shot.x, shot.y, shot.tick);
+      const radius = this.level.heroTypes[hero.type].splashRadius;
+      const action = { fromX: hero.x, fromY: hero.y, x: shot.x, y: shot.y, radius };
+      this.fx.play(fxSpawns(heroShotFx(hero.type), action), shot.tick);
     }
   }
 
