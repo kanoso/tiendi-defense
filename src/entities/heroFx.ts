@@ -59,6 +59,18 @@ export function fxFrame(sheet: FxSheet, age: number): number | null {
   return Math.floor((age * sheet.frames) / sheet.ticks);
 }
 
+/** How long the bolt from a hero to what its sprite-effect attack hit stays on screen, in game ticks. */
+export const SHOT_BOLT_TICKS = 12;
+
+/**
+ * How visible that bolt is `age` ticks after the attack: full at once, then
+ * fading out. It follows game ticks, so it holds still in a pause.
+ */
+export function shotBoltAlpha(age: number): number {
+  if (age < 0 || age >= SHOT_BOLT_TICKS) return 0;
+  return 1 - age / SHOT_BOLT_TICKS;
+}
+
 export function fxFrameName(name: string, index: number): string {
   return `${name} ${index}`;
 }

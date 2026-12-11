@@ -53,9 +53,23 @@ licencia está en `fx/LICENSE-pixelfx.txt` y debe acompañar a estos archivos.
 
 | Archivo del juego | Efecto original | Uso | Exportado con |
 |---|---|---|---|
-| `mana-burst.png` | `arcane/mana-burst` | Ataque del mago | `--sheet` |
+| `mana-burst.png` | `arcane/mana-burst` | Ataque del mago | `--sheet` con una paleta violeta más saturada (ver abajo) |
 | `meteor.png` | `fire/meteor` | Meteoro | `--sheet --fps 20` |
 | `lightning-strike.png` | `lightning/lightning-strike` | Tormenta arcana | `--sheet --fps 20` y la paleta `arcane` de pixelfx (`--opts '{"palette":[...]}'`) |
+
+Para que se lea sobre el césped, `mana-burst.png` se retocó después de exportarlo:
+paleta `["#12061f","#260a4a","#3d0f7a","#5a14b0","#7a22e0","#9b3cff","#c27bff","#f4e6ff"]`,
+un contorno de 1 px `#1a0f2e` (opacidad 210) alrededor de los píxeles con opacidad
+150 o más, y un desvanecido radial entre 36 y 45 px desde (104, 96) en cada cuadro,
+para que no pase del radio de salpicadura del ataque (45).
+
+Los retoques se aplican con los scripts de `tools/` (requieren Python con `numpy` y
+`Pillow`), sobre el `.png` y el `.json` que exporta pixelfx:
+
+```
+python tools/fx-outline.py mana-burst.png mana-burst.json mana-burst.png
+python tools/fx-clamp.py mana-burst.png mana-burst.json mana-burst.png 104 96 36 45
+```
 
 Cada `.png` va con su `.json` (atlas que lee Phaser). Si se vuelve a exportar un
 efecto, hay que actualizar `FX_SHEETS` en `src/entities/heroFx.ts`; una prueba

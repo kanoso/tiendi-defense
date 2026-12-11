@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sharedRules } from '../data/rules';
-import { FX_SHEETS, fxFrame, fxFrameName, heroAbilityFx, heroShotFx, type FxName } from './heroFx';
+import {
+  FX_SHEETS,
+  fxFrame,
+  fxFrameName,
+  heroAbilityFx,
+  heroShotFx,
+  SHOT_BOLT_TICKS,
+  shotBoltAlpha,
+  type FxName,
+} from './heroFx';
 
 const burst = { frames: 10, frameWidth: 8, frameHeight: 8, pivotX: 4, pivotY: 8, ticks: 40, scale: 1 };
 
@@ -52,6 +61,31 @@ describe('hero effects', () => {
   it("finishes the mage's attack burst before his next attack", () => {
     const shot = heroShotFx('mage') as FxName;
     expect(FX_SHEETS[shot].ticks).toBeLessThanOrEqual(sharedRules.heroTypes.mage.attackIntervalTicks);
+  });
+});
+
+describe('shotBoltAlpha', () => {
+  it('shows the bolt at full strength the tick it is fired', () => {
+    expect(shotBoltAlpha(0)).toBe(1);
+  });
+
+  it('fades the bolt out over its ticks, then hides it', () => {
+    const half = shotBoltAlpha(SHOT_BOLT_TICKS / 2);
+    expect(half).toBeGreaterThan(0);
+    expect(half).toBeLessThan(1);
+    expect(shotBoltAlpha(SHOT_BOLT_TICKS - 1)).toBeGreaterThan(0);
+    expect(shotBoltAlpha(SHOT_BOLT_TICKS)).toBe(0);
+    expect(shotBoltAlpha(SHOT_BOLT_TICKS + 50)).toBe(0);
+    expect(shotBoltAlpha(-1)).toBe(0);
+  });
+
+  it('only ever fades, never flares back up', () => {
+    const alphas = Array.from({ length: SHOT_BOLT_TICKS + 1 }, (_, age) => shotBoltAlpha(age));
+    for (let age = 1; age < alphas.length; age++) expect(alphas[age]).toBeLessThan(alphas[age - 1]);
+  });
+
+  it('is gone well before the mage attacks again', () => {
+    expect(SHOT_BOLT_TICKS).toBeLessThan(sharedRules.heroTypes.mage.attackIntervalTicks);
   });
 });
 

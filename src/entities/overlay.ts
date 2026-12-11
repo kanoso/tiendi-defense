@@ -28,6 +28,7 @@ import {
 } from './styles';
 import { drawCastEffect, drawZone, type CastEffect } from './abilityEffects';
 import { drawEnemyEffect, type EnemyEffect } from './enemyEffects';
+import { shotBoltAlpha } from './heroFx';
 import { headRise, UNIT_SHEETS } from './units';
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -188,7 +189,10 @@ function drawHeroMarks(g: Graphics, { game, level, selectedHeroId, spriteShotTyp
     if (hero.id === selectedHeroId) drawSelection(g, hero, type.range);
     if (type.blockCount > 0) {
       drawSlash(g, game, hero, hero.lastShot);
-    } else if (!spriteShotTypes.has(hero.type)) {
+    } else if (spriteShotTypes.has(hero.type)) {
+      // The burst where it lands is a sprite; the bolt shows who sent it.
+      drawShotBolt(g, game, hero, hero.lastShot);
+    } else {
       const color = type.slowTicks > 0 ? SLOW_COLOR : SHOT_COLOR;
       drawShot(g, game, hero, hero.lastShot, color, type.splashRadius);
     }
@@ -252,6 +256,22 @@ function drawShot(
     g.fillStyle(splashColor, 0.35);
     g.fillCircle(shot.x, shot.y, splashRadius);
   }
+}
+
+// From the arcane ramp of the mage's sprite effects: a dark edge so the bolt
+// reads on grass and on road, and a bright core.
+const BOLT_EDGE_COLOR = 0x2b1252;
+const BOLT_CORE_COLOR = 0xc684ff;
+
+/** A thin arcane bolt from the hero to what it hit, fading out (see `shotBoltAlpha`). */
+function drawShotBolt(g: Graphics, game: GameState, origin: Point, shot: Shot | null): void {
+  if (!shot) return;
+  const alpha = shotBoltAlpha(game.tick - shot.tick);
+  if (alpha <= 0) return;
+  g.lineStyle(4, BOLT_EDGE_COLOR, 0.7 * alpha);
+  g.lineBetween(origin.x, origin.y, shot.x, shot.y);
+  g.lineStyle(2, BOLT_CORE_COLOR, alpha);
+  g.lineBetween(origin.x, origin.y, shot.x, shot.y);
 }
 
 /** A melee hit: a sweep of the blade in front of the hero instead of a shot. */
