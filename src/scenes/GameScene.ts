@@ -33,7 +33,7 @@ import { BlockedSpots } from '../entities/blockedSpots';
 import { drawBoard } from '../entities/board';
 import { blockedOffsets } from '../entities/crowd';
 import { FxSprites, loadFxInBackground } from '../entities/fxSprites';
-import { arrivalDarkness, entryPoint, isBossArrival, isFreshSpawn, type EntryPoint } from '../entities/gates';
+import { arrivalDarkness, entryPoint, isBossArrival, isFreshSpawn, portalRect, type EntryPoint } from '../entities/gates';
 import { HordeGates } from '../entities/hordeGates';
 import {
   bossArrivalFx,
@@ -110,6 +110,7 @@ import {
   remainsDepth,
   tapsUnit,
   ticksSinceHit,
+  towerDepths,
   trackHit,
   UNIT_SHEETS,
   unitDepth,
@@ -136,12 +137,14 @@ import {
 import { HeroCards } from '../ui/HeroCards';
 import { TowerMenu } from '../ui/TowerMenu';
 import { endlessBest, recordEndless, recordVictory, starsFor } from '../progress/progress';
-import { loadProgress, saveProgress } from '../progress/storage';
+import { loadMotion, loadProgress, saveMotion, saveProgress } from '../progress/storage';
 import { makeSavedGame, playerLevel, type SavedGame } from '../progress/savedGame';
 import { dropSavedGame, keepSavedGame } from '../progress/savedGameSync';
 import { listen, soundEventsSince, type Heard } from '../ui/soundEvents';
 import { loadSoundsInBackground, SoundPlayer } from '../ui/SoundPlayer';
 import { BOSS_NOTICE, ENDING_LINE } from '../ui/setting';
+import { shiftClear, type Rect } from '../ui/hudLayout';
+import { motionLabel, motionReduced, nextMotion, type MotionChoice } from '../ui/motion';
 import { fitTextToWidth, setColorIfChanged } from '../ui/text';
 import { Tutorial } from '../ui/tutorial';
 import { volumeLabel } from '../ui/volume';
@@ -161,6 +164,12 @@ const END_LINE_MARGIN = 40;
 
 const KEY_SUMMARY =
   '1-4: héroe · clic: mover · Q y W: habilidades · clic en +: torre · F: velocidad · P: pausa · M: volumen';
+
+/** Where the line under the status bar starts, and how wide it may wrap. */
+const HINT_LEFT = 16;
+const HINT_WIDTH = 500;
+/** Space the interface keeps from the portals at the gates. */
+const PORTAL_GAP = 6;
 
 const TOUCH_SUMMARY =
   'Toca un héroe o su tarjeta para elegirlo y el mapa para moverlo. Sus habilidades están en la tarjeta. Toca un + para construir.';
@@ -342,6 +351,8 @@ export class GameScene extends Phaser.Scene {
   private knownLevels = new Map<number, number>();
   /** Heavy hits freezing and shaking the picture (only drawn: see `impacts`). Also read by the browser tests. */
   private impacts: ImpactState = NO_IMPACTS;
+  /** Whether the player asked for less motion here, said no, or follows their system. */
+  private motion: MotionChoice = 'system';
   /** Where each road comes onto the map, by path index. */
   private entries: EntryPoint[] = [];
   /** The portals at the gates. Also read by the browser tests. */
@@ -371,7 +382,7 @@ export class GameScene extends Phaser.Scene {
   private endLine!: Phaser.GameObjects.Text;
   /** Every button on screen, by what it does. Also read by the browser tests. */
   private controls!: Record<
-    'wave' | 'sound' | 'skip' | 'resume' | 'pauseMenu' | 'retry' | 'endMenu',
+    'wave' | 'sound' | 'skip' | 'resume' | 'pauseMenu' | 'retry' | 'endMenu' | 'motion',
     Phaser.GameObjects.Text
   > &
     // Speed and pause only exist alone; the signals only in a shared game.
@@ -385,6 +396,10 @@ export class GameScene extends Phaser.Scene {
 
   private tutorial!: Tutorial;
   private hint!: Phaser.GameObjects.Text;
+  /** The map, difficulty and mode, under the buttons on the right. */
+  private gameLabel!: Phaser.GameObjects.Text;
+  /** Where the portals are drawn, for the interface to keep clear of. */
+  private portalRects: Rect[] = [];
   /** What the tutorial last saw, to tell when a wave starts or a tower appears. */
   private seenPhase: GameState['phase'] = 'preparing';
   private seenTowers = 0;
@@ -474,8 +489,10 @@ export class GameScene extends Phaser.Scene {
     this.shownTowerShots.clear();
     this.shownHeals.clear();
     this.impacts = NO_IMPACTS;
+    this.motion = loadMotion();
     this.playfieldTick = -1;
     this.entries = this.level.paths.map((road) => entryPoint(road, this.level));
+    this.portalRects = this.entries.map(portalRect);
     this.bossArrivalTick = null;
     this.bossNoticeWave = -1;
     this.fx = new FxSprites(this);
@@ -577,9 +594,14 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  /** Queues a heavy hit `delayTicks` after `tick`, unless the player asked the system for less motion. */
+  /** Whether to leave out shakes and freezes: the player asked for less motion, here or in their system. */
+  private reducesMotion(): boolean {
+    return motionReduced(this.motion, prefersReducedMotion());
+  }
+
+  /** Queues a heavy hit `delayTicks` after `tick`, unless the player asked for less motion. */
   private queueImpact({ delayTicks, impact }: TimedImpact, tick: number): void {
-    if (prefersReducedMotion()) return;
+    if (this.reducesMotion()) return;
     this.impacts = queueImpact(this.impacts, impact, tick + delayTicks);
   }
 
@@ -728,6 +750,14 @@ export class GameScene extends Phaser.Scene {
     this.showNotice(this.sounds.muted ? 'Sonido desactivado' : `Volumen: ${percent} %`);
     // A sample at the new level, so the player hears what they chose.
     this.sounds.play('select');
+  }
+
+  /** Moves to the next choice of reduced motion, keeps it, and stops any shake at once if motion is now reduced. */
+  private cycleMotion(): void {
+    this.motion = nextMotion(this.motion);
+    saveMotion(this.motion);
+    if (this.reducesMotion()) this.impacts = NO_IMPACTS;
+    this.controls.motion.setText(motionLabel(this.motion));
   }
 
   private skipTutorial(): void {
@@ -1511,8 +1541,21 @@ export class GameScene extends Phaser.Scene {
         interactive: Boolean(sprite?.input),
       };
     });
-    const labels = [...this.heroViews.values()].map((view) => view.label.depth);
-    return { tick: this.game_.tick, units, bodies, lowestMarkDepth: Math.min(this.overlay.depth, ...labels) };
+    // Each tower by the row it stands on, given like the units' (feet `FOOT_DROP` below `y`).
+    const towers = this.game_.towers.flatMap((tower) => {
+      const view = this.towerViews.get(tower.id);
+      if (!view) return [];
+      const parts = [view.base, view.banner, view.icon].map((part) => part.depth);
+      return [{ slot: tower.slot, y: view.base.y - FOOT_DROP, depth: Math.min(...parts), topDepth: Math.max(...parts) }];
+    });
+    const labels = [...this.heroViews.values(), ...this.towerViews.values()].map((view) => view.label.depth);
+    return {
+      tick: this.game_.tick,
+      units,
+      towers,
+      bodies,
+      lowestMarkDepth: Math.min(this.overlay.depth, ...labels),
+    };
   }
 
   /**
@@ -1653,22 +1696,24 @@ export class GameScene extends Phaser.Scene {
       let view = this.towerViews.get(tower.id);
       if (!view) {
         const point = this.level.buildSlots[tower.slot];
-        // The tower stands on the bottom row of its art, a little below the middle of its spot.
+        // The tower stands on the bottom row of its art, a little below the middle of its spot,
+        // and is drawn among the units by that row: in front of those behind it, behind those in front.
+        const depth = towerDepths(point.y + TOWER_FOOT, this.level.height);
         const base = this.add
           .image(point.x, point.y + TOWER_FOOT, 'tower-1')
           .setOrigin(0.5, 1)
           .setScale(TOWER_ART_SCALE)
-          .setDepth(2);
+          .setDepth(depth.base);
         const banner = this.add
           .image(point.x, point.y + TOWER_FOOT, 'tower-1')
           .setOrigin(0.5, 1)
           .setScale(TOWER_ART_SCALE)
-          .setDepth(2)
+          .setDepth(depth.banner)
           .setVisible(false);
         const icon = this.add
           .image(point.x, point.y, TOWER_STYLE[tower.type].icon)
           .setScale(TOWER_ICON_SCALE)
-          .setDepth(2);
+          .setDepth(depth.icon);
         const label = this.add
           .text(point.x + 15, point.y + 14, '', {
             fontFamily: FONT,
@@ -1679,7 +1724,8 @@ export class GameScene extends Phaser.Scene {
             strokeThickness: 3,
           })
           .setOrigin(0.5)
-          .setDepth(2);
+          // Over the units, like the heroes' numbers: a unit in front never hides the level.
+          .setDepth(3);
         view = { base, banner, icon, label, level: -1, branch: null, badge: null };
         this.towerViews.set(tower.id, view);
       }
@@ -1737,14 +1783,14 @@ export class GameScene extends Phaser.Scene {
 
     // Shows the tutorial step during a first game, and the controls afterwards.
     this.hint = this.add
-      .text(16, 44, '', {
+      .text(HINT_LEFT, 44, '', {
         fontFamily: FONT,
         fontSize: '13px',
         fontStyle: 'bold',
         color: '#ffffff',
         stroke: '#1b1f17',
         strokeThickness: 3,
-        wordWrap: { width: 500 },
+        wordWrap: { width: HINT_WIDTH },
       })
       .setDepth(10);
 
@@ -1781,7 +1827,7 @@ export class GameScene extends Phaser.Scene {
       : null;
     const wave = topButton('Iniciar oleada', 132, () => this.startWaveOrToggleReady(), true);
 
-    this.add
+    this.gameLabel = this.add
       .text(width - 16, 50, this.describeGame(), {
         fontFamily: FONT,
         fontSize: '13px',
@@ -1795,6 +1841,10 @@ export class GameScene extends Phaser.Scene {
     const skip = this.button(width - 16, 72, 'Saltar tutorial', () => this.skipTutorial(), {
       width: 124,
     }).setOrigin(1, 0);
+    // The label and the button under it move left together, clear of a portal at the right edge.
+    const column = [this.gameLabel, skip];
+    const shift = shiftClear(unionRect(column.map(rectOf)), this.portalRects, 'right', PORTAL_GAP);
+    for (const text of column) text.setX(text.x + shift);
 
     this.heroCards = new HeroCards(
       this,
@@ -1851,6 +1901,12 @@ export class GameScene extends Phaser.Scene {
     const pauseMenu = choice(92, 'Elegir mapa', () => this.goToMenu());
     const retry = choice(-92, 'Jugar de nuevo', () => this.scene.restart(), true);
     const endMenu = choice(92, 'Elegir mapa', () => this.goToMenu());
+    // Under the pause choices: shakes and freezes off, on, or as the system asks.
+    const motion = this.button(width / 2, height / 2 + 72, motionLabel(this.motion), () => this.cycleMotion(), {
+      width: 354,
+    })
+      .setOrigin(0.5)
+      .setDepth(21);
 
     this.controls = {
       wave,
@@ -1865,6 +1921,7 @@ export class GameScene extends Phaser.Scene {
       pauseMenu,
       retry,
       endMenu,
+      motion,
     };
   }
 
@@ -1883,6 +1940,42 @@ export class GameScene extends Phaser.Scene {
     for (const button of [this.controls.retry, this.controls.endMenu]) {
       button.setY(Math.max(height / 2 + 26, lineBottom + 6 + button.height / 2));
     }
+  }
+
+  /**
+   * Writes the line under the status bar, moved right and wrapped narrower
+   * where it would cover a portal at the left edge. Its right end stays put.
+   */
+  private placeHint(text: string): void {
+    const hint = this.hint.setText(text);
+    let shift = 0;
+    // A narrower line can wrap onto one more row and reach a portal lower down.
+    for (let pass = 0; pass < 3; pass++) {
+      hint.setX(HINT_LEFT + shift).setWordWrapWidth(HINT_WIDTH - shift);
+      const atLeft = { left: HINT_LEFT, top: hint.y, right: HINT_LEFT + hint.width, bottom: hint.y + hint.height };
+      const next = shiftClear(atLeft, this.portalRects, 'left', PORTAL_GAP);
+      if (next === shift) return;
+      shift = next;
+    }
+    hint.setX(HINT_LEFT + shift).setWordWrapWidth(HINT_WIDTH - shift);
+  }
+
+  /**
+   * The interface on screen and the portals, for the browser tests to check
+   * that nothing covers another. Reads only.
+   */
+  describeHudForTests(): { portals: Rect[]; hud: (Rect & { name: string })[] } {
+    const named: [string, Phaser.GameObjects.Text | null | undefined][] = [
+      ['status', this.hud],
+      ['hint', this.hint],
+      ['gameLabel', this.gameLabel],
+      ['fullscreen', this.fullscreenButton],
+      ...Object.entries(this.controls),
+    ];
+    const hud = named
+      .filter((entry): entry is [string, Phaser.GameObjects.Text] => Boolean(entry[1]?.visible))
+      .map(([name, text]) => ({ name, ...rectOf(text) }));
+    return { portals: this.portalRects, hud };
   }
 
   /** Who is in the shared game and who is still needed for the next wave. */
@@ -1941,7 +2034,8 @@ export class GameScene extends Phaser.Scene {
 
     const lesson = this.tutorial.text;
     const controls = this.usingTouch ? TOUCH_SUMMARY : KEY_SUMMARY;
-    this.hint.setText(lesson ?? (this.coop ? this.describePlayers(this.coop) : controls));
+    const hint = lesson ?? (this.coop ? this.describePlayers(this.coop) : controls);
+    if (hint !== this.hint.text) this.placeHint(hint);
     setColorIfChanged(this.hint, lesson ? '#ffe066' : '#ffffff');
 
     this.controls.wave.setVisible(game.phase === 'preparing');
@@ -1969,6 +2063,7 @@ export class GameScene extends Phaser.Scene {
     this.endLine.setVisible(over);
     this.controls.resume.setVisible(this.paused && !over);
     this.controls.pauseMenu.setVisible(this.paused && !over);
+    this.controls.motion.setVisible(this.paused && !over);
     this.controls.retry.setVisible(over && !this.coop);
     this.controls.endMenu.setVisible(over);
 
@@ -1991,6 +2086,22 @@ function setDepthIfChanged(sprite: Phaser.GameObjects.Image, depth: number): voi
   if (sprite.depth !== depth) sprite.setDepth(depth);
 }
 
+/** Where a text is drawn on screen. */
+function rectOf(text: Phaser.GameObjects.Text): Rect {
+  const bounds = text.getBounds();
+  return { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom };
+}
+
+/** The smallest box round all of `rects`. */
+function unionRect(rects: Rect[]): Rect {
+  return {
+    left: Math.min(...rects.map((rect) => rect.left)),
+    top: Math.min(...rects.map((rect) => rect.top)),
+    right: Math.max(...rects.map((rect) => rect.right)),
+    bottom: Math.max(...rects.map((rect) => rect.bottom)),
+  };
+}
+
 /** Colours a unit for a hit, or puts its own colours back. */
 function paintTint(sprite: Phaser.GameObjects.Image, tint: Tint | null): void {
   if (!tint) sprite.clearTint();
@@ -2003,7 +2114,7 @@ function cssColor(color: number): string {
   return `#${color.toString(16).padStart(6, '0')}`;
 }
 
-/** Whether the player asked their system for less motion: no shakes nor freezes then. */
+/** Whether the player asked their system for less motion (see `reducesMotion` for the game's own choice). */
 function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

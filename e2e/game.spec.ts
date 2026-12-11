@@ -7,9 +7,11 @@ import {
   clickMenuOption,
   clickSlot,
   forceDefeat,
+  giveGold,
   giveHeroesLevel,
   holdNotices,
   openGame,
+  slotPosition,
   snapshot,
 } from './game';
 
@@ -167,6 +169,8 @@ test('a hero that loses health flashes its hit frame, then goes back to its loop
 type DrawnUnits = {
   tick: number;
   units: { kind: 'hero' | 'enemy'; id: number; y: number; depth: number; flying: boolean }[];
+  /** Each tower by the row it stands on, `y` given like the units'; its parts span `depth` to `topDepth`. */
+  towers: { slot: number; y: number; depth: number; topDepth: number }[];
   bodies: { id: number; startTick: number; alpha: number; angle: number; visible: boolean; interactive: boolean }[];
   lowestMarkDepth: number;
 };
@@ -264,6 +268,42 @@ test('units lower on the screen are drawn in front, flyers above them and the ma
   }
   const deepestGround = Math.max(...ground.map((unit) => unit.depth));
   for (const flyer of drawn.units.filter((unit) => unit.flying)) expect(flyer.depth).toBeGreaterThan(deepestGround);
+  for (const unit of drawn.units) expect(unit.depth).toBeLessThan(drawn.lowestMarkDepth);
+});
+
+test('a tower hides a unit standing behind it, and a unit standing in front of it hides the tower', async ({
+  page,
+}) => {
+  await giveGold(page, 1000);
+  await page.evaluate(() => {
+    const scene = (window as any).__game.scene.getScene('game');
+    scene.issue({ type: 'buildTower', slot: 0, tower: Object.keys(scene.level.towerTypes)[0] });
+  });
+  await expect.poll(async () => (await drawnUnits(page)).towers.length).toBe(1);
+  await page.keyboard.press('P');
+  await expect.poll(async () => (await snapshot(page)).paused).toBe(true);
+
+  // Test setup only, while paused: one hero just behind the tower (higher on
+  // the screen, its body over the tower's top) and one just in front.
+  const slot = await slotPosition(page, 0);
+  await page.evaluate(({ x, y }) => {
+    const [behind, front] = (window as any).__game.scene.getScene('game').game_.heroes;
+    for (const [hero, dy] of [[behind, -12], [front, 12]] as const) {
+      hero.x = hero.targetX = x;
+      hero.y = hero.targetY = y + dy;
+    }
+  }, slot);
+  await expect
+    .poll(async () => (await drawnUnits(page)).units.filter((unit) => unit.kind === 'hero').map((unit) => unit.y))
+    .toEqual(expect.arrayContaining([slot.y - 12, slot.y + 12]));
+
+  const drawn = await drawnUnits(page);
+  const [tower] = drawn.towers;
+  const behind = drawn.units.find((unit) => unit.kind === 'hero' && unit.y === slot.y - 12)!;
+  const front = drawn.units.find((unit) => unit.kind === 'hero' && unit.y === slot.y + 12)!;
+  expect(tower.depth).toBeGreaterThan(behind.depth);
+  expect(tower.topDepth).toBeLessThan(front.depth);
+  // Its level number stays over every unit, like the heroes' numbers.
   for (const unit of drawn.units) expect(unit.depth).toBeLessThan(drawn.lowestMarkDepth);
 });
 
@@ -425,4 +465,63 @@ test('defeat is announced and the R key starts a fresh game', async ({ page }) =
   expect(fresh.lives).toBe(20);
   expect(fresh.towers).toEqual([]);
   expect(fresh.endTitle).toBeNull();
+});
+
+/** Clicks the reduced-motion button on the pause screen and returns its new text. */
+async function cycleMotion(page: Page): Promise<string> {
+  const center = await page.evaluate(() => {
+    const { x, y } = (window as any).__game.scene.getScene('game').controls.motion.getCenter();
+    return { x, y };
+  });
+  const before = await motionText(page);
+  await clickMap(page, center.x, center.y);
+  await expect.poll(() => motionText(page)).not.toBe(before);
+  return motionText(page);
+}
+
+function motionText(page: Page): Promise<string> {
+  return page.evaluate(() => (window as any).__game.scene.getScene('game').controls.motion.text);
+}
+
+/** Test setup only: a heavy hit lands now, as a boss arriving would. Returns whether it will shake the screen. */
+function hitHard(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const scene = (window as any).__game.scene.getScene('game');
+    scene.queueImpact({ delayTicks: 0, impact: { stopTicks: 4, shakeTicks: 20, amp: 3 } }, scene.game_.tick);
+    return scene.impacts.queued.length > 0 || scene.impacts.shake !== null;
+  });
+}
+
+test('reduced motion chosen on the pause screen turns the shakes off, and is remembered', async ({ page }) => {
+  await page.keyboard.press('P');
+  await expect.poll(async () => (await snapshot(page)).paused).toBe(true);
+  expect(await hitHard(page)).toBe(true);
+  expect(await motionText(page)).toBe('Movimiento reducido: Sistema');
+  expect(await cycleMotion(page)).toBe('Movimiento reducido: Sí');
+  // A shake already on its way is dropped at once.
+  const impacts = () =>
+    page.evaluate(() => {
+      const { queued, shake } = (window as any).__game.scene.getScene('game').impacts;
+      return queued.length > 0 || shake !== null;
+    });
+  expect(await impacts()).toBe(false);
+  await page.keyboard.press('P');
+  expect(await hitHard(page)).toBe(false);
+
+  await openGame(page);
+  expect(await hitHard(page)).toBe(false);
+  await page.keyboard.press('P');
+  await expect.poll(() => motionText(page)).toBe('Movimiento reducido: Sí');
+});
+
+test('a system that asks for less motion has no shakes, unless the player turns them back on', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openGame(page);
+  expect(await hitHard(page)).toBe(false);
+  await page.keyboard.press('P');
+  await expect.poll(async () => (await snapshot(page)).paused).toBe(true);
+  await cycleMotion(page);
+  expect(await cycleMotion(page)).toBe('Movimiento reducido: No');
+  await page.keyboard.press('P');
+  expect(await hitHard(page)).toBe(true);
 });

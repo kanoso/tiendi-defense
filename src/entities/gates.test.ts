@@ -14,7 +14,9 @@ import {
   gateFrame,
   isBossArrival,
   isFreshSpawn,
+  portalRect,
 } from './gates';
+import { FOOT_DROP } from './units';
 
 const SCREEN = { width: GAME_WIDTH, height: GAME_HEIGHT };
 
@@ -116,5 +118,27 @@ describe('gateFlare', () => {
     expect(gateFlare(0)).toBeGreaterThan(0.3);
     expect(gateFlare(GATE_FLARE_TICKS / 2)).toBeLessThan(gateFlare(0));
     expect(gateFlare(GATE_FLARE_TICKS)).toBe(0);
+  });
+});
+
+describe('portalRect', () => {
+  it('is the drawn part of the portal round the gate, standing on the floor under it', () => {
+    const rect = portalRect({ x: 926, y: 90, distance: 0, facing: -1 });
+    // Wider than a unit and about as tall as a big one, centred on the gate.
+    expect(rect.right - rect.left).toBeGreaterThan(50);
+    expect(rect.bottom - rect.top).toBeGreaterThan(50);
+    expect((rect.left + rect.right) / 2).toBeCloseTo(926, -1);
+    // The floor (where the units' feet are) is near its bottom.
+    expect(rect.bottom).toBeGreaterThanOrEqual(90 + FOOT_DROP);
+    expect(rect.bottom).toBeLessThan(90 + FOOT_DROP + 10);
+  });
+
+  it('fits within the frame of the portal sheet', () => {
+    const sheet = FX_SHEETS['horde-portal'];
+    const rect = portalRect({ x: 0, y: 0, distance: 0, facing: 1 });
+    expect(rect.left).toBeGreaterThanOrEqual(-sheet.pivotX);
+    expect(rect.right).toBeLessThanOrEqual(sheet.frameWidth - sheet.pivotX);
+    expect(rect.top).toBeGreaterThanOrEqual(FOOT_DROP - sheet.pivotY);
+    expect(rect.bottom).toBeLessThanOrEqual(FOOT_DROP + sheet.frameHeight - sheet.pivotY);
   });
 });

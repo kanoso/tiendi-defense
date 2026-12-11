@@ -124,12 +124,16 @@ export const BRANCH_STYLE: Record<string, { color: number }> = {
   desintegrar: { color: 0xff7ad9 },
 };
 
-/** The stone tower at each level, and the banner each branch flies over the biggest (see tools/tower-art.py). */
+/**
+ * The stone tower at each level, the banner each branch flies over the biggest,
+ * and the last level's taller tower with its own banners (see tools/tower-art.py).
+ */
 export const TOWER_SPRITES = [
   'tower-1',
   'tower-2',
   'tower-3',
-  ...Object.keys(BRANCH_STYLE).map((branch) => `banner-${branch}`),
+  'tower-4',
+  ...Object.keys(BRANCH_STYLE).flatMap((branch) => [`banner-${branch}`, `banner5-${branch}`]),
 ];
 
 /** The towers are drawn this many times larger, like the units. */
@@ -139,6 +143,10 @@ export const TOWER_FOOT = 16;
 
 /** The tower art for a level, and how high above the floor (in screen px) its kind's icon sits on the wall. */
 export function towerArt(level: number, branch: string | null): { body: string; banner: string | null; iconRise: number } {
+  // Level 5 (the second level of a branch) has a tower of its own: taller, with a keep and gold trim.
+  if (level >= 4) {
+    return { body: 'tower-4', banner: branch === null ? null : `banner5-${branch}`, iconRise: 10 * TOWER_ART_SCALE };
+  }
   const body = level <= 0 ? 'tower-1' : level === 1 ? 'tower-2' : 'tower-3';
   // In art pixels: the middle of the front wall, under the battlement (and above the door at level 3).
   const rise = level <= 0 ? 8 : level === 1 ? 10 : 9;

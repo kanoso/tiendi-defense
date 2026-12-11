@@ -8,9 +8,12 @@ import {
   headRise,
   HIT_FLASH_TICKS,
   IDLE_TICKS_PER_FRAME,
+  BURST_DEPTH,
+  remainsDepth,
   RUN_TICKS_PER_FRAME,
   tapsUnit,
   ticksSinceHit,
+  towerDepths,
   trackHit,
   UNIT_SHEETS,
   unitDepth,
@@ -146,12 +149,44 @@ describe('unitDepth', () => {
     expect(unitDepth(0, true, height)).toBeGreaterThan(unitDepth(height, false, height));
   });
 
-  it('stays above the towers and shadows and below the hero labels and the marks', () => {
+  it('stays above the shadows and below the hero labels and the marks', () => {
     for (const flying of [false, true]) {
       for (const feet of [-50, 0, height, height + 50]) {
         expect(unitDepth(feet, flying, height)).toBeGreaterThan(2);
         expect(unitDepth(feet, flying, height)).toBeLessThan(3);
       }
+    }
+  });
+});
+
+describe('towerDepths', () => {
+  const height = 540;
+
+  it('draws a tower among the walking units by where it stands: in front of one higher up, behind one lower down', () => {
+    const tower = towerDepths(300, height);
+    for (const part of [tower.base, tower.banner, tower.icon]) {
+      expect(part).toBeGreaterThan(unitDepth(299, false, height));
+      expect(part).toBeLessThan(unitDepth(301, false, height));
+    }
+  });
+
+  it('puts a unit standing on the same row as its foot in front of it', () => {
+    const tower = towerDepths(300, height);
+    expect(Math.max(tower.base, tower.banner, tower.icon)).toBeLessThan(unitDepth(300, false, height));
+  });
+
+  it('draws the banner over the tower and the icon over both', () => {
+    const tower = towerDepths(300, height);
+    expect(tower.banner).toBeGreaterThan(tower.base);
+    expect(tower.icon).toBeGreaterThan(tower.banner);
+  });
+
+  it('keeps every part of a tower in front of the bodies and bursts on the ground, and behind every flyer', () => {
+    for (const feet of [-50, 0, 300, height, height + 50]) {
+      const tower = towerDepths(feet, height);
+      expect(tower.base).toBeGreaterThan(remainsDepth(height, height));
+      expect(tower.base).toBeGreaterThan(BURST_DEPTH);
+      expect(tower.icon).toBeLessThan(unitDepth(0, true, height));
     }
   });
 });
