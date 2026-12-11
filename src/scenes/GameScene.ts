@@ -42,6 +42,18 @@ import {
   towerShotFx,
   towerShotSpawns,
 } from '../entities/heroFx';
+import {
+  abilityImpact,
+  advanceImpacts,
+  BOSS_DEATH_IMPACT,
+  isFrozen,
+  NO_IMPACTS,
+  queueImpact,
+  shakeOffset,
+  towerImpact,
+  type ImpactState,
+  type TimedImpact,
+} from '../entities/impacts';
 import { drawOverlay, drawSplashRings, type Aim } from '../entities/overlay';
 import {
   activeEnemyEffects,
@@ -300,6 +312,10 @@ export class GameScene extends Phaser.Scene {
   private shownTowerShots = new Map<number, number>();
   /** Last level seen for each hero, to notice when one goes up. */
   private knownLevels = new Map<number, number>();
+  /** Heavy hits freezing and shaking the picture (only drawn: see `impacts`). Also read by the browser tests. */
+  private impacts: ImpactState = NO_IMPACTS;
+  /** The tick the units and effects were last drawn for: during a freeze, the one they hold. */
+  private playfieldTick = -1;
 
   /** How many simulation seconds pass per real second. */
   private speed = 1;
@@ -417,6 +433,8 @@ export class GameScene extends Phaser.Scene {
     this.shownCasts.clear();
     this.shownShots.clear();
     this.shownTowerShots.clear();
+    this.impacts = NO_IMPACTS;
+    this.playfieldTick = -1;
     this.fx = new FxSprites(this);
     this.findSpriteShots();
     this.selectedHeroId = this.coop
@@ -464,15 +482,30 @@ export class GameScene extends Phaser.Scene {
     this.trackCastEffects();
     this.trackSpriteShots();
     this.trackTowerShots();
-    this.fx.sync(this.game_.tick);
     this.announceLevelUps();
     this.trackFrozenEnemies();
+    this.syncTowers();
+    this.blockedSpots.sync(this.game_);
+    this.impacts = advanceImpacts(this.impacts, this.game_.tick);
+    this.shakeCamera();
+    // A hit-stop: units, effects and marks hold where they are for a few
+    // ticks, then catch up. The game itself goes on.
+    // The held picture is the one of the tick the freeze starts: the blow itself.
+    const tick = this.game_.tick;
+    if (!isFrozen(this.impacts, tick) || this.playfieldTick < this.impacts.stopFrom) {
+      this.syncPlayfield(alpha);
+      this.playfieldTick = tick;
+    }
+    this.syncInterface();
+  }
+
+  /** Draws the units, effects and marks where the game has them now. */
+  private syncPlayfield(alpha: number): void {
+    this.fx.sync(this.game_.tick);
     this.syncEnemies(this.game_.phase === 'wave' ? alpha : 0);
     this.syncRemains();
     this.drawBursts();
     this.syncHeroes();
-    this.syncTowers();
-    this.blockedSpots.sync(this.game_);
     drawOverlay(this.overlay, {
       game: this.game_,
       level: this.level,
@@ -486,7 +519,19 @@ export class GameScene extends Phaser.Scene {
       pointer: { x: this.input.activePointer.worldX, y: this.input.activePointer.worldY },
       enemyPositions: this.enemyPositions,
     });
-    this.syncInterface();
+  }
+
+  /** Queues a heavy hit `delayTicks` after `tick`, unless the player asked the system for less motion. */
+  private queueImpact({ delayTicks, impact }: TimedImpact, tick: number): void {
+    if (prefersReducedMotion()) return;
+    this.impacts = queueImpact(this.impacts, impact, tick + delayTicks);
+  }
+
+  /** Moves the camera by the shake: the whole picture, by whole pixels. */
+  private shakeCamera(): void {
+    const { x, y } = shakeOffset(this.impacts, this.game_.tick);
+    const camera = this.cameras.main;
+    if (camera.scrollX !== x || camera.scrollY !== y) camera.setScroll(x, y);
   }
 
   /** A game on this machine only: the clock here decides how fast it goes. */
@@ -893,6 +938,8 @@ export class GameScene extends Phaser.Scene {
       const cast = hero.lastCast;
       if (!cast || this.shownCasts.get(hero.id) === cast.tick) continue;
       this.shownCasts.set(hero.id, cast.tick);
+      const impact = abilityImpact(hero.type, cast.ability);
+      if (impact) this.queueImpact(impact, cast.tick);
       const radius = this.level.heroTypes[hero.type].abilities[cast.ability].radius;
       const fx = heroAbilityFx(hero.type, cast.ability);
       if (this.fx.canPlay(fx)) {
@@ -935,6 +982,8 @@ export class GameScene extends Phaser.Scene {
       const shot = tower.lastShot;
       if (!shot || this.shownTowerShots.get(tower.id) === shot.tick) continue;
       this.shownTowerShots.set(tower.id, shot.tick);
+      const impact = towerImpact(tower.type, tower.branch);
+      if (impact) this.queueImpact(impact, shot.tick);
       if (!this.spriteTowerShots.has(towerFxKey(tower.type, tower.branch))) continue;
       const origin = this.level.buildSlots[tower.slot];
       this.fx.play(towerShotSpawns(towerShotFx(tower.type, tower.branch), origin, shot), shot.tick);
@@ -1417,6 +1466,7 @@ export class GameScene extends Phaser.Scene {
 
   private leaveRemains(id: number, view: EnemyView, tick: number): void {
     // A puff where it fell, at its feet (a flyer's are up in the air).
+    if (view.type === 'boss') this.queueImpact(BOSS_DEATH_IMPACT, tick);
     const death = enemyDeathFx(view.type);
     if (this.fx.canPlay(death)) {
       const feetY = view.ground.y + FOOT_DROP - view.lift;
@@ -1817,6 +1867,11 @@ function paintTint(sprite: Phaser.GameObjects.Image, tint: Tint | null): void {
 /** `0xrrggbb` as the `#rrggbb` text styles take. */
 function cssColor(color: number): string {
   return `#${color.toString(16).padStart(6, '0')}`;
+}
+
+/** Whether the player asked their system for less motion: no shakes nor freezes then. */
+function prefersReducedMotion(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /** An id for a new game: unique enough to tell one player's games apart. */
