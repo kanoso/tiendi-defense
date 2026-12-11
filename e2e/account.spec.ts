@@ -108,6 +108,35 @@ test('a victory on one device reaches the other one', async ({ browser }) => {
   }).toPass({ timeout: 30_000 });
 });
 
+test('a victory won before the server answers still reaches the account', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const phone = await openDevice(browser, { meadow: 1 });
+  const code = await createCode(phone);
+
+  // The page asks the server what it offers only when it loads; a game opened
+  // straight from a link can be won before that answer comes back.
+  await phone.route('**/health', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await phone.goto(`${SERVER}/?map=canyon`);
+  await phone.waitForFunction(() => (window as any).__game?.scene.getScene('game')?.towerMenu);
+  await phone.evaluate(() => {
+    (window as any).__game.scene.getScene('game').game_.phase = 'won';
+  });
+
+  const computer = await openDevice(browser);
+  await openPanel(computer);
+  await computer.locator('#account-code-input').fill(code);
+  await computer.locator('#account-link').click();
+  await expect(computer.locator('#account-code')).toHaveText(code);
+  await expect(async () => {
+    await computer.reload();
+    await waitForAccountButton(computer);
+    expect(await mapStars(computer)).toMatchObject({ meadow: 1, canyon: 3 });
+  }).toPass({ timeout: 30_000 });
+});
+
 test('the menu button shows the code is in use once the panel is closed', async ({ browser }) => {
   const page = await openDevice(browser);
   await createCode(page);

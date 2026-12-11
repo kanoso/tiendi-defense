@@ -19,9 +19,19 @@ export function loadProgress(): Progress {
 
 /** Told about every progress the player earns, to keep a copy elsewhere. */
 let onSaved: ((progress: Progress) => void) | null = null;
+/**
+ * Progress earned while nobody was listening yet: a game opened straight from
+ * a link can be won before the server has said it keeps accounts.
+ */
+let unsent: Progress | null = null;
 
+/** The listener also gets, once, any progress earned before it was set. */
 export function whenProgressSaved(listener: ((progress: Progress) => void) | null): void {
   onSaved = listener;
+  if (!listener || !unsent) return;
+  const progress = unsent;
+  unsent = null;
+  listener(progress);
 }
 
 /**
@@ -34,7 +44,9 @@ export function saveProgress(progress: Progress, quietly = false): void {
   } catch {
     // Nothing to do: see above.
   }
-  if (!quietly) onSaved?.(progress);
+  if (quietly) return;
+  if (onSaved) onSaved(progress);
+  else unsent = progress;
 }
 
 /** The difficulty the player last chose. Normal for a first visit. */
