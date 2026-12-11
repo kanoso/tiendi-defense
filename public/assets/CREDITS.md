@@ -71,6 +71,7 @@ licencia está en `fx/LICENSE-pixelfx.txt` y debe acompañar a estos archivos.
 | `dark-explosion.png` | `shadow/dark-explosion` | Muerte del jefe | `--sheet --fps 15`, recortado a 100 px |
 | `zap-hit.png` | `lightning/zap-hit` | Cada enemigo alcanzado por el Rayo | `--sheet` |
 | `arcane-beam.png` | `arcane/arcane-beam` | Disparo de Desintegrar | `--sheet --fps 15 --no-actor`, con el rayo alargado (ver abajo) |
+| `heal-burst.png` | `pickups/collect-burst` | Curación de Grajo sobre un aliado | `--sheet --no-actor` en verde, recortado a 28 px y cortado a sus primeros 14 cuadros (ver abajo) |
 
 "Recortado a N px" quiere decir que cada cuadro se desvanece hacia el borde del
 radio de la habilidad (N px), para que el efecto no pase del área que afecta.
@@ -117,6 +118,21 @@ porque la de 7 px se pierde junto a las unidades:
 
 ```
 python tools/fx-ball.py cannonball.png cannonball.json
+```
+
+`heal-burst.png` es el primer 0,47 s de `pickups/collect-burst` (el destello,
+el anillo y los primeros destellos que salen despedidos) en una paleta verde de
+curación, para que se lea sobre el aliado y termine antes de la curación
+siguiente (cada 0,75 s). Se recorta a 28 px alrededor del destello (56, 64), se
+queda con los cuadros 0 a 13, cada uno cortado a la caja de 60 × 64 px que
+empieza en (26, 34), y los 4 últimos se desvanecen. El pivote queda en los pies
+del aliado (30, 60). `holy/heal` y `holy/blessing` se descartaron porque pintan
+la figura gris de pixelfx aun con `--no-actor`, y `holy/heal-aoe` por ancho:
+
+```
+node tools/render.mjs pickups/collect-burst --sheet --no-actor --opts '{"palette":["#0a2a12","#145c26","#1f8f3a","#36c95a","#62f08a","#a8ffbf","#e4ffe9","#ffffff"]}'
+python tools/fx-clamp.py collect-burst.png collect-burst.json collect-burst.png 56 64 20 28
+python tools/fx-cut.py collect-burst.png collect-burst.json heal-burst.png heal-burst.json heal-burst 0 14 26 34 60 64 --fade 4
 ```
 
 `arcane-beam.png` se exportó con el rayo más largo que el de pixelfx, para que

@@ -8,6 +8,8 @@ import {
   fxPosition,
   fxSpawns,
   heroAbilityFx,
+  heroHealFx,
+  heroHealSpawns,
   heroShotBolt,
   heroShotFx,
   enemyDeathFx,
@@ -466,6 +468,29 @@ describe('enemy deaths', () => {
   });
 });
 
+describe('ally heals', () => {
+  it('only the support heals, with a small burst', () => {
+    expect(names(heroHealFx('support'))).toEqual(['heal-burst']);
+    for (const type of ['warrior', 'archer', 'mage']) expect(heroHealFx(type)).toEqual([]);
+  });
+
+  it('is over before the next heal', () => {
+    for (const use of heroHealFx('support')) {
+      expect(use.ticks).toBeLessThan(sharedRules.heroTypes.support.healIntervalTicks);
+    }
+  });
+
+  it('bursts round the healed ally\'s body, from its feet', () => {
+    const [spawn] = heroHealSpawns('support', { x: 100, y: 200 });
+    expect(spawn).toMatchObject({ name: 'heal-burst', x: 100, y: 200 + FOOT_DROP, toX: 100, toY: 200 + FOOT_DROP });
+  });
+
+  it('stays within a hero\'s reach of the ally', () => {
+    const sheet = FX_SHEETS['heal-burst'];
+    expect(Math.max(sheet.frameWidth, sheet.frameHeight)).toBeLessThanOrEqual(64);
+  });
+});
+
 describe('fxSpawns', () => {
   const sheetUse = (use: Partial<FxUse>): FxUse => ({ name: 'arrow', ticks: 10, at: 'spot', ...use });
   const action = { fromX: 100, fromY: 200, x: 160, y: 120, radius: 50 };
@@ -638,6 +663,7 @@ describe('FX_SHEETS', () => {
       ]),
       ...towers,
       ...enemies,
+      ...HERO_TYPES.flatMap((type) => names(heroHealFx(type))),
     ]);
     expect([...used].sort()).toEqual(Object.keys(FX_SHEETS).sort());
   });

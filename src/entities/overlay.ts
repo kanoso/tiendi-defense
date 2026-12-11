@@ -66,6 +66,8 @@ export interface OverlayView {
   spriteShotTypes: ReadonlySet<string>;
   /** Towers whose shot plays as a sprite effect, by `towerFxKey`. */
   spriteTowerShots: ReadonlySet<string>;
+  /** Hero types whose heal on an ally plays as a sprite effect: only a thin line to the ally is drawn here. */
+  spriteHealTypes: ReadonlySet<string>;
   /** Shamans' heals a moment ago, still playing. Zombies bursting are drawn by the scene, under the units. */
   enemyEffects: readonly EnemyEffect[];
   pointer: Point;
@@ -238,7 +240,7 @@ function zigzag(a: Point, b: Point, seed: number): Point[] {
   return points;
 }
 
-function drawHeroMarks(g: Graphics, { game, level, selectedHeroId, spriteShotTypes }: OverlayView): void {
+function drawHeroMarks(g: Graphics, { game, level, selectedHeroId, spriteShotTypes, spriteHealTypes }: OverlayView): void {
   for (const hero of game.heroes) {
     if (!isAlive(hero)) {
       drawRespawnProgress(g, level, hero);
@@ -257,10 +259,17 @@ function drawHeroMarks(g: Graphics, { game, level, selectedHeroId, spriteShotTyp
     }
 
     const heal = hero.lastHeal;
-    if (heal && game.tick - heal.tick < SHOT_VISIBLE_TICKS * 2) {
-      g.lineStyle(3, HEAL_COLOR, 0.8);
-      g.lineBetween(hero.x, hero.y, heal.x, heal.y);
-      g.strokeCircle(heal.x, heal.y, HERO_RADIUS + 8);
+    const healAge = heal ? game.tick - heal.tick : Infinity;
+    if (heal && healAge < SHOT_VISIBLE_TICKS * 2) {
+      if (spriteHealTypes.has(hero.type)) {
+        // The burst on the ally is a sprite; a thin fading line shows who sent it.
+        g.lineStyle(2, HEAL_COLOR, 0.7 * (1 - healAge / (SHOT_VISIBLE_TICKS * 2)));
+        g.lineBetween(hero.x, hero.y, heal.x, heal.y);
+      } else {
+        g.lineStyle(3, HEAL_COLOR, 0.8);
+        g.lineBetween(hero.x, hero.y, heal.x, heal.y);
+        g.strokeCircle(heal.x, heal.y, HERO_RADIUS + 8);
+      }
     }
     const maxHp = heroMaxHp(level, hero);
     if (hero.hp < maxHp) {

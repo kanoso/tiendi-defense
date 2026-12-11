@@ -37,6 +37,8 @@ import {
   enemyDeathFx,
   fxSpawns,
   heroAbilityFx,
+  heroHealFx,
+  heroHealSpawns,
   heroShotFx,
   towerFxKey,
   towerShotFx,
@@ -308,6 +310,10 @@ export class GameScene extends Phaser.Scene {
   private spriteShotTypes = new Set<string>();
   /** The same for towers, by `towerFxKey`. */
   private spriteTowerShots = new Set<string>();
+  /** The same for heals on allies. */
+  private spriteHealTypes = new Set<string>();
+  /** Tick of the last heal already shown for each hero whose heal is a sprite effect. */
+  private shownHeals = new Map<number, number>();
   /** Tick of the last shot already shown for each tower that shoots sprites. */
   private shownTowerShots = new Map<number, number>();
   /** Last level seen for each hero, to notice when one goes up. */
@@ -433,6 +439,7 @@ export class GameScene extends Phaser.Scene {
     this.shownCasts.clear();
     this.shownShots.clear();
     this.shownTowerShots.clear();
+    this.shownHeals.clear();
     this.impacts = NO_IMPACTS;
     this.playfieldTick = -1;
     this.fx = new FxSprites(this);
@@ -481,6 +488,7 @@ export class GameScene extends Phaser.Scene {
     this.stopAimingIfUnavailable();
     this.trackCastEffects();
     this.trackSpriteShots();
+    this.trackHeals();
     this.trackTowerShots();
     this.announceLevelUps();
     this.trackFrozenEnemies();
@@ -515,6 +523,7 @@ export class GameScene extends Phaser.Scene {
       castEffects: this.castEffects,
       spriteShotTypes: this.spriteShotTypes,
       spriteTowerShots: this.spriteTowerShots,
+      spriteHealTypes: this.spriteHealTypes,
       enemyEffects: this.enemyEffects,
       pointer: { x: this.input.activePointer.worldX, y: this.input.activePointer.worldY },
       enemyPositions: this.enemyPositions,
@@ -563,6 +572,7 @@ export class GameScene extends Phaser.Scene {
         if (tower.lastShot) this.shownTowerShots.set(tower.id, tower.lastShot.tick);
       }
       for (const hero of snapshot.heroes) {
+        if (hero.lastHeal) this.shownHeals.set(hero.id, hero.lastHeal.tick);
         if (hero.lastCast) this.shownCasts.set(hero.id, hero.lastCast.tick);
         if (hero.lastShot) this.shownShots.set(hero.id, hero.lastShot.tick);
         // Health that differs from this copy's is a correction, not a hit.
@@ -967,6 +977,9 @@ export class GameScene extends Phaser.Scene {
     this.spriteShotTypes = new Set(
       this.game_.heroes.map((hero) => hero.type).filter((type) => this.fx.canPlay(heroShotFx(type))),
     );
+    this.spriteHealTypes = new Set(
+      this.game_.heroes.map((hero) => hero.type).filter((type) => this.fx.canPlay(heroHealFx(type))),
+    );
     this.spriteTowerShots = new Set(
       Object.entries(this.level.towerTypes).flatMap(([type, tower]) =>
         [null, ...(tower.branches ?? []).map((branch) => branch.id)]
@@ -987,6 +1000,16 @@ export class GameScene extends Phaser.Scene {
       if (!this.spriteTowerShots.has(towerFxKey(tower.type, tower.branch))) continue;
       const origin = this.level.buildSlots[tower.slot];
       this.fx.play(towerShotSpawns(towerShotFx(tower.type, tower.branch), origin, shot), shot.tick);
+    }
+  }
+
+  /** Starts the burst of every heal on an ally since the last frame, where the healer has one. */
+  private trackHeals(): void {
+    for (const hero of this.game_.heroes) {
+      const heal = hero.lastHeal;
+      if (!heal || !this.spriteHealTypes.has(hero.type) || this.shownHeals.get(hero.id) === heal.tick) continue;
+      this.shownHeals.set(hero.id, heal.tick);
+      this.fx.play(heroHealSpawns(hero.type, heal), heal.tick);
     }
   }
 

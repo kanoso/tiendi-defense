@@ -51,6 +51,9 @@ export const FX_SHEETS = {
   cannonball: { frames: 1, frameWidth: 16, frameHeight: 16, pivotX: 8, pivotY: 8 },
   // The first 0.73 s of pixelfx's small explosion (flash, fireball, first smoke), faded out at the end.
   'cannon-blast': { frames: 22, frameWidth: 100, frameHeight: 100, pivotX: 50, pivotY: 62 },
+  // The first 0.47 s of pixelfx's collect burst in a healing green, faded out at 28 px: its point is
+  // the feet of the ally healed, its flash 30 px up, round the middle of the body.
+  'heal-burst': { frames: 14, frameWidth: 60, frameHeight: 64, pivotX: 30, pivotY: 60 },
 } satisfies Record<string, FxSheet>;
 
 export type FxName = keyof typeof FX_SHEETS;
@@ -146,6 +149,21 @@ export function heroShotBolt(heroType: string): boolean {
 
 export function heroAbilityFx(heroType: string, ability: number): readonly FxUse[] {
   return HERO_FX[heroType]?.abilities[ability] ?? NONE;
+}
+
+/** The support's heal on an ally: a short green burst, over before the next heal (every 45 ticks). */
+const HEAL_FX: Partial<Record<string, FxUse[]>> = {
+  support: [{ name: 'heal-burst', ticks: 28, at: 'spot' }],
+};
+
+export function heroHealFx(heroType: string): readonly FxUse[] {
+  return HEAL_FX[heroType] ?? NONE;
+}
+
+/** The heal placed on the ally it reached (`heal` is the ally's map point): at its feet. */
+export function heroHealSpawns(heroType: string, heal: { x: number; y: number }): FxSpawn[] {
+  const y = heal.y + FOOT_DROP;
+  return fxSpawns(heroHealFx(heroType), { fromX: heal.x, fromY: y, x: heal.x, y, radius: 0 });
 }
 
 /** How far the cannon's blast sheet reaches: it was faded out there when exported. */
