@@ -18,6 +18,16 @@ interface SoundSpec {
 /** Which file plays for what. To change a sound, swap the file or edit one line here. */
 const SOUNDS: Record<SoundName, SoundSpec> = {
   shot: { file: 'shot', volume: 0.12, minGapMs: 110 },
+  // Towers, each kind with its own (see `towerShotSound`). Kept under the kills and casts, and spaced
+  // out per kind, so a full map of towers firing does not drown everything else.
+  shotBow: { file: 'shot-bow', volume: 0.1, minGapMs: 110 },
+  shotCrossbow: { file: 'shot-crossbow', volume: 0.09, minGapMs: 140 },
+  shotCannon: { file: 'shot-cannon', volume: 0.06, minGapMs: 180 },
+  shotMortar: { file: 'shot-mortar', volume: 0.08, minGapMs: 300 },
+  shotIce: { file: 'shot-ice', volume: 0.06, minGapMs: 120 },
+  shotArcane: { file: 'shot-arcane', volume: 0.06, minGapMs: 120 },
+  shotLightning: { file: 'shot-lightning', volume: 0.03, minGapMs: 160 },
+  shotBeam: { file: 'shot-beam', volume: 0.055, minGapMs: 250 },
   cast: { file: 'cast', volume: 0.6, minGapMs: 80 },
   kill: { file: 'kill', volume: 0.3, minGapMs: 140 },
   lifeLost: { file: 'life-lost', volume: 0.6, minGapMs: 250 },

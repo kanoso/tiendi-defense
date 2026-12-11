@@ -3,6 +3,7 @@ import { isAlive, type GameState, type Phase } from '../core/simulation';
 /** Things that happen in the game and deserve a sound. */
 export type SoundEvent =
   | 'shot'
+  | TowerShotSound
   | 'cast'
   | 'kill'
   | 'lifeLost'
@@ -15,6 +16,31 @@ export type SoundEvent =
   | 'waveClear'
   | 'victory'
   | 'defeat';
+
+/** Each kind of tower shoots with its own sound. */
+export type TowerShotSound =
+  | 'shotBow'
+  | 'shotCrossbow'
+  | 'shotCannon'
+  | 'shotMortar'
+  | 'shotIce'
+  | 'shotArcane'
+  | 'shotLightning'
+  | 'shotBeam';
+
+const TOWER_SHOTS: Partial<Record<string, { shot: TowerShotSound; branches?: Record<string, TowerShotSound> }>> = {
+  archery: { shot: 'shotBow', branches: { ballesta: 'shotCrossbow' } },
+  cannon: { shot: 'shotCannon', branches: { mortero: 'shotMortar' } },
+  ice: { shot: 'shotIce' },
+  arcane: { shot: 'shotArcane', branches: { rayo: 'shotLightning', desintegrar: 'shotBeam' } },
+};
+
+/** The sound a tower's shot makes: its branch's, else its kind's. Heroes keep the plain shot. */
+export function towerShotSound(towerType: string, branch: string | null): TowerShotSound | 'shot' {
+  const tower = TOWER_SHOTS[towerType];
+  if (!tower) return 'shot';
+  return (branch !== null ? tower.branches?.[branch] : undefined) ?? tower.shot;
+}
 
 /** What was true the last time we listened: just enough to notice what changed. */
 export interface Heard {
@@ -55,8 +81,11 @@ export function soundEventsSince(before: Heard, game: GameState): SoundEvent[] {
   const events: SoundEvent[] = [];
 
   const isNew = (shot: { tick: number } | null): boolean => shot !== null && shot.tick > before.tick;
-  if (game.heroes.some((hero) => isNew(hero.lastShot)) || game.towers.some((t) => isNew(t.lastShot))) {
-    events.push('shot');
+  if (game.heroes.some((hero) => isNew(hero.lastShot))) events.push('shot');
+  for (const tower of game.towers) {
+    if (!isNew(tower.lastShot)) continue;
+    const sound = towerShotSound(tower.type, tower.branch);
+    if (!events.includes(sound)) events.push(sound);
   }
   if (game.heroes.some((hero) => isNew(hero.lastCast))) events.push('cast');
 

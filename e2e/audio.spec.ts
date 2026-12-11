@@ -27,7 +27,7 @@ test('every sound file loads, without holding the game back', async ({ page }) =
   // The game is already on screen; the sounds arrive on their own.
   await expect
     .poll(async () => (await audioState(page)).loaded.length, { timeout: 20_000 })
-    .toBe(17);
+    .toBe(25);
   const { loaded } = await audioState(page);
   expect(loaded.sort()).toEqual(
     [
@@ -44,6 +44,14 @@ test('every sound file loads, without holding the game back', async ({ page }) =
       'select',
       'sell',
       'shot',
+      'shot-arcane',
+      'shot-beam',
+      'shot-bow',
+      'shot-cannon',
+      'shot-crossbow',
+      'shot-ice',
+      'shot-lightning',
+      'shot-mortar',
       'upgrade',
       'victory',
       'wave-clear',
@@ -66,6 +74,16 @@ test('what the player does and what happens in the game make their sounds', asyn
   expect(played).toContain('refused');
   // Heroes and enemies meet a few seconds in.
   await expect.poll(async () => (await audioState(page)).played, { timeout: 20_000 }).toContain('shot');
+});
+
+test('a tower shoots with the sound of its kind', async ({ page }) => {
+  // Test setup only: a cannon next to the road, and the wave started.
+  await page.evaluate(() => {
+    const scene: any = (window as any).__game.scene.getScene('game');
+    scene.game_.gold = 1000;
+    scene.pendingCommands.push({ type: 'buildTower', slot: 0, tower: 'cannon' }, { type: 'startWave' });
+  });
+  await expect.poll(async () => (await audioState(page)).played, { timeout: 20_000 }).toContain('shotCannon');
 });
 
 test('the M key lowers the volume step by step down to silence, then back to full', async ({

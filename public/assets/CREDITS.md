@@ -201,6 +201,35 @@ licencia CC0:
 | `menu.ogg` | `open_001.ogg` | Interface Sounds |
 | `refused.ogg` | `error_004.ogg` | Interface Sounds |
 
+Los disparos de las torres vienen de dos paquetes más de **Kenney**, CC0,
+descargados de su página oficial (el `License.txt` de cada uno dice CC0), y de
+una biblioteca CC0 de sonidos medievales para los arcos:
+
+- **Sci-Fi Sounds** (1.0): https://kenney.nl/assets/sci-fi-sounds
+- **Impact Sounds** (1.0): https://kenney.nl/assets/impact-sounds
+- **Medieval Sound Effects, weapon textures**, de Still North Media / Free
+  Firearm SFX (Ben Jaszczak y Brian Nelson), CC0 ("CC0 NO RIGHTS RESERVED"):
+  https://opengameart.org/content/medieval-sound-effects-weapon-textures
+  (archivo `medieval_sfx_textures_1_of_2.7z`). Kenney no tiene arcos.
+
+| Archivo del juego | Archivo original | Paquete | Retoque |
+|---|---|---|---|
+| `shot-bow.ogg` | `English Longbow Shoot.wav` | Medieval | la cuarta toma (de 1,245 a 1,645 s), con 80 ms de desvanecido |
+| `shot-crossbow.ogg` | `Crossbow Shoot.wav` | Medieval | la primera toma (de 0,317 a 0,567 s), con 60 ms de desvanecido |
+| `shot-cannon.ogg` | `explosionCrunch_000.ogg` | Sci-Fi Sounds | cortado a 0,55 s, con 0,2 s de desvanecido |
+| `shot-mortar.ogg` | `explosionCrunch_004.ogg` | Sci-Fi Sounds | un 22 % más grave (`asetrate=44100*0.78`), cortado a 1 s, con 0,3 s de desvanecido |
+| `shot-ice.ogg` | `impactGlass_light_002.ogg` | Impact Sounds | — |
+| `shot-arcane.ogg` | `laserSmall_001.ogg` | Sci-Fi Sounds | — |
+| `shot-lightning.ogg` | `laserRetro_000.ogg` | Sci-Fi Sounds | — |
+| `shot-beam.ogg` | `laserLarge_000.ogg` | Sci-Fi Sounds | 0,17 s de desvanecido al final |
+
+Todos se pasaron a mono a 44,1 kHz con el pico a −1 dB, y a Ogg Vorbis
+(calidad 3) y AAC (96 kb/s) con ffmpeg. La arquería, la Lluvia de flechas, el
+cañón y la Bombarda, y las tres torres de hielo comparten el sonido de su tipo;
+la Ballesta, el Mortero, el Rayo y Desintegrar tienen el suyo. Sus volúmenes en
+`src/ui/SoundPlayer.ts` los dejan por debajo de las muertes y las habilidades, y
+cada uno espera un momento antes de volver a sonar.
+
 Cada sonido está además en `.m4a` (AAC), convertido desde el `.ogg` con ffmpeg,
 para los navegadores que no reproducen Ogg. Al cambiar un sonido hay que
 reemplazar los dos archivos.
