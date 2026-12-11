@@ -39,8 +39,16 @@ export async function probeServer(base: string, timeoutMs: number): Promise<Prob
   // A proxy in front of a server still starting, or one too busy for now.
   if (response.status >= 500 || response.status === 408 || response.status === 429) return 'unreachable';
   if (!response.ok) return 'absent';
+  // The wait covers the body too: it can run out, or the connection drop,
+  // after the headers came. The server is there, only slow: ask again later.
+  let text: string;
   try {
-    const body = (await response.json()) as { ok?: unknown; accounts?: unknown; google?: unknown } | null;
+    text = await response.text();
+  } catch {
+    return 'unreachable';
+  }
+  try {
+    const body = JSON.parse(text) as { ok?: unknown; accounts?: unknown; google?: unknown } | null;
     if (body?.ok !== true) return 'absent';
     return {
       found: {
