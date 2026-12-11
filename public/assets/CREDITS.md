@@ -68,6 +68,8 @@ licencia está en `fx/LICENSE-pixelfx.txt` y debe acompañar a estos archivos.
 | `plasma-shot.png` | `projectiles/plasma-shot` | Disparo de la torre arcana | `--sheet` y la paleta `arcane` de pixelfx |
 | `poof.png` | `spawn/poof` | Muerte de cualquier enemigo | `--sheet` |
 | `dark-explosion.png` | `shadow/dark-explosion` | Muerte del jefe | `--sheet --fps 15`, recortado a 100 px |
+| `zap-hit.png` | `lightning/zap-hit` | Cada enemigo alcanzado por el Rayo | `--sheet` |
+| `arcane-beam.png` | `arcane/arcane-beam` | Disparo de Desintegrar | `--sheet --fps 15 --no-actor`, con el rayo alargado (ver abajo) |
 
 "Recortado a N px" quiere decir que cada cuadro se desvanece hacia el borde del
 radio de la habilidad (N px), para que el efecto no pase del área que afecta.
@@ -94,6 +96,12 @@ python tools/fx-clamp.py blunt-hit.png blunt-hit.json blunt-hit.png 64 72 42 50
 python tools/fx-clamp.py dark-explosion.png dark-explosion.json dark-explosion.png 140 160 80 100
 ```
 
+`arcane-beam.png` se exportó con el rayo más largo que el de pixelfx, para que
+llegue tan lejos como dispara Desintegrar (200 px): en
+`src/fx/arcane/arcane-beam.js`, `L = 216` (en vez de 168) y `size: [312, 100]`
+(en vez de `[264, 100]`). El juego no estira el rayo: recorta cada cuadro para
+que empiece en la torre (ver `fxCrop` en `src/entities/heroFx.ts`).
+
 El centro del recorte es el pivote del efecto (donde toca el suelo), salvo en
 `crit-hit`, donde es el destello (86, 80), en `mana-burst`, la explosión, y en
 `dark-explosion`, la esfera (140, 160).
@@ -101,8 +109,9 @@ El centro del recorte es el pivote del efecto (donde toca el suelo), salvo en
 La paleta `arcane` de pixelfx es
 `["#140a26","#2b1252","#481c88","#6b2cc0","#9a48ec","#c684ff","#ecc8ff","#ffffff"]`.
 
-El juego no espera a estas hojas: se cargan de fondo al empezar la partida y,
-mientras no llegan, los efectos se dibujan a mano como antes.
+El juego no espera a estas hojas: se cargan de fondo desde el menú (o al empezar
+la partida, si se entra directo a un mapa) y, mientras no llegan, los efectos se
+dibujan a mano como antes.
 
 Cada `.png` va con su `.json` (atlas que lee Phaser). Si se vuelve a exportar un
 efecto, hay que actualizar `FX_SHEETS` en `src/entities/heroFx.ts`; una prueba

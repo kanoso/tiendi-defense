@@ -18,6 +18,12 @@ import {
   shotBoltAlpha,
   SPLASH_RING_TICKS,
   towerSplashRing,
+  towerShotLine,
+  towerShotRingOnly,
+  CHAIN_LINE_TICKS,
+  chainLineAlpha,
+  fxAlpha,
+  fxCrop,
   type FxName,
   type FxSpawn,
   type FxUse,
@@ -122,24 +128,50 @@ describe('tower effects', () => {
     ['ice', null, 'ice-lance', 'fly'],
     ['ice', 'escarcha', 'ice-lance', 'fly'],
     ['arcane', null, 'plasma-shot', 'fly'],
+    ['arcane', 'rayo', 'zap-hit', 'chain'],
+    ['arcane', 'desintegrar', 'arcane-beam', 'beam'],
   ])('plays the %s tower (branch %s) as %s', (type, branch, name, at) => {
     expect(towerShotFx(type, branch)).toMatchObject([{ name, at }]);
   });
 
-  it('leaves the branches whose shot shows an area or a chain to the drawn effects, for now', () => {
-    expect(towerShotFx('ice', 'ventisca')).toEqual([]);
-    expect(towerShotFx('arcane', 'rayo')).toEqual([]);
-    expect(towerShotFx('arcane', 'desintegrar')).toEqual([]);
+  it('plays nothing for a tower it does not know', () => {
     expect(towerShotFx('catapult', null)).toEqual([]);
   });
 
+  it('keeps the drawn chain under Rayo only: a sprite cannot bend from one enemy to the next', () => {
+    expect(towerShotLine('arcane', 'rayo')).toBe(true);
+    expect(towerShotLine('arcane', null)).toBe(false);
+    expect(towerShotLine('arcane', 'desintegrar')).toBe(false);
+    expect(towerShotLine('ice', 'ventisca')).toBe(false);
+  });
+
+  it('shows Ventisca by the ring of the area it slows alone: no sprite, no drawn shot', () => {
+    expect(towerShotFx('ice', 'ventisca')).toEqual([]);
+    expect(towerShotRingOnly('ice', 'ventisca')).toBe(true);
+    expect(towerShotRingOnly('ice', null)).toBe(false);
+    expect(towerShotRingOnly('ice', 'escarcha')).toBe(false);
+    expect(towerShotRingOnly('cannon', 'mortero')).toBe(false);
+  });
+
+  it('ends each looping branch effect before the tower shoots again, fading it in and out', () => {
+    for (const [type, branch] of [['arcane', 'desintegrar']] as const) {
+      const fastest = Math.min(...towerTypes[type].branches!.find((b) => b.id === branch)!.levels.map((l) => l.attackIntervalTicks));
+      for (const use of towerShotFx(type, branch)) {
+        expect(use.ticks).toBeLessThanOrEqual(fastest);
+        expect(use.fadeTicks ?? 0).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it('plays every other branch as a sprite: none is forgotten', () => {
-    // Every branch is either played as a sprite or left on purpose: none forgotten.
+    // Every branch is played as a sprite or shown by its ring alone: none forgotten.
     const all = Object.entries(towerTypes).flatMap(([type, tower]) =>
       (tower.branches ?? []).map((b) => [type, b.id] as const),
     );
-    const left = all.filter(([type, branch]) => towerShotFx(type, branch).length === 0).map(([, branch]) => branch);
-    expect(left.sort()).toEqual(['desintegrar', 'rayo', 'ventisca']);
+    const left = all
+      .filter(([type, branch]) => towerShotFx(type, branch).length === 0 && !towerShotRingOnly(type, branch))
+      .map(([, branch]) => branch);
+    expect(left).toEqual([]);
   });
 
   it('keeps the cannon blast inside the smallest splash a cannon has', () => {
@@ -168,6 +200,37 @@ describe('tower effects', () => {
     expect(single).toHaveLength(1);
     expect(single[0]).toMatchObject({ x: 0, y: 0, toX: 40, toY: 40 });
   });
+
+  it('strikes each enemy of a chain from the one before it, the first from the tower', () => {
+    const zap = towerShotFx('arcane', 'rayo');
+    const spawns = towerShotSpawns(zap, { x: 0, y: 0 }, {
+      x: 50,
+      y: 0,
+      struck: [
+        { id: 1, x: 50, y: 0 },
+        { id: 2, x: 50, y: 60 },
+        { id: 3, x: 0, y: 60 },
+      ],
+    });
+    const { pivotX, pivotY } = FX_SHEETS['zap-hit'];
+    expect(spawns.map((s) => [s.x, s.y, s.toX, s.toY])).toEqual([
+      [50, 0, 50, 0],
+      [50, 60, 50, 60],
+      [0, 60, 0, 60],
+    ]);
+    expect(spawns.map((s) => s.angle)).toEqual([0, Math.PI / 2, Math.PI]);
+    expect(spawns.every((s) => s.originX === pivotX && s.originY === pivotY)).toBe(true);
+    // Pointing left it is mirrored, so its branches still fork the same way up.
+    expect(spawns.map((s) => s.mirror)).toEqual([false, false, true]);
+  });
+
+  it('fires the beam from the tower to the spot shot, as long as the gap between them', () => {
+    const beam = towerShotFx('arcane', 'desintegrar');
+    const [spawn] = towerShotSpawns(beam, { x: 10, y: 20 }, { x: 40, y: 60 });
+    const { tipX, tipY } = FX_SHEETS['arcane-beam'];
+    expect(spawn).toMatchObject({ x: 40, y: 60, toX: 40, toY: 60, length: 50, originX: tipX, originY: tipY });
+    expect(spawn.angle).toBeCloseTo(Math.atan2(40, 30));
+  });
 });
 
 describe('towerSplashRing', () => {
@@ -186,9 +249,16 @@ describe('towerSplashRing', () => {
     expect((cannon.branches ?? []).map((b) => b.id).sort()).toEqual(['bombarda', 'mortero']);
   });
 
+  it.each(
+    sharedRules.towerTypes.ice.branches!.find((b) => b.id === 'ventisca')!.levels.map((level) => [level.splashRadius]),
+  )('rings the real slow area of Ventisca (%s)', (radius) => {
+    expect(radius).toBeGreaterThan(0);
+    expect(towerSplashRing('ice', radius, 0)?.radius).toBe(radius);
+  });
+
   it('rings no other tower and no shot without splash', () => {
     expect(towerSplashRing('archery', 40, 0)).toBeNull();
-    expect(towerSplashRing('ice', 40, 0)).toBeNull();
+    expect(towerSplashRing('ice', 0, 0)).toBeNull();
     expect(towerSplashRing('arcane', 40, 0)).toBeNull();
     expect(towerSplashRing('cannon', 0, 0)).toBeNull();
   });
@@ -201,9 +271,76 @@ describe('towerSplashRing', () => {
     expect(towerSplashRing('cannon', 50, -1)).toBeNull();
   });
 
-  it('is gone before the fastest cannon shoots again, so rings never pile up', () => {
-    const fastest = Math.min(...cannonLevels.map(([, level]) => level.attackIntervalTicks));
+  it('is gone before the fastest ringed tower shoots again, so rings never pile up', () => {
+    const ventisca = sharedRules.towerTypes.ice.branches!.find((b) => b.id === 'ventisca')!.levels;
+    const fastest = Math.min(...[...cannonLevels.map(([, level]) => level), ...ventisca].map((l) => l.attackIntervalTicks));
     expect(SPLASH_RING_TICKS).toBeLessThan(fastest);
+  });
+});
+
+describe('chainLineAlpha', () => {
+  const rayo = sharedRules.towerTypes.arcane.branches!.find((b) => b.id === 'rayo')!.levels;
+
+  it('stays as long as most of the zaps on the enemies it jumped to', () => {
+    const zap = towerShotFx('arcane', 'rayo')[0];
+    expect(CHAIN_LINE_TICKS).toBeGreaterThanOrEqual(30);
+    expect(CHAIN_LINE_TICKS).toBeLessThanOrEqual(zap.ticks);
+  });
+
+  it('is fully shown at first and fades out at the end, following ticks', () => {
+    const alphas = Array.from({ length: CHAIN_LINE_TICKS }, (_, age) => chainLineAlpha(age));
+    expect(alphas[0]).toBe(1);
+    expect(alphas[Math.floor(CHAIN_LINE_TICKS / 2)]).toBe(1);
+    for (let i = 1; i < alphas.length; i++) expect(alphas[i]).toBeLessThanOrEqual(alphas[i - 1]);
+    expect(alphas[CHAIN_LINE_TICKS - 1]).toBeLessThan(0.2);
+    expect(chainLineAlpha(CHAIN_LINE_TICKS)).toBe(0);
+    expect(chainLineAlpha(-1)).toBe(0);
+  });
+
+  it('is gone well before the fastest Rayo shoots again, so chains never pile up', () => {
+    const fastest = Math.min(...rayo.map((level) => level.attackIntervalTicks));
+    expect(CHAIN_LINE_TICKS * 2).toBeLessThanOrEqual(fastest);
+  });
+});
+
+describe('fxAlpha', () => {
+  const spawn = (fadeTicks: number) => ({ ticks: 40, fadeTicks });
+
+  it('is fully shown all along when it does not fade', () => {
+    expect([0, 20, 39].map((age) => fxAlpha(spawn(0), age))).toEqual([1, 1, 1]);
+  });
+
+  it('fades in at the start and out at the end, following ticks', () => {
+    const alphas = Array.from({ length: 40 }, (_, age) => fxAlpha(spawn(10), age));
+    expect(alphas[0]).toBeGreaterThan(0);
+    expect(alphas[0]).toBeLessThan(0.2);
+    expect(alphas[20]).toBe(1);
+    expect(alphas[39]).toBeLessThan(0.2);
+    for (let i = 1; i <= 10; i++) expect(alphas[i]).toBeGreaterThanOrEqual(alphas[i - 1]);
+    for (let i = 31; i < 40; i++) expect(alphas[i]).toBeLessThan(alphas[i - 1]);
+    expect(Math.max(...alphas)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('fxCrop', () => {
+  const sheet = FX_SHEETS['arcane-beam'];
+  const at = (length?: number) => ({ name: 'arcane-beam' as const, length });
+
+  it('shows the whole frame when the effect has no length', () => {
+    expect(fxCrop(at(undefined))).toBeNull();
+  });
+
+  it('cuts the beam off behind its end, at its length', () => {
+    expect(fxCrop(at(60))).toEqual({ x: sheet.tipX - 60, y: 0, width: sheet.frameWidth - sheet.tipX + 60, height: sheet.frameHeight });
+  });
+
+  it('never cuts past the start of the frame', () => {
+    expect(fxCrop(at(10_000))?.x).toBe(0);
+  });
+
+  it('is long enough for the farthest Desintegrar shot', () => {
+    const levels = sharedRules.towerTypes.arcane.branches!.find((b) => b.id === 'desintegrar')!.levels;
+    expect(sheet.tipX).toBeGreaterThanOrEqual(Math.max(...levels.map((l) => l.range)));
   });
 });
 
@@ -240,6 +377,7 @@ describe('fxSpawns', () => {
         originY: pivotY,
         angle: 0,
         mirror: false,
+        fadeTicks: 0,
       },
     ]);
   });
@@ -320,6 +458,7 @@ describe('fxPosition', () => {
     originY: 0,
     angle: 0,
     mirror: false,
+    fadeTicks: 0,
   };
 
   it('moves from where the effect starts to where it ends over its ticks', () => {

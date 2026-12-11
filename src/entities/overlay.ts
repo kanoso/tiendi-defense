@@ -28,13 +28,20 @@ import {
 } from './styles';
 import { drawCastEffect, drawZone, type CastEffect } from './abilityEffects';
 import { drawEnemyEffect, type EnemyEffect } from './enemyEffects';
-import { heroShotBolt, shotBoltAlpha, towerFxKey, towerSplashRing } from './heroFx';
+import {
+  chainLineAlpha,
+  heroShotBolt,
+  shotBoltAlpha,
+  towerFxKey,
+  towerShotLine,
+  towerShotRingOnly,
+  towerSplashRing,
+} from './heroFx';
 import { headRise, UNIT_SHEETS } from './units';
 
 type Graphics = Phaser.GameObjects.Graphics;
 
 /** Lightning stays a little longer than a shot, so its jumps can be followed. */
-const LIGHTNING_VISIBLE_TICKS = SHOT_VISIBLE_TICKS * 2;
 const ZIGZAG_KINKS = 5;
 
 /** A hero's ability (by its index on the hero) waiting for a spot to land on. */
@@ -119,24 +126,33 @@ function drawTowerMarks(g: Graphics, { game, level, menuSlot, spriteTowerShots }
     const stats = towerStats(level, tower);
     if (tower.slot === menuSlot) drawRange(g, origin, stats.range);
     if (tower.branch !== null) drawBranchRing(g, origin, BRANCH_STYLE[tower.branch]?.color ?? SHOT_COLOR);
-    // A shot played as a sprite is not drawn too; the marks on what it froze or stunned still are.
-    if (!spriteTowerShots.has(towerFxKey(tower.type, tower.branch))) drawTowerShot(g, game, origin, tower.lastShot, stats);
+    // A shot played as a sprite is not drawn too, unless its line is kept under the sprites (a chain),
+    // nor one shown by its ring alone (see `drawSplashRings`). The marks on what it slowed,
+    // froze or stunned still are.
+    if (towerShotRingOnly(tower.type, tower.branch)) continue;
+    const sprite = spriteTowerShots.has(towerFxKey(tower.type, tower.branch));
+    if (!sprite || towerShotLine(tower.type, tower.branch)) drawTowerShot(g, game, origin, tower.lastShot, stats);
   }
 }
 
 /**
- * The faint ring of real blast area under a tower's blast sprite. It goes on the burst
- * layer, under the units and the sprite, and only for towers whose shot is a sprite.
+ * The faint ring of real blast area under a tower's blast sprite, or alone for a shot
+ * shown only by it (Ventisca). It goes on the burst layer, under the units and sprites.
  */
 export function drawSplashRings(g: Graphics, { game, level, spriteTowerShots }: SplashRingView): void {
   for (const tower of game.towers) {
     const shot = tower.lastShot;
-    if (!shot || !spriteTowerShots.has(towerFxKey(tower.type, tower.branch))) continue;
-    const ring = towerSplashRing(tower.type, towerStats(level, tower).splashRadius, game.tick - shot.tick);
+    if (!shot) continue;
+    const ringOnly = towerShotRingOnly(tower.type, tower.branch);
+    if (!ringOnly && !spriteTowerShots.has(towerFxKey(tower.type, tower.branch))) continue;
+    const stats = towerStats(level, tower);
+    const ring = towerSplashRing(tower.type, stats.splashRadius, game.tick - shot.tick);
     if (!ring) continue;
-    g.fillStyle(SPLASH_COLOR, ring.alpha);
+    // Ice that slows a whole area rings it in the slow color, like its drawn shot did.
+    const color = stats.slowTicks > 0 ? SLOW_COLOR : SPLASH_COLOR;
+    g.fillStyle(color, ring.alpha);
     g.fillCircle(shot.x, shot.y, ring.radius);
-    g.lineStyle(1, SPLASH_COLOR, ring.alpha * 2);
+    g.lineStyle(1, color, ring.alpha * 2);
     g.strokeCircle(shot.x, shot.y, ring.radius);
   }
 }
@@ -180,8 +196,8 @@ function drawBranchRing(g: Graphics, center: Point, color: number): void {
 function drawLightning(g: Graphics, game: GameState, origin: Point, shot: Shot | null): void {
   if (!shot) return;
   const age = game.tick - shot.tick;
-  if (age >= LIGHTNING_VISIBLE_TICKS) return;
-  const fade = 1 - age / LIGHTNING_VISIBLE_TICKS;
+  const fade = chainLineAlpha(age);
+  if (fade <= 0) return;
   const stops: Point[] = [origin, ...(shot.struck ?? [shot])];
   for (let i = 1; i < stops.length; i++) {
     const points = zigzag(stops[i - 1], stops[i], shot.tick + i);

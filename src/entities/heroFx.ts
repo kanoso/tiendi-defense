@@ -19,6 +19,9 @@ export interface FxSheet {
   /** For a swing: the middle of the swinger's body, which the swing turns round. */
   bodyX?: number;
   bodyY?: number;
+  /** For a beam: the end that lands on the target. The beam runs left from it. */
+  tipX?: number;
+  tipY?: number;
 }
 
 // Drawn at 1x: twice as fine as the units (16 px art at 2x), but at 2x the
@@ -41,6 +44,9 @@ export const FX_SHEETS = {
   poof: { frames: 49, frameWidth: 112, frameHeight: 92, pivotX: 56, pivotY: 80 },
   'dark-explosion': { frames: 58, frameWidth: 280, frameHeight: 248, pivotX: 140, pivotY: 206 },
   'frost-nova': { frames: 52, frameWidth: 288, frameHeight: 192, pivotX: 144, pivotY: 150 },
+  'zap-hit': { frames: 28, frameWidth: 144, frameHeight: 112, pivotX: 76, pivotY: 56 },
+  // Exported with a longer beam than pixelfx draws (216 px), so it reaches as far as Desintegrar shoots.
+  'arcane-beam': { frames: 18, frameWidth: 312, frameHeight: 100, pivotX: 26, pivotY: 84, tipX: 252, tipY: 60 },
 } satisfies Record<string, FxSheet>;
 
 export type FxName = keyof typeof FX_SHEETS;
@@ -52,12 +58,16 @@ export type FxName = keyof typeof FX_SHEETS;
  * - `swing`: round the middle of the hero's body, turned to face the spot (sheets are drawn facing right).
  * - `fly`: from the hero to the spot (and `overshoot` px on), pointing the way it flies.
  * - `fan`: `count` of them flying out of the hero in every direction, as far as the ability reaches.
+ * - `chain`: on the spot, turned to face away from where the strike came from (sheets strike from the left).
+ * - `beam`: its tip on the spot, turned to face it, cut off where the shooter stands.
  */
 export interface FxUse {
   name: FxName;
   /** How long it plays, in game ticks (60 per second): the whole sheet, or the whole flight. */
   ticks: number;
-  at: 'spot' | 'hero' | 'swing' | 'fly' | 'fan';
+  at: 'spot' | 'hero' | 'swing' | 'fly' | 'fan' | 'chain' | 'beam';
+  /** Ticks it takes to fade in at the start and out at the end: for looping sheets, which have neither. */
+  fadeTicks?: number;
   delayTicks?: number;
   overshoot?: number;
   count?: number;
@@ -134,17 +144,43 @@ export const CANNON_BLAST_RADIUS = 50;
 
 /**
  * Towers by type, and the branches that look different from their type. A
- * branch set to `null` is left to the drawn effects for now: its shot shows an
- * area (ventisca) or a chain (rayo), or is a beam (desintegrar).
+ * branch set to `null` is left to the drawn effects.
  */
 const TOWER_FX: Partial<Record<string, { shot: FxUse[]; branches?: Record<string, FxUse[] | null> }>> = {
   archery: { shot: [{ name: 'arrow', ticks: 8, at: 'fly' }] },
   // No shell flies: it lands where it was aimed. A mortar's splash is wider
   // than the blast, which only shows where the shell came down.
   cannon: { shot: [{ name: 'blunt-hit', ticks: 40, at: 'spot' }] },
+  // Ventisca plays nothing: the ring of the area it slows shows it (see `towerShotRingOnly`).
   ice: { shot: [{ name: 'ice-lance', ticks: 10, at: 'fly' }], branches: { ventisca: null } },
-  arcane: { shot: [{ name: 'plasma-shot', ticks: 12, at: 'fly' }], branches: { rayo: null, desintegrar: null } },
+  // Rayo keeps its drawn chain (see `towerShotLine`) and zaps each enemy it jumps to.
+  arcane: {
+    shot: [{ name: 'plasma-shot', ticks: 12, at: 'fly' }],
+    branches: {
+      rayo: [{ name: 'zap-hit', ticks: 45, at: 'chain' }],
+      desintegrar: [{ name: 'arcane-beam', ticks: 30, at: 'beam', fadeTicks: 8 }],
+    },
+  },
 };
+
+/** Shots whose drawn line stays under the sprites: a chain, which no fixed sheet can bend along. */
+const TOWER_LINES: ReadonlySet<string> = new Set(['arcane/rayo']);
+/** Shots shown only by the faint ring of the area they reach, with no sprite and no drawn shot. */
+const TOWER_RING_ONLY: ReadonlySet<string> = new Set(['ice/ventisca']);
+
+export function towerShotRingOnly(towerType: string, branch: string | null): boolean {
+  return TOWER_RING_ONLY.has(towerFxKey(towerType, branch));
+}
+
+/** How long a drawn chain stays, in game ticks: about as long as the zaps on the enemies it jumped to. */
+export const CHAIN_LINE_TICKS = 30;
+const CHAIN_LINE_FADE_TICKS = 10;
+
+/** How visible a drawn chain is `age` ticks after the shot: fully shown, then fading out at the end. */
+export function chainLineAlpha(age: number): number {
+  if (age < 0 || age >= CHAIN_LINE_TICKS) return 0;
+  return Math.min(1, (CHAIN_LINE_TICKS - age) / CHAIN_LINE_FADE_TICKS);
+}
 
 export function towerShotFx(towerType: string, branch: string | null): readonly FxUse[] {
   const tower = TOWER_FX[towerType];
@@ -159,15 +195,25 @@ export function towerFxKey(towerType: string, branch: string | null): string {
   return `${towerType}/${branch ?? ''}`;
 }
 
-/** A tower's shot, placed: once for each enemy it struck directly, or once at the spot it shot. */
+export function towerShotLine(towerType: string, branch: string | null): boolean {
+  return TOWER_LINES.has(towerFxKey(towerType, branch));
+}
+
+/**
+ * A tower's shot, placed: once for each enemy it struck directly, or once at the
+ * spot it shot. A chain strikes each enemy from the one before it.
+ */
 export function towerShotSpawns(
   uses: readonly FxUse[],
   origin: { x: number; y: number },
   shot: Pick<Shot, 'x' | 'y' | 'struck'>,
 ): FxSpawn[] {
   const targets = shot.struck && shot.struck.length > 0 ? shot.struck : [shot];
-  return targets.flatMap((target) =>
-    fxSpawns(uses, { fromX: origin.x, fromY: origin.y, x: target.x, y: target.y, radius: 0 }),
+  return targets.flatMap((target, i) =>
+    uses.flatMap((use) => {
+      const from = use.at === 'chain' && i > 0 ? targets[i - 1] : origin;
+      return placeUse(use, { fromX: from.x, fromY: from.y, x: target.x, y: target.y, radius: 0 });
+    }),
   );
 }
 
@@ -178,8 +224,8 @@ const BOSS_DEATH_FX: FxUse[] = [{ name: 'dark-explosion', ticks: 120, at: 'spot'
 /** How long the faint ring showing a blast's real area stays on the ground. */
 export const SPLASH_RING_TICKS = 30;
 const SPLASH_RING_ALPHA = 0.22;
-/** Towers whose blast sprite is smaller than their splash: a ring shows the real area. */
-const SPLASH_RING_TOWERS: ReadonlySet<string> = new Set(['cannon']);
+/** Towers whose shot does not show their splash: a ring shows the real area (of ice, only Ventisca has one). */
+const SPLASH_RING_TOWERS: ReadonlySet<string> = new Set(['cannon', 'ice']);
 
 /** The ring under a tower's blast `age` ticks after the shot, or null when there is none. */
 export function towerSplashRing(
@@ -214,6 +260,10 @@ export interface FxSpawn {
   angle: number;
   /** Mirrored top to bottom before turning: what arcs over the top still does when it points left. */
   mirror: boolean;
+  /** See `FxUse.fadeTicks`. */
+  fadeTicks: number;
+  /** For a beam: how far it reaches back from its tip; the rest of the frame is cut off (see `fxCrop`). */
+  length?: number;
 }
 
 /** Where the hero stood, where the action landed, and how far it reaches. */
@@ -239,6 +289,7 @@ function placeUse(use: FxUse, { fromX, fromY, x, y, radius }: FxAction): FxSpawn
     originY: sheet.pivotY,
     angle: 0,
     mirror: false,
+    fadeTicks: use.fadeTicks ?? 0,
   };
   switch (use.at) {
     case 'spot':
@@ -268,6 +319,27 @@ function placeUse(use: FxUse, { fromX, fromY, x, y, radius }: FxAction): FxSpawn
       const on = use.overshoot ?? 0;
       return [{ ...base, x: fromX, y: fromY, toX: x + Math.cos(angle) * on, toY: y + Math.sin(angle) * on, angle }];
     }
+    case 'chain': {
+      const angle = Math.atan2(y - fromY, x - fromX);
+      return [{ ...base, x, y, toX: x, toY: y, angle, mirror: Math.cos(angle) < -1e-9 }];
+    }
+    case 'beam': {
+      const angle = Math.atan2(y - fromY, x - fromX);
+      return [
+        {
+          ...base,
+          x,
+          y,
+          toX: x,
+          toY: y,
+          originX: sheet.tipX ?? sheet.pivotX,
+          originY: sheet.tipY ?? sheet.pivotY,
+          angle,
+          mirror: Math.cos(angle) < -1e-9,
+          length: Math.hypot(x - fromX, y - fromY),
+        },
+      ];
+    }
     case 'fan': {
       const count = use.count ?? 1;
       return Array.from({ length: count }, (_, i) => {
@@ -293,6 +365,26 @@ export function fxPosition(spawn: FxSpawn, age: number): { x: number; y: number 
 export function fxFrame(sheet: { frames: number }, ticks: number, age: number): number | null {
   if (age < 0 || age >= ticks) return null;
   return Math.floor((age * sheet.frames) / ticks);
+}
+
+/**
+ * How visible an effect is `age` ticks after it started: fading in over its
+ * first `fadeTicks` and out over its last, fully shown when it does not fade.
+ */
+export function fxAlpha({ ticks, fadeTicks }: Pick<FxSpawn, 'ticks' | 'fadeTicks'>, age: number): number {
+  if (fadeTicks <= 0) return 1;
+  return Math.max(0, Math.min(1, (age + 1) / fadeTicks, (ticks - age) / fadeTicks));
+}
+
+/**
+ * The part of each frame to show, in frame pixels: for a beam, from its length
+ * behind the tip to the end of the frame. Null shows the whole frame.
+ */
+export function fxCrop({ name, length }: Pick<FxSpawn, 'name' | 'length'>): { x: number; y: number; width: number; height: number } | null {
+  if (length === undefined) return null;
+  const sheet: FxSheet = FX_SHEETS[name];
+  const x = Math.max(0, Math.round((sheet.tipX ?? sheet.pivotX) - length));
+  return { x, y: 0, width: sheet.frameWidth - x, height: sheet.frameHeight };
 }
 
 /** How long the bolt from a hero to what its sprite-effect attack hit stays on screen, in game ticks. */

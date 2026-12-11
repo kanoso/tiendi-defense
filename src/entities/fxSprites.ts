@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { FxLoadTracker } from './fxLoading';
-import { FX_SHEETS, fxFrame, fxFrameName, fxPosition, type FxName, type FxSpawn, type FxUse } from './heroFx';
+import { FX_SHEETS, fxAlpha, fxCrop, fxFrame, fxFrameName, fxPosition, type FxName, type FxSpawn, type FxUse } from './heroFx';
 
 /** Above the units and their labels, under the overlay's health bars and aiming. */
 const FX_DEPTH = 3.5;
@@ -81,6 +81,9 @@ export class FxSprites {
         .setScale(1, spawn.mirror ? -1 : 1)
         .setDepth(FX_DEPTH)
         .setVisible(false);
+      // A beam is cut to reach back only as far as the shooter: no stretching, the pixels stay 1x.
+      const crop = fxCrop(spawn);
+      if (crop) image.setCrop(crop.x, crop.y, crop.width, crop.height);
       this.playing.push({ spawn, startTick, image });
     }
   }
@@ -110,7 +113,11 @@ export class FxSprites {
         return false;
       }
       const at = fxPosition(spawn, age);
-      image.setFrame(fxFrameName(spawn.name, frame)).setPosition(at.x, at.y).setVisible(true);
+      image
+        .setFrame(fxFrameName(spawn.name, frame))
+        .setPosition(at.x, at.y)
+        .setAlpha(fxAlpha(spawn, age))
+        .setVisible(true);
       return true;
     });
   }
