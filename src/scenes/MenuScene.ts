@@ -37,15 +37,31 @@ import { RANK_BONUS } from '../progress/upgrades';
 import { carouselStart, clampFirst } from '../ui/carousel';
 import { openLobby } from '../ui/lobby';
 import { GAME_SUBTITLE, GAME_TITLE } from '../ui/setting';
+import { fitTextToWidth } from '../ui/text';
+import { centerWithin } from '../ui/textFit';
 
 const MAX_STARS = 3;
 const PANEL_COLOR = 0x22281d;
 const PANEL_HOVER_COLOR = 0x2f3828;
 const DIM_BORDER = 0x596150;
 
-// The title and its line of story sit between the buttons in the top corners.
+// The buttons in the top corners: on the left co-op over the account, on the
+// right full screen over «Continuar», each as wide as its longest label.
+const HEADER_MARGIN = 16;
+const LEFT_BUTTON_WIDTH = 150;
+const FULLSCREEN_WIDTH = 170;
+const CONTINUE_WIDTH = 240;
+
+// The title and its line of story sit between those buttons, whatever the
+// fonts of the machine make their width: they shrink, and wrap if they must.
 const TITLE_Y = 31;
 const SUBTITLE_Y = 65;
+const HEADER_GAP = 8;
+const LEFT_BUTTONS_EDGE = HEADER_MARGIN + LEFT_BUTTON_WIDTH + HEADER_GAP;
+const TITLE_SPAN = { left: LEFT_BUTTONS_EDGE, right: GAME_WIDTH - HEADER_MARGIN - FULLSCREEN_WIDTH - HEADER_GAP };
+const SUBTITLE_SPAN = { left: LEFT_BUTTONS_EDGE, right: GAME_WIDTH - HEADER_MARGIN - CONTINUE_WIDTH - HEADER_GAP };
+const TITLE_SIZE = { largest: 32, smallest: 22 };
+const SUBTITLE_SIZE = { largest: 14, smallest: 11 };
 
 const CHOICES_TOP = 92;
 const CHOICE_HEIGHT = 32;
@@ -220,7 +236,7 @@ export class MenuScene extends Phaser.Scene {
     this.available = availableStars(progress);
 
     this.headerFrames = [];
-    this.titleText = this.heading(GAME_WIDTH / 2, TITLE_Y, GAME_TITLE, 32);
+    this.titleText = this.heading(GAME_WIDTH / 2, TITLE_Y, GAME_TITLE, TITLE_SIZE.largest);
     this.subtitleText = this.add
       .text(GAME_WIDTH / 2, SUBTITLE_Y, GAME_SUBTITLE, {
         fontFamily: FONT,
@@ -231,6 +247,7 @@ export class MenuScene extends Phaser.Scene {
         strokeThickness: 3,
       })
       .setOrigin(0.5);
+    this.fitHeader(this.titleText, this.subtitleText);
     this.fullscreenButton = null;
     this.drawFullscreenButton();
     this.coopButton = null;
@@ -257,13 +274,29 @@ export class MenuScene extends Phaser.Scene {
     keyboard?.on('keydown-RIGHT', () => this.slideMaps(1));
   }
 
+  /**
+   * Fits the title and its line of story between the corner buttons, and keeps
+   * the line under the title even when it had to wrap onto two.
+   */
+  private fitHeader(title: Phaser.GameObjects.Text, subtitle: Phaser.GameObjects.Text): void {
+    for (const [text, span, size] of [
+      [title, TITLE_SPAN, TITLE_SIZE],
+      [subtitle, SUBTITLE_SPAN, SUBTITLE_SIZE],
+    ] as const) {
+      fitTextToWidth(text, span.right - span.left, size.largest, size.smallest);
+      text.setX(centerWithin(GAME_WIDTH / 2, text.width, span.left, span.right));
+    }
+    const titleBottom = title.y + title.height / 2;
+    subtitle.setY(Math.max(SUBTITLE_Y, titleBottom + subtitle.height / 2));
+  }
+
   /** Offers to pick up the game left between waves, under the full screen button. */
   private drawContinue(saved: SavedGame | null): void {
     this.continuing = saved;
     if (!saved) return;
     // Narrow enough to stay clear of the title.
-    const width = 240;
-    const x = GAME_WIDTH - 16 - width / 2;
+    const width = CONTINUE_WIDTH;
+    const x = GAME_WIDTH - HEADER_MARGIN - width / 2;
     const y = 72;
     const label = continueLabel(saved);
     const frame = this.panel(x, y, width, 32, true);
@@ -280,8 +313,8 @@ export class MenuScene extends Phaser.Scene {
   /** Left out where the browser cannot go full screen, as on an iPhone. */
   private drawFullscreenButton(): void {
     if (!this.scale.fullscreen.available) return;
-    const x = GAME_WIDTH - 16 - 85;
-    const frame = this.panel(x, 30, 170, 32, false).setInteractive({ useHandCursor: true });
+    const x = GAME_WIDTH - HEADER_MARGIN - FULLSCREEN_WIDTH / 2;
+    const frame = this.panel(x, 30, FULLSCREEN_WIDTH, 32, false).setInteractive({ useHandCursor: true });
     this.headerFrames.push(frame);
     const text = this.label(x, 30, '', 15, '#f4f1e8', true);
     const refresh = () => text.setText(this.scale.isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa');
@@ -321,8 +354,8 @@ export class MenuScene extends Phaser.Scene {
       if (!this.scene.isActive()) return;
     }
 
-    const x = 16 + 75;
-    const frame = this.panel(x, 30, 150, 32, true);
+    const x = HEADER_MARGIN + LEFT_BUTTON_WIDTH / 2;
+    const frame = this.panel(x, 30, LEFT_BUTTON_WIDTH, 32, true);
     this.headerFrames.push(frame);
     this.clickable(frame, () => this.openCoopLobby(server));
     this.label(x, 30, 'Cooperativo', 15, '#ffe066', true);
@@ -350,9 +383,9 @@ export class MenuScene extends Phaser.Scene {
     }
     if (!this.scene.isActive()) return;
 
-    const x = 16 + 75;
+    const x = HEADER_MARGIN + LEFT_BUTTON_WIDTH / 2;
     const y = 70;
-    const frame = this.panel(x, y, 150, 32, false);
+    const frame = this.panel(x, y, LEFT_BUTTON_WIDTH, 32, false);
     this.headerFrames.push(frame);
     this.clickable(frame, () => {
       const keyboard = this.input.keyboard;

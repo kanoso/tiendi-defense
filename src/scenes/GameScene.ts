@@ -120,7 +120,7 @@ import { dropSavedGame, keepSavedGame } from '../progress/savedGameSync';
 import { listen, soundEventsSince, type Heard } from '../ui/soundEvents';
 import { loadSoundsInBackground, SoundPlayer } from '../ui/SoundPlayer';
 import { ENDING_LINE } from '../ui/setting';
-import { setColorIfChanged } from '../ui/text';
+import { fitTextToWidth, setColorIfChanged } from '../ui/text';
 import { Tutorial } from '../ui/tutorial';
 import { volumeLabel } from '../ui/volume';
 
@@ -128,6 +128,10 @@ const HERO_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR'];
 
 /** How long a first ask to leave a shared game waits for the second. */
 const LEAVE_CONFIRM_MS = 3000;
+
+/** The line of story under the big title at the end of a game. */
+const END_LINE_SIZE = { largest: 17, smallest: 13 };
+const END_LINE_MARGIN = 40;
 
 const KEY_SUMMARY =
   '1-4: héroe · clic: mover · Q y W: habilidades · clic en +: torre · F: velocidad · P: pausa · M: volumen';
@@ -1650,7 +1654,7 @@ export class GameScene extends Phaser.Scene {
     this.endLine = this.add
       .text(width / 2, height / 2 - 8, '', {
         fontFamily: FONT,
-        fontSize: '17px',
+        fontSize: `${END_LINE_SIZE.largest}px`,
         fontStyle: 'italic',
         color: '#e9e2c8',
         stroke: '#1b1f17',
@@ -1682,6 +1686,23 @@ export class GameScene extends Phaser.Scene {
       retry,
       endMenu,
     };
+  }
+
+  /**
+   * Writes the line under the big title, sized to fit the screen, and stacks
+   * it and the choices under the title as tall as the machine's fonts draw it.
+   */
+  private placeEndLine(ending: string): void {
+    const { width, height } = this.level;
+    const line = this.endLine.setText(ending);
+    fitTextToWidth(line, width - 2 * END_LINE_MARGIN, END_LINE_SIZE.largest, END_LINE_SIZE.smallest);
+    const titleBottom = this.bigTitle.y + this.bigTitle.height / 2;
+    // The title's outline may reach a little into the line, never its letters.
+    line.setY(Math.max(height / 2 - 8, titleBottom - 2 + line.height / 2));
+    const lineBottom = line.y + line.height / 2;
+    for (const button of [this.controls.retry, this.controls.endMenu]) {
+      button.setY(Math.max(height / 2 + 26, lineBottom + 6 + button.height / 2));
+    }
   }
 
   /** Who is in the shared game and who is still needed for the next wave. */
@@ -1764,7 +1785,7 @@ export class GameScene extends Phaser.Scene {
     const title = over ? (game.phase === 'won' ? `Victoria ${earned}` : defeat) : 'Pausa';
     this.bigTitle.setText(title).setVisible(over || this.paused);
     const ending = game.phase === 'won' ? ENDING_LINE.won : endless ? ENDING_LINE.endless : ENDING_LINE.lost;
-    if (over && this.endLine.text !== ending) this.endLine.setText(ending);
+    if (over && this.endLine.text !== ending) this.placeEndLine(ending);
     this.endLine.setVisible(over);
     this.controls.resume.setVisible(this.paused && !over);
     this.controls.pauseMenu.setVisible(this.paused && !over);
