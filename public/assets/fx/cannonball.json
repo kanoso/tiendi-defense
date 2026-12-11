@@ -1,0 +1,61 @@
+{
+ "frames": [
+  {
+   "filename": "cannonball 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 12
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 12
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 12
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "cannonball.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 12,
+   "h": 12
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "cannonball",
+    "from": 0,
+    "to": 0,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "projectiles/cannonball",
+   "name": "Cannon shot (ball only)",
+   "fps": 30,
+   "loop": false,
+   "frames": 1,
+   "frameSize": [
+    12,
+    12
+   ],
+   "pivot": [
+    6,
+    6
+   ],
+   "columns": 1
+  }
+ }
+}

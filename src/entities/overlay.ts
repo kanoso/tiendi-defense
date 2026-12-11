@@ -33,8 +33,10 @@ import {
   heroShotBolt,
   shotBoltAlpha,
   towerFxKey,
+  towerShotFx,
   towerShotLine,
   towerShotRingOnly,
+  towerShotShadows,
   towerSplashRing,
 } from './heroFx';
 import { headRise, UNIT_SHEETS } from './units';
@@ -135,9 +137,13 @@ function drawTowerMarks(g: Graphics, { game, level, menuSlot, spriteTowerShots }
   }
 }
 
+/** A cannonball's shadow on the grass: it shows the lob is in the air, off the floor. */
+const SHADOW_COLOR = 0x10140d;
+
 /**
  * The faint ring of real blast area under a tower's blast sprite, or alone for a shot
- * shown only by it (Ventisca). It goes on the burst layer, under the units and sprites.
+ * shown only by it (Ventisca), and the shadow of a lobbed ball while it flies.
+ * It goes on the burst layer, under the units and sprites.
  */
 export function drawSplashRings(g: Graphics, { game, level, spriteTowerShots }: SplashRingView): void {
   for (const tower of game.towers) {
@@ -146,7 +152,13 @@ export function drawSplashRings(g: Graphics, { game, level, spriteTowerShots }: 
     const ringOnly = towerShotRingOnly(tower.type, tower.branch);
     if (!ringOnly && !spriteTowerShots.has(towerFxKey(tower.type, tower.branch))) continue;
     const stats = towerStats(level, tower);
-    const ring = towerSplashRing(tower.type, stats.splashRadius, game.tick - shot.tick);
+    const age = game.tick - shot.tick;
+    const origin = level.buildSlots[tower.slot];
+    for (const shadow of towerShotShadows(towerShotFx(tower.type, tower.branch), origin, shot, age)) {
+      g.fillStyle(SHADOW_COLOR, shadow.alpha);
+      g.fillEllipse(Math.round(shadow.x), Math.round(shadow.y), shadow.width, shadow.height);
+    }
+    const ring = towerSplashRing(tower.type, tower.branch, stats.splashRadius, age);
     if (!ring) continue;
     // Ice that slows a whole area rings it in the slow color, like its drawn shot did.
     const color = stats.slowTicks > 0 ? SLOW_COLOR : SPLASH_COLOR;

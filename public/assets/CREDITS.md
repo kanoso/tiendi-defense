@@ -64,7 +64,8 @@ licencia está en `fx/LICENSE-pixelfx.txt` y debe acompañar a estos archivos.
 | `ice-lance.png` | `ice/ice-lance` | Ataque del soporte; torre de hielo | `--sheet` |
 | `snowflake-burst.png` | `ice/snowflake-burst` | Zona de hielo | `--sheet --fps 15`, recortado a 85 px |
 | `frost-nova.png` | `ice/frost-nova` | Congelación | `--sheet --fps 15`, recortado a 90 px |
-| `blunt-hit.png` | `impacts/blunt-hit` | Impacto de las torres de cañón | `--sheet`, recortado a 50 px |
+| `cannonball.png` | `projectiles/cannonball` (solo la bala) | Bala de las torres de cañón, en vuelo | dibujada con `tools/fx-ball.py` (ver abajo) |
+| `cannon-blast.png` | `explosions/small-explosion` | Explosión donde cae la bala de cañón | `--sheet`, recortado a 50 px y cortado a sus primeros 22 cuadros (ver abajo) |
 | `plasma-shot.png` | `projectiles/plasma-shot` | Disparo de la torre arcana | `--sheet` y la paleta `arcane` de pixelfx |
 | `poof.png` | `spawn/poof` | Muerte de cualquier enemigo | `--sheet` |
 | `dark-explosion.png` | `shadow/dark-explosion` | Muerte del jefe | `--sheet --fps 15`, recortado a 100 px |
@@ -92,8 +93,30 @@ python tools/fx-clamp.py ground-slam.png ground-slam.json ground-slam.png 144 16
 python tools/fx-clamp.py healing-bloom.png healing-bloom.json healing-bloom.png 62 108 61 70
 python tools/fx-clamp.py snowflake-burst.png snowflake-burst.json snowflake-burst.png 70 106 76 85
 python tools/fx-clamp.py frost-nova.png frost-nova.json frost-nova.png 144 150 81 90
-python tools/fx-clamp.py blunt-hit.png blunt-hit.json blunt-hit.png 64 72 42 50
 python tools/fx-clamp.py dark-explosion.png dark-explosion.json dark-explosion.png 140 160 80 100
+```
+
+`cannon-blast.png` es el primer 0,73 s de `explosions/small-explosion` (el
+destello, la bola de fuego y el primer humo; el efecto entero dura 5,4 s): se
+recorta a 50 px alrededor de (150, 184), se queda con los cuadros 0 a 21, cada
+uno cortado a la caja de 100 × 100 px que empieza en (100, 134), y los 6 últimos
+se desvanecen para que no se corte de golpe. El pivote queda en (50, 62):
+
+```
+node tools/render.mjs explosions/small-explosion --sheet
+python tools/fx-clamp.py small-explosion.png small-explosion.json small-explosion.png 150 184 40 50
+python tools/fx-cut.py small-explosion.png small-explosion.json cannon-blast.png cannon-blast.json cannon-blast 0 22 100 134 100 100 --fade 6
+```
+
+`cannonball.png` es la bala de hierro de `projectiles/cannonball`, sin el
+fogonazo ni el humo, que en pixelfx van en los mismos cuadros y no se pueden
+separar. `tools/fx-ball.py` repite la receta con que pixelfx la dibuja (círculos
+de radio 3,2, 2,6 y 1,8 en su paleta `iron` y tres píxeles de brillo), 1,5 veces
+más grande y a un píxel por píxel, porque la de 7 px se pierde junto a las
+unidades:
+
+```
+python tools/fx-ball.py cannonball.png cannonball.json
 ```
 
 `arcane-beam.png` se exportó con el rayo más largo que el de pixelfx, para que

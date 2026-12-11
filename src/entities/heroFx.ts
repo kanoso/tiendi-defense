@@ -39,7 +39,6 @@ export const FX_SHEETS = {
   'crit-hit': { frames: 28, frameWidth: 216, frameHeight: 136, pivotX: 84, pivotY: 106 },
   'ice-lance': { frames: 24, frameWidth: 176, frameHeight: 64, pivotX: 146, pivotY: 32 },
   'snowflake-burst': { frames: 49, frameWidth: 140, frameHeight: 120, pivotX: 70, pivotY: 106 },
-  'blunt-hit': { frames: 28, frameWidth: 128, frameHeight: 88, pivotX: 64, pivotY: 72 },
   'plasma-shot': { frames: 24, frameWidth: 144, frameHeight: 60, pivotX: 108, pivotY: 30 },
   poof: { frames: 49, frameWidth: 112, frameHeight: 92, pivotX: 56, pivotY: 80 },
   'dark-explosion': { frames: 58, frameWidth: 280, frameHeight: 248, pivotX: 140, pivotY: 206 },
@@ -47,6 +46,11 @@ export const FX_SHEETS = {
   'zap-hit': { frames: 28, frameWidth: 144, frameHeight: 112, pivotX: 76, pivotY: 56 },
   // Exported with a longer beam than pixelfx draws (216 px), so it reaches as far as Desintegrar shoots.
   'arcane-beam': { frames: 18, frameWidth: 312, frameHeight: 100, pivotX: 26, pivotY: 84, tipX: 252, tipY: 60 },
+  // The iron ball of pixelfx's cannon shot, drawn alone and half as big again (tools/fx-ball.py):
+  // its own sheet comes with the muzzle and smoke, and its 7 px ball is a speck next to the units.
+  cannonball: { frames: 1, frameWidth: 12, frameHeight: 12, pivotX: 6, pivotY: 6 },
+  // The first 0.73 s of pixelfx's small explosion (flash, fireball, first smoke), faded out at the end.
+  'cannon-blast': { frames: 22, frameWidth: 100, frameHeight: 100, pivotX: 50, pivotY: 62 },
 } satisfies Record<string, FxSheet>;
 
 export type FxName = keyof typeof FX_SHEETS;
@@ -60,17 +64,22 @@ export type FxName = keyof typeof FX_SHEETS;
  * - `fan`: `count` of them flying out of the hero in every direction, as far as the ability reaches.
  * - `chain`: on the spot, turned to face away from where the strike came from (sheets strike from the left).
  * - `beam`: its tip on the spot, turned to face it, cut off where the shooter stands.
+ * - `lob`: from the shooter to the spot along an arc, unturned (see `lobHeight`), with a shadow on the floor.
  */
 export interface FxUse {
   name: FxName;
   /** How long it plays, in game ticks (60 per second): the whole sheet, or the whole flight. */
   ticks: number;
-  at: 'spot' | 'hero' | 'swing' | 'fly' | 'fan' | 'chain' | 'beam';
+  at: 'spot' | 'hero' | 'swing' | 'fly' | 'fan' | 'chain' | 'beam' | 'lob';
   /** Ticks it takes to fade in at the start and out at the end: for looping sheets, which have neither. */
   fadeTicks?: number;
   delayTicks?: number;
   overshoot?: number;
   count?: number;
+  /** For a lob: how far it rises above its straight path halfway there, in px. */
+  arc?: number;
+  /** For a lob: how high above the floor it sets off (a tower's muzzle), in px. */
+  lift?: number;
 }
 
 interface HeroFx {
@@ -143,14 +152,33 @@ export function heroAbilityFx(heroType: string, ability: number): readonly FxUse
 export const CANNON_BLAST_RADIUS = 50;
 
 /**
+ * A cannon shot: the ball lobbed from the top of the tower, then the blast
+ * where it lands. The damage is dealt when the tower fires (the simulation has
+ * no shells in flight), so the flight is kept short not to lag behind it, and
+ * it all ends before the tower fires again (Bombarda: every 36 ticks).
+ */
+function cannonShot(ticks: number, arc: number): FxUse[] {
+  return [
+    { name: 'cannonball', ticks, at: 'lob', arc, lift: CANNON_MUZZLE_LIFT },
+    { name: 'cannon-blast', ticks: CANNON_BLAST_TICKS, at: 'spot', delayTicks: ticks },
+  ];
+}
+/** How high the muzzle sits above the tower's point: about the top of its icon. */
+const CANNON_MUZZLE_LIFT = 10;
+const CANNON_BLAST_TICKS = 24;
+
+/**
  * Towers by type, and the branches that look different from their type. A
  * branch set to `null` is left to the drawn effects.
  */
 const TOWER_FX: Partial<Record<string, { shot: FxUse[]; branches?: Record<string, FxUse[] | null> }>> = {
   archery: { shot: [{ name: 'arrow', ticks: 8, at: 'fly' }] },
-  // No shell flies: it lands where it was aimed. A mortar's splash is wider
-  // than the blast, which only shows where the shell came down.
-  cannon: { shot: [{ name: 'blunt-hit', ticks: 40, at: 'spot' }] },
+  // A mortar's splash is wider than the blast, which only shows where the shell
+  // came down; the ring shows how far it reaches. The mortar lobs highest.
+  cannon: {
+    shot: cannonShot(12, 24),
+    branches: { mortero: cannonShot(14, 48), bombarda: cannonShot(9, 12) },
+  },
   // Ventisca plays nothing: the ring of the area it slows shows it (see `towerShotRingOnly`).
   ice: { shot: [{ name: 'ice-lance', ticks: 10, at: 'fly' }], branches: { ventisca: null } },
   // Rayo keeps its drawn chain (see `towerShotLine`) and zaps each enemy it jumps to.
@@ -222,20 +250,78 @@ const ENEMY_DEATH_FX: FxUse[] = [{ name: 'poof', ticks: 40, at: 'spot' }];
 const BOSS_DEATH_FX: FxUse[] = [{ name: 'dark-explosion', ticks: 120, at: 'spot' }];
 
 /** How long the faint ring showing a blast's real area stays on the ground. */
-export const SPLASH_RING_TICKS = 30;
+export const SPLASH_RING_TICKS = 26;
 const SPLASH_RING_ALPHA = 0.22;
 /** Towers whose shot does not show their splash: a ring shows the real area (of ice, only Ventisca has one). */
 const SPLASH_RING_TOWERS: ReadonlySet<string> = new Set(['cannon', 'ice']);
 
-/** The ring under a tower's blast `age` ticks after the shot, or null when there is none. */
+/** Ticks after the shot that its blast plays: when a lobbed ball lands, at once for the rest. */
+export function towerShotLanding(towerType: string, branch: string | null): number {
+  return Math.max(0, ...towerShotFx(towerType, branch).map((use) => use.delayTicks ?? 0));
+}
+
+/**
+ * The ring under a tower's blast `age` ticks after the shot, or null when there
+ * is none. It opens with the blast (see `towerShotLanding`).
+ */
 export function towerSplashRing(
   towerType: string,
+  branch: string | null,
   splashRadius: number,
   age: number,
 ): { radius: number; alpha: number } | null {
   if (!SPLASH_RING_TOWERS.has(towerType) || splashRadius <= 0) return null;
-  if (age < 0 || age >= SPLASH_RING_TICKS) return null;
-  return { radius: splashRadius, alpha: SPLASH_RING_ALPHA * (1 - age / SPLASH_RING_TICKS) };
+  const since = age - towerShotLanding(towerType, branch);
+  if (since < 0 || since >= SPLASH_RING_TICKS) return null;
+  return { radius: splashRadius, alpha: SPLASH_RING_ALPHA * (1 - since / SPLASH_RING_TICKS) };
+}
+
+/**
+ * How high a lobbed effect is above the floor at `t` (0 when it sets off, 1 when
+ * it lands): it sets off `lift` px up and rises `arc` px above that straight
+ * slope halfway, a parabola like a thrown ball's, seen from above.
+ */
+export function lobHeight({ arc, lift }: { arc: number; lift: number }, t: number): number {
+  const at = Math.min(1, Math.max(0, t));
+  return lift * (1 - at) + 4 * arc * at * (1 - at);
+}
+
+const SHADOW_MIN_WIDTH = 4;
+const SHADOW_MAX_WIDTH = 10;
+const SHADOW_MIN_ALPHA = 0.18;
+const SHADOW_MAX_ALPHA = 0.45;
+
+/**
+ * The shadow of a lob on the floor `age` ticks after it set off, or null when
+ * it is not flying: small and faint high up, as wide as the ball and darker as it comes down.
+ * Its size is in whole pixels, like the art.
+ */
+export function lobShadow(
+  { ticks, lob }: Pick<FxSpawn, 'ticks' | 'lob'>,
+  age: number,
+): { width: number; height: number; alpha: number } | null {
+  if (!lob || age < 0 || age >= ticks) return null;
+  const top = lob.lift + lob.arc;
+  const low = top > 0 ? 1 - lobHeight(lob, age / ticks) / top : 1;
+  const width = Math.round(SHADOW_MIN_WIDTH + (SHADOW_MAX_WIDTH - SHADOW_MIN_WIDTH) * low);
+  return {
+    width,
+    height: Math.max(1, Math.round(width / 2)),
+    alpha: SHADOW_MIN_ALPHA + (SHADOW_MAX_ALPHA - SHADOW_MIN_ALPHA) * low,
+  };
+}
+
+/** The shadows of a tower's lobbed shot `age` ticks after it, on the floor under each ball. */
+export function towerShotShadows(
+  uses: readonly FxUse[],
+  origin: { x: number; y: number },
+  shot: Pick<Shot, 'x' | 'y' | 'struck'>,
+  age: number,
+): { x: number; y: number; width: number; height: number; alpha: number }[] {
+  return towerShotSpawns(uses, origin, shot).flatMap((spawn) => {
+    const shadow = lobShadow(spawn, age - spawn.delayTicks);
+    return shadow ? [{ ...floorPosition(spawn, age - spawn.delayTicks), ...shadow }] : [];
+  });
 }
 
 export function enemyDeathFx(enemyType: string): readonly FxUse[] {
@@ -264,6 +350,8 @@ export interface FxSpawn {
   fadeTicks: number;
   /** For a beam: how far it reaches back from its tip; the rest of the frame is cut off (see `fxCrop`). */
   length?: number;
+  /** For a lob: see `FxUse.arc` and `FxUse.lift`. */
+  lob?: { arc: number; lift: number };
 }
 
 /** Where the hero stood, where the action landed, and how far it reaches. */
@@ -314,6 +402,8 @@ function placeUse(use: FxUse, { fromX, fromY, x, y, radius }: FxAction): FxSpawn
         },
       ];
     }
+    case 'lob':
+      return [{ ...base, x: fromX, y: fromY, toX: x, toY: y, lob: { arc: use.arc ?? 0, lift: use.lift ?? 0 } }];
     case 'fly': {
       const angle = Math.atan2(y - fromY, x - fromX);
       const on = use.overshoot ?? 0;
@@ -352,8 +442,18 @@ function placeUse(use: FxUse, { fromX, fromY, x, y, radius }: FxAction): FxSpawn
   }
 }
 
-/** Where an effect is `age` ticks after it started (its delay already counted out). */
+/**
+ * Where an effect is `age` ticks after it started (its delay already counted
+ * out). A lob is drawn up off the floor by its height.
+ */
 export function fxPosition(spawn: FxSpawn, age: number): { x: number; y: number } {
+  const floor = floorPosition(spawn, age);
+  if (!spawn.lob) return floor;
+  return { x: floor.x, y: floor.y - lobHeight(spawn.lob, age / spawn.ticks) };
+}
+
+/** The point on the floor under an effect `age` ticks after it started: straight from where it set off to where it goes. */
+function floorPosition(spawn: Pick<FxSpawn, 'x' | 'y' | 'toX' | 'toY' | 'ticks'>, age: number): { x: number; y: number } {
   const t = Math.min(1, Math.max(0, age / spawn.ticks));
   return { x: spawn.x + (spawn.toX - spawn.x) * t, y: spawn.y + (spawn.toY - spawn.y) * t };
 }

@@ -18,6 +18,10 @@ import {
   shotBoltAlpha,
   SPLASH_RING_TICKS,
   towerSplashRing,
+  towerShotLanding,
+  towerShotShadows,
+  lobHeight,
+  lobShadow,
   towerShotLine,
   towerShotRingOnly,
   CHAIN_LINE_TICKS,
@@ -122,16 +126,16 @@ describe('tower effects', () => {
     ['archery', null, 'arrow', 'fly'],
     ['archery', 'ballesta', 'arrow', 'fly'],
     ['archery', 'lluvia', 'arrow', 'fly'],
-    ['cannon', null, 'blunt-hit', 'spot'],
-    ['cannon', 'mortero', 'blunt-hit', 'spot'],
-    ['cannon', 'bombarda', 'blunt-hit', 'spot'],
+    ['cannon', null, 'cannonball', 'lob'],
+    ['cannon', 'mortero', 'cannonball', 'lob'],
+    ['cannon', 'bombarda', 'cannonball', 'lob'],
     ['ice', null, 'ice-lance', 'fly'],
     ['ice', 'escarcha', 'ice-lance', 'fly'],
     ['arcane', null, 'plasma-shot', 'fly'],
     ['arcane', 'rayo', 'zap-hit', 'chain'],
     ['arcane', 'desintegrar', 'arcane-beam', 'beam'],
   ])('plays the %s tower (branch %s) as %s', (type, branch, name, at) => {
-    expect(towerShotFx(type, branch)).toMatchObject([{ name, at }]);
+    expect(towerShotFx(type, branch)[0]).toMatchObject({ name, at });
   });
 
   it('plays nothing for a tower it does not know', () => {
@@ -233,6 +237,94 @@ describe('tower effects', () => {
   });
 });
 
+describe('cannon shots', () => {
+  const cannon = sharedRules.towerTypes.cannon;
+  const branches = [null, 'mortero', 'bombarda'] as const;
+  const intervals = (branch: string | null) =>
+    (branch === null ? cannon.levels : cannon.branches!.find((b) => b.id === branch)!.levels).map(
+      (level) => level.attackIntervalTicks,
+    );
+  const ball = (branch: string | null) => towerShotFx('cannon', branch).find((use) => use.at === 'lob')!;
+  const blast = (branch: string | null) => towerShotFx('cannon', branch).find((use) => use.name === 'cannon-blast')!;
+
+  it.each(branches)('lobs a ball and blows up where it lands (branch %s)', (branch) => {
+    expect(names(towerShotFx('cannon', branch))).toEqual(['cannonball', 'cannon-blast']);
+    expect(blast(branch).at).toBe('spot');
+    expect(blast(branch).delayTicks).toBe(ball(branch).ticks);
+    expect(towerShotLanding('cannon', branch)).toBe(ball(branch).ticks);
+  });
+
+  it.each(branches)('flies briefly, since the damage is dealt when the tower fires (branch %s)', (branch) => {
+    expect(ball(branch).ticks).toBeGreaterThanOrEqual(8);
+    expect(ball(branch).ticks).toBeLessThanOrEqual(14);
+  });
+
+  it.each(branches)('is over before the tower fires again (branch %s)', (branch) => {
+    const fastest = Math.min(...intervals(branch));
+    expect(ball(branch).ticks + blast(branch).ticks).toBeLessThanOrEqual(fastest);
+  });
+
+  it('lobs the mortar highest and the fast Bombarda lowest', () => {
+    const peak = (branch: string | null) => ball(branch).arc!;
+    expect(peak('mortero')).toBeGreaterThan(peak(null));
+    expect(peak(null)).toBeGreaterThan(peak('bombarda'));
+    expect(ball('mortero').ticks).toBeGreaterThan(ball('bombarda').ticks);
+  });
+
+  it('goes up off the tower and comes down on the spot', () => {
+    const lob = { arc: 30, lift: 10 };
+    expect(lobHeight(lob, 0)).toBe(10);
+    expect(lobHeight(lob, 1)).toBe(0);
+    expect(lobHeight(lob, 0.5)).toBe(5 + 30);
+    expect(lobHeight(lob, 0.4)).toBeGreaterThan(lobHeight(lob, 0.1));
+    expect(lobHeight(lob, 0.9)).toBeLessThan(lobHeight(lob, 0.6));
+    expect(lobHeight(lob, -1)).toBe(10);
+    expect(lobHeight(lob, 2)).toBe(0);
+  });
+
+  it('draws the ball above its path and on the spot when it lands', () => {
+    const [spawn] = towerShotSpawns(towerShotFx('cannon', null), { x: 0, y: 100 }, { x: 100, y: 100 });
+    const { ticks } = spawn;
+    const use = ball(null);
+    expect(fxPosition(spawn, 0)).toEqual({ x: 0, y: 100 - use.lift! });
+    expect(fxPosition(spawn, ticks / 2).x).toBeCloseTo(50);
+    expect(fxPosition(spawn, ticks / 2).y).toBeLessThan(100 - use.arc!);
+    expect(fxPosition(spawn, ticks)).toEqual({ x: 100, y: 100 });
+  });
+
+  it('casts a shadow that moves straight and grows and darkens as the ball comes down', () => {
+    const lob = { ticks: 10, lob: { arc: 30, lift: 10 } };
+    const top = lobShadow(lob, 5)!;
+    const low = lobShadow(lob, 9)!;
+    expect(low.width).toBeGreaterThan(top.width);
+    expect(low.alpha).toBeGreaterThan(top.alpha);
+    for (let age = 0; age < 10; age++) {
+      const shadow = lobShadow(lob, age)!;
+      expect(Number.isInteger(shadow.width)).toBe(true);
+      expect(Number.isInteger(shadow.height)).toBe(true);
+      expect(shadow.height).toBeLessThanOrEqual(shadow.width);
+      expect(shadow.width).toBeLessThanOrEqual(FX_SHEETS.cannonball.frameWidth);
+      expect(shadow.alpha).toBeLessThanOrEqual(0.5);
+    }
+    expect(lobShadow(lob, -1)).toBeNull();
+    expect(lobShadow(lob, 10)).toBeNull();
+  });
+
+  it('places the shadow on the straight line from the tower to the spot', () => {
+    const uses = towerShotFx('cannon', 'mortero');
+    const flight = ball('mortero').ticks;
+    const origin = { x: 0, y: 0 };
+    const shot = { x: 80, y: 40 };
+    const [first] = towerShotShadows(uses, origin, shot, 0);
+    expect(first).toMatchObject({ x: 0, y: 0 });
+    const [mid] = towerShotShadows(uses, origin, shot, flight / 2);
+    expect(mid.x).toBeCloseTo(40);
+    expect(mid.y).toBeCloseTo(20);
+    expect(towerShotShadows(uses, origin, shot, flight)).toEqual([]);
+    expect(towerShotShadows(towerShotFx('archery', null), origin, shot, 2)).toEqual([]);
+  });
+});
+
 describe('towerSplashRing', () => {
   const cannon = sharedRules.towerTypes.cannon;
   const cannonLevels = [
@@ -242,7 +334,7 @@ describe('towerSplashRing', () => {
 
   it.each(cannonLevels)('rings the real splash of cannon %s', (_branch, level) => {
     expect(level.splashRadius).toBeGreaterThan(0);
-    expect(towerSplashRing('cannon', level.splashRadius, 0)?.radius).toBe(level.splashRadius);
+    expect(towerSplashRing('cannon', _branch, level.splashRadius, towerShotLanding('cannon', _branch))?.radius).toBe(level.splashRadius);
   });
 
   it('covers both cannon branches, Mortero and Bombarda', () => {
@@ -253,28 +345,44 @@ describe('towerSplashRing', () => {
     sharedRules.towerTypes.ice.branches!.find((b) => b.id === 'ventisca')!.levels.map((level) => [level.splashRadius]),
   )('rings the real slow area of Ventisca (%s)', (radius) => {
     expect(radius).toBeGreaterThan(0);
-    expect(towerSplashRing('ice', radius, 0)?.radius).toBe(radius);
+    expect(towerSplashRing('ice', 'ventisca', radius, 0)?.radius).toBe(radius);
   });
 
   it('rings no other tower and no shot without splash', () => {
-    expect(towerSplashRing('archery', 40, 0)).toBeNull();
-    expect(towerSplashRing('ice', 0, 0)).toBeNull();
-    expect(towerSplashRing('arcane', 40, 0)).toBeNull();
-    expect(towerSplashRing('cannon', 0, 0)).toBeNull();
+    expect(towerSplashRing('archery', null, 40, 0)).toBeNull();
+    expect(towerSplashRing('ice', 'ventisca', 0, 0)).toBeNull();
+    expect(towerSplashRing('arcane', null, 40, 0)).toBeNull();
+    expect(towerSplashRing('cannon', null, 0, 0)).toBeNull();
   });
 
   it('fades out by itself, staying faint', () => {
-    const alphas = Array.from({ length: SPLASH_RING_TICKS }, (_, age) => towerSplashRing('cannon', 50, age)!.alpha);
+    const alphas = Array.from({ length: SPLASH_RING_TICKS }, (_, age) => towerSplashRing('ice', 'ventisca', 50, age)!.alpha);
     expect(Math.max(...alphas)).toBeLessThanOrEqual(0.25);
     for (let i = 1; i < alphas.length; i++) expect(alphas[i]).toBeLessThan(alphas[i - 1]);
-    expect(towerSplashRing('cannon', 50, SPLASH_RING_TICKS)).toBeNull();
-    expect(towerSplashRing('cannon', 50, -1)).toBeNull();
+    expect(towerSplashRing('ice', 'ventisca', 50, SPLASH_RING_TICKS)).toBeNull();
+    expect(towerSplashRing('ice', 'ventisca', 50, -1)).toBeNull();
   });
 
-  it('is gone before the fastest ringed tower shoots again, so rings never pile up', () => {
+  it('is gone before the ringed tower shoots again, so rings never pile up', () => {
     const ventisca = sharedRules.towerTypes.ice.branches!.find((b) => b.id === 'ventisca')!.levels;
-    const fastest = Math.min(...[...cannonLevels.map(([, level]) => level), ...ventisca].map((l) => l.attackIntervalTicks));
-    expect(SPLASH_RING_TICKS).toBeLessThan(fastest);
+    const ringed = [
+      ...cannonLevels.map(([branch, level]) => ['cannon', branch, level] as const),
+      ...ventisca.map((level) => ['ice', 'ventisca', level] as const),
+    ];
+    for (const [type, branch, level] of ringed) {
+      expect(towerShotLanding(type, branch) + SPLASH_RING_TICKS).toBeLessThan(level.attackIntervalTicks);
+    }
+  });
+
+  it('opens when the cannonball lands, not when it is fired', () => {
+    for (const branch of [null, 'mortero', 'bombarda']) {
+      const landing = towerShotLanding('cannon', branch);
+      expect(landing).toBeGreaterThan(0);
+      expect(towerSplashRing('cannon', branch, 50, landing - 1)).toBeNull();
+      expect(towerSplashRing('cannon', branch, 50, landing)?.alpha).toBeCloseTo(0.22);
+      expect(towerSplashRing('cannon', branch, 50, landing + SPLASH_RING_TICKS)).toBeNull();
+    }
+    expect(towerShotLanding('ice', 'ventisca')).toBe(0);
   });
 });
 
