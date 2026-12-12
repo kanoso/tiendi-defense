@@ -225,11 +225,24 @@ licencia CC0:
 | `level-up.ogg` | `confirmation_002.ogg` | Interface Sounds |
 | `wave-start.ogg` | `maximize_003.ogg` | Interface Sounds |
 | `wave-clear.ogg` | `confirmation_001.ogg` | Interface Sounds |
-| `victory.ogg` | `confirmation_004.ogg` | Interface Sounds |
 | `defeat.ogg` | `minimize_006.ogg` | Interface Sounds |
 | `select.ogg` | `click_002.ogg` | Interface Sounds |
 | `menu.ogg` | `open_001.ogg` | Interface Sounds |
 | `refused.ogg` | `error_004.ogg` | Interface Sounds |
+
+La fanfarria de la victoria y el sonido de cada estrella que aparece en la
+pantalla final vienen de otro paquete de **Kenney**, también CC0, descargado de
+su página oficial (el `License.txt` del paquete dice CC0):
+
+- **Music Jingles**: https://kenney.nl/assets/music-jingles
+
+| Archivo del juego | Archivo original | Uso |
+|---|---|---|
+| `victory.ogg` | `8-Bit jingles/jingles_NES03.ogg` | Fanfarria al ganar (sustituye a `confirmation_004.ogg` de Interface Sounds) |
+| `star.ogg` | `8-Bit jingles/jingles_NES01.ogg` | Cada estrella ganada; el juego la toca un tono más aguda cada vez |
+
+Las dos se pasaron a mono a 44,1 kHz con el pico a −1 dB, y a Ogg Vorbis
+(calidad 3) y AAC (96 kb/s) con ffmpeg.
 
 Los disparos de las torres vienen de dos paquetes más de **Kenney**, CC0,
 descargados de su página oficial (el `License.txt` de cada uno dice CC0), y de
