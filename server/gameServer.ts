@@ -68,6 +68,8 @@ const CONTENT_TYPES: Record<string, string> = {
   '.png': 'image/png',
   '.ogg': 'audio/ogg',
   '.m4a': 'audio/mp4',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
   '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
 };

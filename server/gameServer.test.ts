@@ -302,6 +302,15 @@ describe('serving the game', () => {
     expect(response.headers.get('content-type')).toBe('application/manifest+json; charset=utf-8');
   });
 
+  it('serves the bundled font and its license with their own types', async () => {
+    await start({ staticDir: 'public' });
+    const font = await fetch(`http://127.0.0.1:${server.port}/assets/fonts/dotgothic16.woff2`);
+    expect(font.status).toBe(200);
+    expect(font.headers.get('content-type')).toBe('font/woff2');
+    const license = await fetch(`http://127.0.0.1:${server.port}/assets/fonts/OFL-dotgothic16.txt`);
+    expect(license.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+  });
+
   it('serves the files of the game when it has them', async () => {
     await start({ staticDir: 'public' });
     const response = await fetch(`http://127.0.0.1:${server.port}/assets/CREDITS.md`);
