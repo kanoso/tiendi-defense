@@ -33,6 +33,7 @@ import { BlockedSpots } from '../entities/blockedSpots';
 import { drawBoard } from '../entities/board';
 import { blockedOffsets } from '../entities/crowd';
 import { FxSprites, loadFxInBackground } from '../entities/fxSprites';
+import { VictoryCelebration } from '../entities/victoryCelebration';
 import { arrivalDarkness, entryPoint, isBossArrival, isFreshSpawn, portalRect, type EntryPoint } from '../entities/gates';
 import { HordeGates } from '../entities/hordeGates';
 import {
@@ -141,6 +142,7 @@ import { loadMotion, loadProgress, saveMotion, saveProgress } from '../progress/
 import { makeSavedGame, playerLevel, type SavedGame } from '../progress/savedGame';
 import { dropSavedGame, keepSavedGame } from '../progress/savedGameSync';
 import { listen, soundEventsSince, type Heard } from '../ui/soundEvents';
+import { starRate, victoryTitle } from '../ui/victory';
 import { loadSoundsInBackground, SoundPlayer } from '../ui/SoundPlayer';
 import { BOSS_NOTICE, ENDING_LINE } from '../ui/setting';
 import { shiftClear, type Rect } from '../ui/hudLayout';
@@ -380,6 +382,9 @@ export class GameScene extends Phaser.Scene {
   private bigTitle!: Phaser.GameObjects.Text;
   /** A line of story under the big title when the game ends. */
   private endLine!: Phaser.GameObjects.Text;
+  /** The stars of a won game popping in. Started once, when the end screen first shows. */
+  private celebration!: VictoryCelebration;
+  private celebrated = false;
   /** Every button on screen, by what it does. Also read by the browser tests. */
   private controls!: Record<
     'wave' | 'sound' | 'skip' | 'resume' | 'pauseMenu' | 'retry' | 'endMenu' | 'motion',
@@ -517,6 +522,8 @@ export class GameScene extends Phaser.Scene {
     this.heard = listen(this.game_);
     this.earnedStars = null;
     this.endlessRecorded = false;
+    this.celebration = new VictoryCelebration(this, (index) => this.sounds.play('star', starRate(index)));
+    this.celebrated = false;
 
     drawBoard(this, this.level);
     this.blockedSpots = new BlockedSpots(this, this.level);
@@ -2053,11 +2060,14 @@ export class GameScene extends Phaser.Scene {
     this.controls.leave?.setVisible(!over);
     this.controls.skip.setVisible(lesson !== null);
 
-    const stars = this.earnedStars ?? 0;
-    const earned = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     const defeat = endless ? `${game.score} puntos` : 'Derrota';
-    const title = over ? (game.phase === 'won' ? `Victoria ${earned}` : defeat) : 'Pausa';
+    const title = over ? (game.phase === 'won' ? victoryTitle(this.earnedStars ?? 0) : defeat) : 'Pausa';
     this.bigTitle.setText(title).setVisible(over || this.paused);
+    if (game.phase === 'won' && !this.celebrated) {
+      this.celebrated = true;
+      this.celebration.start(this.bigTitle, this.reducesMotion(), this.time.now);
+    }
+    this.celebration.update(this.time.now);
     const ending = game.phase === 'won' ? ENDING_LINE.won : endless ? ENDING_LINE.endless : ENDING_LINE.lost;
     if (over && this.endLine.text !== ending) this.placeEndLine(ending);
     this.endLine.setVisible(over);
