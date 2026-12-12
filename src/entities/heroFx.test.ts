@@ -49,6 +49,7 @@ import {
   type FxSpawn,
   type FxUse,
 } from './heroFx';
+import { CRITTER_LOOK } from './critters';
 import { STATUS_FX } from './statusFx';
 import { TOWER_FOOT } from './styles';
 import { FOOT_DROP } from './units';
@@ -841,6 +842,8 @@ describe('FX_SHEETS', () => {
       ...HERO_TYPES.flatMap((type) => names(heroBlockFx(type))),
       // The coin hopping to the gold counter from every kill.
       ...coinHopSpawns({ x: 0, y: 0 }, { x: 1, y: 1 }).map((spawn) => spawn.name),
+      // The creatures crossing the map (see `critters.ts`).
+      ...Object.values(CRITTER_LOOK).map((look) => look.name),
       // The status overlays on the enemies (see `statusFx.ts`).
       ...Object.values(STATUS_FX).map((look) => look.name),
     ]);

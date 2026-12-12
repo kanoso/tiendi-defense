@@ -87,6 +87,11 @@ export const FX_SHEETS = {
   // A shield of light in front of Bruno as a blow lands on him while he holds enemies back.
   // Its point is his feet; the shield stands just in front of him, facing right.
   'shield-block': { frames: 17, frameWidth: 96, frameHeight: 72, pivotX: 8, pivotY: 64 },
+  // Creatures crossing the map (see `critters.ts`): pixelfx's critters, which fly loops in place,
+  // each frame cut round the creature (tools/fx-center.py) so the game moves it instead.
+  butterfly: { frames: 48, frameWidth: 44, frameHeight: 34, pivotX: 22, pivotY: 17 },
+  bird: { frames: 36, frameWidth: 40, frameHeight: 32, pivotX: 20, pivotY: 16 },
+  bat: { frames: 36, frameWidth: 68, frameHeight: 40, pivotX: 34, pivotY: 20 },
 } satisfies Record<string, FxSheet>;
 
 export type FxName = keyof typeof FX_SHEETS;

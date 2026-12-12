@@ -110,6 +110,9 @@ licencia está en `fx/LICENSE-pixelfx.txt` y debe acompañar a estos archivos.
 | `respawn-beam.png` | `spawn/respawn-beam` | Héroe que vuelve tras caer | `--sheet --no-actor --fps 15`, cortado a sus primeros 12 cuadros (ver abajo) |
 | `feather-burst.png` | `holy/feather-burst` | Héroe que sube de nivel | `--sheet --fps 15`, recortado a 40 px y cortado a sus primeros 36 cuadros (ver abajo) |
 | `shield-block.png` | `impacts/shield-block` | Golpe sobre Bruno mientras frena enemigos | `--sheet --no-actor --fps 15`, cortado a 96 × 72 px (ver abajo) |
+| `butterfly.png` | `critters/butterfly` | Mariposas que cruzan los mapas claros | `--sheet --fps 15`, cada cuadro centrado en la mariposa (ver abajo) |
+| `bird.png` | `critters/bird` | Pájaros que cruzan el mapa | `--sheet --fps 15`, cada cuadro centrado en el pájaro (ver abajo) |
+| `bat.png` | `critters/bat` | Murciélagos que cruzan los mapas oscuros | `--sheet --fps 15`, cada cuadro centrado en el murciélago (ver abajo) |
 
 "Recortado a N px" quiere decir que cada cuadro se desvanece hacia el borde del
 radio de la habilidad (N px), para que el efecto no pase del área que afecta.
@@ -324,6 +327,28 @@ pivote queda en los pies del héroe (8, 64):
 node tools/render.mjs impacts/shield-block --sheet --no-actor --fps 15
 python tools/fx-cut.py shield-block.png shield-block.json shield-block.png shield-block.json shield-block 0 17 32 24 96 72
 ```
+
+`butterfly.png`, `bird.png` y `bat.png` son los bichos de pixelfx que cruzan el
+mapa de vez en cuando (como mucho 2 a la vez): mariposas y pájaros en la Pradera,
+el Desfiladero y la Encrucijada; murciélagos en el Pantano, y murciélagos y
+pájaros en la Fortaleza. En pixelfx vuelan en círculos dentro de su cuadro, así
+que `tools/fx-center.py` corta cada cuadro a una caja centrada en el bicho (en
+sus píxeles con opacidad 200 o más) y el juego lo mueve. Vuelan por debajo de
+las unidades vivas y algo transparentes, para no tapar a ningún enemigo; no
+reciben clics, y con movimiento reducido no aparecen:
+
+```
+node tools/render.mjs critters/butterfly --sheet --fps 15
+python tools/fx-center.py butterfly.png butterfly.json butterfly.png butterfly.json butterfly 44 34
+node tools/render.mjs critters/bird --sheet --fps 15
+python tools/fx-center.py bird.png bird.json bird.png bird.json bird 40 32
+node tools/render.mjs critters/bat --sheet --fps 15
+python tools/fx-center.py bat.png bat.json bat.png bat.json bat 68 40
+```
+
+`fire/torch` no se usa: el arte de las torres (`tools/tower-art.py`) no tiene
+antorchas ni braseros donde ponerlo, y una llama dibujada a 1x sobre torres a 2x
+quedaría fuera de escala.
 
 `arcane-beam.png` se exportó con el rayo más largo que el de pixelfx, para que
 llegue tan lejos como dispara Desintegrar (200 px): en

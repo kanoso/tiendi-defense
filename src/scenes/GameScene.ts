@@ -35,6 +35,7 @@ import { blockedOffsets } from '../entities/crowd';
 import { FxSprites, loadFxInBackground } from '../entities/fxSprites';
 import { enemyStatus, statusAnchor, statusFrame, type EnemyStatus } from '../entities/statusFx';
 import { StatusOverlays } from '../entities/statusOverlays';
+import { CritterSprites } from '../entities/critterSprites';
 import { VictoryCelebration } from '../entities/victoryCelebration';
 import { arrivalDarkness, entryPoint, isBossArrival, isFreshSpawn, portalRect, type EntryPoint } from '../entities/gates';
 import { HordeGates } from '../entities/hordeGates';
@@ -361,6 +362,8 @@ export class GameScene extends Phaser.Scene {
   private fx!: FxSprites;
   /** Frost and stars on the enemies while a status lasts (see `statusFx`). Also read by the browser tests. */
   private statusOverlays!: StatusOverlays;
+  /** Butterflies, birds and bats crossing the map now and then. Also read by the browser tests. */
+  private critters!: CritterSprites;
   /** Hero types whose attack is a sprite effect, so the overlay does not draw it too. */
   private spriteShotTypes = new Set<string>();
   /** The same for towers, by `towerFxKey`. */
@@ -530,6 +533,7 @@ export class GameScene extends Phaser.Scene {
     this.bossNoticeWave = -1;
     this.fx = new FxSprites(this);
     this.statusOverlays = new StatusOverlays(this);
+    this.critters = new CritterSprites(this, this.map.id, this.level.width, this.level.height);
     this.findSpriteShots();
     this.selectedHeroId = this.coop
       ? (this.coop.session.ownHeroes()[0] ?? null)
@@ -611,6 +615,7 @@ export class GameScene extends Phaser.Scene {
     this.darkness.setAlpha(dark).setVisible(dark > 0);
     this.gates.sync(this.game_.tick);
     this.fx.sync(this.game_.tick);
+    this.critters.sync(this.game_.tick, this.reducesMotion());
     this.syncEnemies(this.game_.phase === 'wave' ? alpha : 0);
     this.syncRemains();
     this.drawBursts();

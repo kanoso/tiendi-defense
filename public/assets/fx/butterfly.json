@@ -1,0 +1,1095 @@
+{
+ "frames": [
+  {
+   "filename": "butterfly 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 1",
+   "frame": {
+    "x": 44,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 2",
+   "frame": {
+    "x": 88,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 3",
+   "frame": {
+    "x": 132,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 4",
+   "frame": {
+    "x": 176,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 5",
+   "frame": {
+    "x": 220,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 6",
+   "frame": {
+    "x": 264,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 7",
+   "frame": {
+    "x": 308,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 8",
+   "frame": {
+    "x": 0,
+    "y": 34,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 9",
+   "frame": {
+    "x": 44,
+    "y": 34,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 10",
+   "frame": {
+    "x": 88,
+    "y": 34,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 11",
+   "frame": {
+    "x": 132,
+    "y": 34,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 12",
+   "frame": {
+    "x": 176,
+    "y": 34,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 13",
+   "frame": {
+    "x": 220,
+    "y": 34,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 14",
+   "frame": {
+    "x": 264,
+    "y": 34,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 15",
+   "frame": {
+    "x": 308,
+    "y": 34,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 16",
+   "frame": {
+    "x": 0,
+    "y": 68,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 17",
+   "frame": {
+    "x": 44,
+    "y": 68,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 18",
+   "frame": {
+    "x": 88,
+    "y": 68,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 19",
+   "frame": {
+    "x": 132,
+    "y": 68,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 20",
+   "frame": {
+    "x": 176,
+    "y": 68,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 21",
+   "frame": {
+    "x": 220,
+    "y": 68,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 22",
+   "frame": {
+    "x": 264,
+    "y": 68,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 23",
+   "frame": {
+    "x": 308,
+    "y": 68,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 24",
+   "frame": {
+    "x": 0,
+    "y": 102,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 25",
+   "frame": {
+    "x": 44,
+    "y": 102,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 26",
+   "frame": {
+    "x": 88,
+    "y": 102,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 27",
+   "frame": {
+    "x": 132,
+    "y": 102,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 28",
+   "frame": {
+    "x": 176,
+    "y": 102,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 29",
+   "frame": {
+    "x": 220,
+    "y": 102,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 30",
+   "frame": {
+    "x": 264,
+    "y": 102,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 31",
+   "frame": {
+    "x": 308,
+    "y": 102,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 32",
+   "frame": {
+    "x": 0,
+    "y": 136,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 33",
+   "frame": {
+    "x": 44,
+    "y": 136,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 34",
+   "frame": {
+    "x": 88,
+    "y": 136,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 35",
+   "frame": {
+    "x": 132,
+    "y": 136,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 36",
+   "frame": {
+    "x": 176,
+    "y": 136,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 37",
+   "frame": {
+    "x": 220,
+    "y": 136,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 38",
+   "frame": {
+    "x": 264,
+    "y": 136,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 39",
+   "frame": {
+    "x": 308,
+    "y": 136,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 40",
+   "frame": {
+    "x": 0,
+    "y": 170,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 41",
+   "frame": {
+    "x": 44,
+    "y": 170,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 42",
+   "frame": {
+    "x": 88,
+    "y": 170,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 43",
+   "frame": {
+    "x": 132,
+    "y": 170,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 44",
+   "frame": {
+    "x": 176,
+    "y": 170,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 45",
+   "frame": {
+    "x": 220,
+    "y": 170,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 46",
+   "frame": {
+    "x": 264,
+    "y": 170,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  },
+  {
+   "filename": "butterfly 47",
+   "frame": {
+    "x": 308,
+    "y": 170,
+    "w": 44,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 34
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "butterfly.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 352,
+   "h": 204
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "butterfly",
+    "from": 0,
+    "to": 47,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "critters/butterfly",
+   "name": "Butterfly",
+   "fps": 15,
+   "loop": true,
+   "frames": 48,
+   "frameSize": [
+    44,
+    34
+   ],
+   "pivot": [
+    22,
+    17
+   ],
+   "columns": 8
+  }
+ }
+}
