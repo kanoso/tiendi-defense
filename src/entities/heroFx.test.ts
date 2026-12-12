@@ -842,6 +842,8 @@ describe('FX_SHEETS', () => {
       ...HERO_TYPES.flatMap((type) => names(heroBlockFx(type))),
       // The coin hopping to the gold counter from every kill.
       ...coinHopSpawns({ x: 0, y: 0 }, { x: 1, y: 1 }).map((spawn) => spawn.name),
+      // The fireworks of a won game (see `victoryCelebration.ts`).
+      'firework',
       // The creatures crossing the map (see `critters.ts`).
       ...Object.values(CRITTER_LOOK).map((look) => look.name),
       // The status overlays on the enemies (see `statusFx.ts`).

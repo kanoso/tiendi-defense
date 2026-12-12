@@ -4,6 +4,9 @@ import {
   POP_MS,
   burstAge,
   celebrationEndMs,
+  FIREWORK_TICKS,
+  fireworkBursts,
+  fireworksEndMs,
   popScale,
   sparkOffsets,
   starPopTimes,
@@ -94,5 +97,48 @@ describe('victoryStars', () => {
 
   it('finds no stars in a title without them', () => {
     expect(victoryStars('Derrota')).toBeNull();
+  });
+});
+
+describe('fireworkBursts', () => {
+  // The end screen of the 960 x 540 game: the title in the middle, the two buttons under it.
+  const centerX = 480;
+  const titleY = 214;
+  /** Half the width of the widest title («Victoria ★★★» at 60 px), and the buttons' half span. */
+  const TITLE_HALF_WIDTH = 230;
+  const BUTTONS_HALF_WIDTH = 180;
+  /** How far a firework's sparks fly from where it bursts (pixelfx's sheet reaches 91 px). */
+  const REACH = 92;
+
+  it('goes off a few times, one after another', () => {
+    const bursts = fireworkBursts(centerX, titleY);
+    expect(bursts.length).toBeGreaterThanOrEqual(3);
+    expect(bursts.length).toBeLessThanOrEqual(5);
+    for (let i = 1; i < bursts.length; i++) expect(bursts[i].atMs).toBeGreaterThan(bursts[i - 1].atMs);
+  });
+
+  it('bursts to both sides', () => {
+    const bursts = fireworkBursts(centerX, titleY);
+    expect(bursts.some((b) => b.x < centerX)).toBe(true);
+    expect(bursts.some((b) => b.x > centerX)).toBe(true);
+  });
+
+  it('never reaches the title or the buttons under it', () => {
+    for (const burst of fireworkBursts(centerX, titleY)) {
+      expect(Math.abs(burst.x - centerX) - REACH).toBeGreaterThan(Math.max(TITLE_HALF_WIDTH, BUTTONS_HALF_WIDTH));
+    }
+  });
+
+  it('stays on the screen', () => {
+    for (const burst of fireworkBursts(centerX, titleY)) {
+      expect(burst.x - REACH).toBeGreaterThanOrEqual(0);
+      expect(burst.x + REACH).toBeLessThanOrEqual(960);
+      expect(burst.y - REACH).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('ends once the last one has faded', () => {
+    const last = Math.max(...fireworkBursts(0, 0).map((b) => b.atMs));
+    expect(fireworksEndMs()).toBe(last + (FIREWORK_TICKS * 1000) / 60);
   });
 });

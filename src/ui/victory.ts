@@ -16,6 +16,30 @@ const OPENING_MS = 700;
 /** The burst sheet plays in this many ticks (60 a second). */
 export const BURST_TICKS = 36;
 
+/** A firework plays in this many ticks: its 46 frames at the 15 a second it was exported at. */
+export const FIREWORK_TICKS = 184;
+
+/**
+ * The fireworks going off beside the end title, one after another, in ms after
+ * the end screen shows, and where each bursts: well to the left and right of
+ * the title (centred on `centerX`, at `titleY`), so they cover neither its
+ * letters nor the buttons under it.
+ */
+export function fireworkBursts(centerX: number, titleY: number): { x: number; y: number; atMs: number }[] {
+  return [
+    { x: centerX - 345, y: titleY - 50, atMs: 200 },
+    { x: centerX + 345, y: titleY - 60, atMs: 650 },
+    { x: centerX - 340, y: titleY + 10, atMs: 1100 },
+    { x: centerX + 340, y: titleY, atMs: 1550 },
+  ].map((burst) => ({ ...burst, x: Math.round(burst.x), y: Math.round(burst.y) }));
+}
+
+/** When the last firework has faded. */
+export function fireworksEndMs(): number {
+  const last = Math.max(...fireworkBursts(0, 0).map((burst) => burst.atMs));
+  return last + (FIREWORK_TICKS * 1000) / 60;
+}
+
 /** The end title of a won game. */
 export function victoryTitle(stars: number): string {
   return `Victoria ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;

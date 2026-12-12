@@ -92,6 +92,8 @@ export const FX_SHEETS = {
   butterfly: { frames: 48, frameWidth: 44, frameHeight: 34, pivotX: 22, pivotY: 17 },
   bird: { frames: 36, frameWidth: 40, frameHeight: 32, pivotX: 20, pivotY: 16 },
   bat: { frames: 36, frameWidth: 68, frameHeight: 40, pivotX: 34, pivotY: 20 },
+  // Fireworks beside the title of a won game (see `victoryCelebration.ts`). Its point is where it bursts.
+  firework: { frames: 46, frameWidth: 184, frameHeight: 196, pivotX: 96, pivotY: 60 },
 } satisfies Record<string, FxSheet>;
 
 export type FxName = keyof typeof FX_SHEETS;

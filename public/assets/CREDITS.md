@@ -113,6 +113,7 @@ licencia está en `fx/LICENSE-pixelfx.txt` y debe acompañar a estos archivos.
 | `butterfly.png` | `critters/butterfly` | Mariposas que cruzan los mapas claros | `--sheet --fps 15`, cada cuadro centrado en la mariposa (ver abajo) |
 | `bird.png` | `critters/bird` | Pájaros que cruzan el mapa | `--sheet --fps 15`, cada cuadro centrado en el pájaro (ver abajo) |
 | `bat.png` | `critters/bat` | Murciélagos que cruzan los mapas oscuros | `--sheet --fps 15`, cada cuadro centrado en el murciélago (ver abajo) |
+| `firework.png` | `explosions/firework-burst` | Fuegos artificiales junto al título de la victoria | `--sheet --no-actor --fps 15`, cortado a 184 × 196 px y a sus primeros 46 cuadros (ver abajo) |
 
 "Recortado a N px" quiere decir que cada cuadro se desvanece hacia el borde del
 radio de la habilidad (N px), para que el efecto no pase del área que afecta.
@@ -344,6 +345,18 @@ node tools/render.mjs critters/bird --sheet --fps 15
 python tools/fx-center.py bird.png bird.json bird.png bird.json bird 40 32
 node tools/render.mjs critters/bat --sheet --fps 15
 python tools/fx-center.py bat.png bat.json bat.png bat.json bat 68 40
+```
+
+`firework.png` es `explosions/firework-burst`: cuatro estallan uno tras otro a
+los lados del título de una victoria, junto a las estrellas, lejos de sus letras y
+de los botones de debajo (no reciben clics). Se queda con los cuadros 0 a 45
+(el cohete, el estallido y las chispas que caen), cada uno cortado a la caja de
+184 × 196 px que empieza en (24, 40), y los 6 últimos se desvanecen; el pivote
+queda donde estalla (96, 60). Con movimiento reducido no hay fuegos:
+
+```
+node tools/render.mjs explosions/firework-burst --sheet --no-actor --fps 15
+python tools/fx-cut.py firework-burst.png firework-burst.json firework.png firework.json firework 0 46 24 40 184 196 --fade 6
 ```
 
 `fire/torch` no se usa: el arte de las torres (`tools/tower-art.py`) no tiene
