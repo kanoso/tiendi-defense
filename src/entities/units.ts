@@ -150,10 +150,10 @@ export function unitDepth(feetY: number, flying: boolean, mapHeight: number): nu
  * at `feetY`: among the walking units, a hair behind one standing on the same
  * row. Within a pixel's step, so no unit can come between its parts.
  */
-export function towerDepths(feetY: number, mapHeight: number): { base: number; banner: number; icon: number } {
+export function towerDepths(feetY: number, mapHeight: number): { base: number; banner: number } {
   const step = (GROUND_DEPTH.max - GROUND_DEPTH.min) / mapHeight;
   const row = unitDepth(feetY, false, mapHeight);
-  return { base: row - step * 0.4, banner: row - step * 0.3, icon: row - step * 0.2 };
+  return { base: row - step * 0.4, banner: row - step * 0.3 };
 }
 
 // Bodies of killed enemies lie under every living unit and tower, above the shadows.

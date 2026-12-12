@@ -2,27 +2,38 @@
 
 ## Sprites
 
-Los archivos de `sprites/` provienen de tres paquetes, todos con licencia
+Los archivos de `sprites/` provienen de dos paquetes, los dos con licencia
 [Creative Commons Zero (CC0)](http://creativecommons.org/publicdomain/zero/1.0/).
 Se pueden usar en proyectos personales, educativos y comerciales. El crédito no es
 obligatorio; se incluye como agradecimiento.
 
-Dos son de **Kenney** (www.kenney.nl), descargados de OpenGameArt:
+Uno es de **Kenney** (www.kenney.nl), descargado de OpenGameArt:
 
-- **Tiny Dungeon** (1.0): iconos de las torres de hielo y arcana.
-  https://opengameart.org/content/tiny-dungeon
-- **Tiny Town**: terreno, árboles e iconos de arquería y cañón.
+- **Tiny Town**: terreno y árboles.
   https://opengameart.org/content/tiny-town
 
-Las torres (`tower-1.png`, `tower-2.png`, `tower-3.png`) y los estandartes de las
-ramas (`banner-<rama>.png`) están dibujados a mano, píxel a píxel, con
-`tools/tower-art.py`, en los colores de la piedra de Tiny Town sobre la que se
-alzaban antes (la losa 126) y el contorno oscuro de los iconos de los dos
-paquetes. Ni Tiny Town ni Tiny Dungeon traen la misma torre en varios tamaños:
-se buscó en los dos (CC0, de su página oficial en kenney.nl) y no hay variantes.
-Cada nivel sube y ensancha la torre (almenas en el 2; torreones y puerta en el
-3) y cada rama pone su color en las almenas de los torreones y una bandera con
-su emblema:
+Las torres (`tower-<tipo>-<nivel>.png`) y los estandartes de las ramas
+(`banner-<rama>.png` y `banner5-<rama>.png`) están dibujados a mano, píxel a
+píxel, con `tools/tower-art.py`, en la paleta de Tiny Town y con el contorno
+oscuro de los iconos de Tiny Town y Tiny Dungeon (también de Kenney, CC0:
+https://opengameart.org/content/tiny-dungeon). Ni Tiny Town ni Tiny Dungeon traen
+la misma torre en varios tamaños: se buscó en los dos (CC0, de su página oficial
+en kenney.nl) y no hay variantes. También se probaron las torres de **Spire -
+Tower Pack** 1 a 4, de Foozle (CC0), y se descartaron: a la única escala entera
+que cabe (1x) tienen el doble del tamaño de las de ahora, tapan el camino y sus
+píxeles son la mitad de grandes que los del resto del juego.
+
+Cada tipo de torre tiene su forma y su material, para reconocerla de un vistazo:
+la arquería es una caseta de madera con tejado rojo; el cañón, una torre baja y
+ancha de piedra oscura con un cañón encima y troneras; el hielo, piedra azulada con
+escarcha, carámbanos y cristales; la arcana, piedra violeta bajo una aguja con un
+orbe. Cada nivel la agranda y le da mejor material y partes nuevas (el nivel 1 es
+humilde: madera sobre zancos, piedra tosca, un pedestal; el 3 es la versión
+fortificada), y los niveles 1 a 3 llevan su número en romanos (I, II, III) en un
+paño al frente. Los niveles 4 y 5 son los de rama: la torre crece otra vez (la
+del 5, con adornos dorados) y cada rama cuelga al frente su estandarte con su
+emblema y pone su color en los remates; en el 5 el estandarte es más grande, con
+borde dorado, y las ventanas brillan con el color de la rama:
 
 ```
 python tools/tower-art.py public/assets/sprites
