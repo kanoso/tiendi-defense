@@ -107,6 +107,9 @@ licencia está en `fx/LICENSE-pixelfx.txt` y debe acompañar a estos archivos.
 | `soul-rise.png` | `spawn/soul-rise` | Muerte definitiva del esqueleto | `--sheet --no-actor --fps 15`, sin el cadáver oscuro, cortado a los cuadros 7 a 40 (ver abajo) |
 | `burn.png` | `spawn/dissolve-burn` | Muerte por fuego (Meteoro o bala de cañón) | `--sheet --no-actor --fps 15`, cortado a los cuadros 20 a 41 (ver abajo) |
 | `coin.png` | `pickups/coin-spin` | Moneda que salta de cada enemigo muerto al oro | `--sheet --fps 15`, sin la sombra, cortado a 28 × 28 px (ver abajo) |
+| `respawn-beam.png` | `spawn/respawn-beam` | Héroe que vuelve tras caer | `--sheet --no-actor --fps 15`, cortado a sus primeros 12 cuadros (ver abajo) |
+| `feather-burst.png` | `holy/feather-burst` | Héroe que sube de nivel | `--sheet --fps 15`, recortado a 40 px y cortado a sus primeros 36 cuadros (ver abajo) |
+| `shield-block.png` | `impacts/shield-block` | Golpe sobre Bruno mientras frena enemigos | `--sheet --no-actor --fps 15`, cortado a 96 × 72 px (ver abajo) |
 
 "Recortado a N px" quiere decir que cada cuadro se desvanece hacia el borde del
 radio de la habilidad (N px), para que el efecto no pase del área que afecta.
@@ -287,6 +290,39 @@ reducido:
 node tools/render.mjs pickups/coin-spin --sheet --fps 15
 python tools/fx-mask.py coin-spin.png coin-spin.json coin-spin.png 0 0 -1 -1 --min-light 60
 python tools/fx-cut.py coin-spin.png coin-spin.json coin.png coin.json coin 0 24 14 18 28 28
+```
+
+`respawn-beam.png` es la columna de luz de `spawn/respawn-beam` donde vuelve un
+héroe caído, a sus pies. Se queda con los cuadros 0 a 11, antes de que aparezca
+dentro la figura gris de pixelfx (el héroe del juego aparece ahí mismo), cada uno
+cortado a la caja de 64 × 118 px que empieza en (32, 30), y los 4 últimos se
+desvanecen; el pivote queda en los pies (32, 106):
+
+```
+node tools/render.mjs spawn/respawn-beam --sheet --no-actor --fps 15
+python tools/fx-cut.py respawn-beam.png respawn-beam.json respawn-beam.png respawn-beam.json respawn-beam 0 12 32 30 64 118 --fade 4
+```
+
+`feather-burst.png` son las plumas de `holy/feather-burst` alrededor del héroe que
+sube de nivel, junto al aviso. Se recorta a 40 px alrededor de su centro (80, 60)
+y se queda con los cuadros 0 a 35, cada uno cortado a la caja de 80 × 80 px que
+empieza en (40, 20); los 8 últimos se desvanecen. El pivote es el centro:
+
+```
+node tools/render.mjs holy/feather-burst --sheet --fps 15
+python tools/fx-clamp.py feather-burst.png feather-burst.json feather-burst.png 80 60 30 40
+python tools/fx-cut.py feather-burst.png feather-burst.json feather-burst.png feather-burst.json feather-burst 0 36 40 20 80 80 --fade 8
+```
+
+`shield-block.png` es el escudo de luz de `impacts/shield-block`, que Bruno (el
+único héroe que frena enemigos) levanta cuando un golpe le llega mientras los
+frena, hacia quien golpea (el juego lo refleja si viene por la izquierda), uno a
+la vez. Cada cuadro se corta a la caja de 96 × 72 px que empieza en (32, 24); el
+pivote queda en los pies del héroe (8, 64):
+
+```
+node tools/render.mjs impacts/shield-block --sheet --no-actor --fps 15
+python tools/fx-cut.py shield-block.png shield-block.json shield-block.png shield-block.json shield-block 0 17 32 24 96 72
 ```
 
 `arcane-beam.png` se exportó con el rayo más largo que el de pixelfx, para que

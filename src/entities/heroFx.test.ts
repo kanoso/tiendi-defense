@@ -23,6 +23,10 @@ import {
   METEOR_IMPACT_TICKS,
   coinHopSpawns,
   COIN_HOP_TICKS,
+  heroBlockFx,
+  HERO_BLOCK_GAP_TICKS,
+  heroLevelUpFx,
+  heroRespawnFx,
   MAX_COINS,
   CANNON_BLAST_RADIUS,
   SHOT_BOLT_TICKS,
@@ -575,6 +579,39 @@ describe('coin hops', () => {
   });
 });
 
+describe('hero moments', () => {
+  it('lights a column at the feet of a hero who comes back', () => {
+    const [beam] = fxSpawns(heroRespawnFx(), { fromX: 300, fromY: 200, x: 300, y: 200, radius: 0 });
+    expect(beam).toMatchObject({ name: 'respawn-beam', x: 300, y: 200 + FOOT_DROP, angle: 0 });
+  });
+
+  it('bursts feathers round the body of a hero going up a level, no wider than its reach', () => {
+    const [burst] = fxSpawns(heroLevelUpFx(), { fromX: 300, fromY: 200, x: 300, y: 200, radius: 0 });
+    expect(burst).toMatchObject({ name: 'feather-burst', x: 300, y: 200 });
+    expect(FX_SHEETS['feather-burst'].frameWidth).toBeLessThanOrEqual(80);
+    expect(burst.ticks).toBeLessThanOrEqual(90);
+  });
+
+  it('only gives a shield to the heroes who hold enemies back', () => {
+    for (const [type, hero] of Object.entries(sharedRules.heroTypes)) {
+      expect(heroBlockFx(type).length > 0, type).toBe(hero.blockCount > 0);
+    }
+    expect(names(heroBlockFx('warrior'))).toEqual(['shield-block']);
+  });
+
+  it('raises the shield at the feet, facing whoever struck, and always upright', () => {
+    const right = fxSpawns(heroBlockFx('warrior'), { fromX: 300, fromY: 200, x: 330, y: 190, radius: 0 })[0];
+    expect(right).toMatchObject({ x: 300, y: 200 + FOOT_DROP, angle: 0, mirror: false });
+    const left = fxSpawns(heroBlockFx('warrior'), { fromX: 300, fromY: 200, x: 270, y: 230, radius: 0 })[0];
+    // Half a turn and mirrored top to bottom is mirrored left to right: still upright.
+    expect(left).toMatchObject({ x: 300, y: 200 + FOOT_DROP, angle: Math.PI, mirror: true });
+  });
+
+  it('is over before the next shield may rise', () => {
+    expect(heroBlockFx('warrior')[0].ticks).toBeLessThanOrEqual(HERO_BLOCK_GAP_TICKS);
+  });
+});
+
 describe('ally heals', () => {
   it('only the support heals, with a small burst', () => {
     expect(names(heroHealFx('support'))).toEqual(['heal-burst']);
@@ -798,6 +835,10 @@ describe('FX_SHEETS', () => {
       ...names(towerUpgradeFx()),
       // The portals at the gates (see `entities/gates.ts`).
       'horde-portal',
+      // A hero coming back, going up a level, and blocking a blow.
+      ...names(heroRespawnFx()),
+      ...names(heroLevelUpFx()),
+      ...HERO_TYPES.flatMap((type) => names(heroBlockFx(type))),
       // The coin hopping to the gold counter from every kill.
       ...coinHopSpawns({ x: 0, y: 0 }, { x: 1, y: 1 }).map((spawn) => spawn.name),
       // The status overlays on the enemies (see `statusFx.ts`).

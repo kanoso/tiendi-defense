@@ -50,6 +50,10 @@ import {
   type DeathCause,
   fxSpawns,
   heroAbilityFx,
+  heroBlockFx,
+  HERO_BLOCK_GAP_TICKS,
+  heroLevelUpFx,
+  heroRespawnFx,
   heroHealFx,
   heroHealSpawns,
   towerUpgradeFx,
@@ -369,6 +373,10 @@ export class GameScene extends Phaser.Scene {
   private shownTowerShots = new Map<number, number>();
   /** Last level seen for each hero, to notice when one goes up. */
   private knownLevels = new Map<number, number>();
+  /** Whether each hero was standing last frame, to notice one coming back. */
+  private knownAlive = new Map<number, boolean>();
+  /** When each blocking hero last raised its shield (see `heroBlockFx`). */
+  private lastBlocks = new Map<number, number>();
   /** Heavy hits freezing and shaking the picture (only drawn: see `impacts`). Also read by the browser tests. */
   private impacts: ImpactState = NO_IMPACTS;
   /** Whether the player asked for less motion here, said no, or follows their system. */
@@ -506,6 +514,8 @@ export class GameScene extends Phaser.Scene {
     this.frozenSeenTick = this.game_.tick;
     this.enemyEffects = [];
     this.knownLevels.clear();
+    this.knownAlive.clear();
+    this.lastBlocks.clear();
     this.castEffects = [];
     this.shownCasts.clear();
     this.shownShots.clear();
@@ -578,6 +588,7 @@ export class GameScene extends Phaser.Scene {
     this.trackHeals();
     this.trackTowerShots();
     this.announceLevelUps();
+    this.welcomeBackHeroes();
     this.trackFrozenEnemies();
     this.syncTowers();
     this.blockedSpots.sync(this.game_);
@@ -1027,6 +1038,11 @@ export class GameScene extends Phaser.Scene {
       const known = this.knownLevels.get(hero.id) ?? hero.level;
       this.knownLevels.set(hero.id, hero.level);
       if (hero.level <= known) continue;
+      // Feathers burst round its body.
+      const feathers = heroLevelUpFx();
+      if (isAlive(hero) && this.fx.canPlay(feathers)) {
+        this.fx.play(fxSpawns(feathers, { fromX: hero.x, fromY: hero.y, x: hero.x, y: hero.y, radius: 0 }), this.game_.tick);
+      }
       const style = HERO_STYLE[hero.type];
       // The ability this level up unlocked, if any.
       const unlocked = this.level.heroTypes[hero.type].abilities.findIndex(
@@ -1039,6 +1055,34 @@ export class GameScene extends Phaser.Scene {
               `(${hero.id}, luego ${ABILITY_KEYS[unlocked]})`,
       );
     }
+  }
+
+  /** A column of light where a fallen hero comes back, as it appears. */
+  private welcomeBackHeroes(): void {
+    for (const hero of this.game_.heroes) {
+      const alive = isAlive(hero);
+      const was = this.knownAlive.get(hero.id) ?? alive;
+      this.knownAlive.set(hero.id, alive);
+      const beam = heroRespawnFx();
+      if (!alive || was || !this.fx.canPlay(beam)) continue;
+      this.fx.play(fxSpawns(beam, { fromX: hero.x, fromY: hero.y, x: hero.x, y: hero.y, radius: 0 }), this.game_.tick);
+    }
+  }
+
+  /**
+   * A blow landing on a hero who holds enemies back: it raises its shield towards
+   * one of them, unless the one before is still up.
+   */
+  private guardIfBlocking(hero: Hero, tick: number): void {
+    const guard = heroBlockFx(hero.type);
+    if (!isAlive(hero) || !this.fx.canPlay(guard)) return;
+    const last = this.lastBlocks.get(hero.id);
+    if (last !== undefined && last <= tick && tick - last < HERO_BLOCK_GAP_TICKS) return;
+    const attacker = this.game_.enemies.find((enemy) => enemy.blockedBy === hero.id);
+    if (!attacker) return;
+    const at = enemyPosition(this.level, attacker);
+    this.lastBlocks.set(hero.id, tick);
+    this.fx.play(fxSpawns(guard, { fromX: hero.x, fromY: hero.y, x: at.x, y: at.y, radius: 0 }), tick);
   }
 
   /**
@@ -1203,7 +1247,9 @@ export class GameScene extends Phaser.Scene {
     for (const hero of this.game_.heroes) {
       const view = this.heroViews.get(hero.id);
       if (!view) continue;
+      const struck = hero.hp < view.hits.hp;
       view.hits = trackHit(view.hits, hero.hp, tick);
+      if (struck) this.guardIfBlocking(hero, tick);
       const sinceHit = ticksSinceHit(view.hits, tick);
       const pose = { moving: isAlive(hero) && isMoving(hero), ticksSinceHit: sinceHit };
       const frame = unitFrame(UNIT_SHEETS[HERO_STYLE[hero.type].sprite], pose, tick, hero.id);

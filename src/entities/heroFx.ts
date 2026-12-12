@@ -80,6 +80,13 @@ export const FX_SHEETS = {
   burn: { frames: 22, frameWidth: 56, frameHeight: 100, pivotX: 28, pivotY: 94 },
   // A spinning coin, hopping from a killed enemy to the gold in the status bar.
   coin: { frames: 24, frameWidth: 28, frameHeight: 28, pivotX: 14, pivotY: 30 },
+  // Heroes. A column of light where a fallen hero comes back, cut before pixelfx's figure shows in it.
+  'respawn-beam': { frames: 12, frameWidth: 64, frameHeight: 118, pivotX: 32, pivotY: 106 },
+  // Feathers bursting round a hero who goes up a level, faded out at 40 px. Its point is the middle.
+  'feather-burst': { frames: 36, frameWidth: 80, frameHeight: 80, pivotX: 40, pivotY: 40 },
+  // A shield of light in front of Bruno as a blow lands on him while he holds enemies back.
+  // Its point is his feet; the shield stands just in front of him, facing right.
+  'shield-block': { frames: 17, frameWidth: 96, frameHeight: 72, pivotX: 8, pivotY: 64 },
 } satisfies Record<string, FxSheet>;
 
 export type FxName = keyof typeof FX_SHEETS;
@@ -94,12 +101,13 @@ export type FxName = keyof typeof FX_SHEETS;
  * - `chain`: on the spot, turned to face away from where the strike came from (sheets strike from the left).
  * - `beam`: its tip on the spot, turned to face it, cut off where the shooter stands.
  * - `lob`: from the shooter to the spot along an arc, unturned (see `lobHeight`), with a shadow on the floor.
+ * - `guard`: at the hero's feet, upright, facing the spot: mirrored left to right when it is to the left.
  */
 export interface FxUse {
   name: FxName;
   /** How long it plays, in game ticks (60 per second): the whole sheet, or the whole flight. */
   ticks: number;
-  at: 'spot' | 'hero' | 'swing' | 'fly' | 'fan' | 'chain' | 'beam' | 'lob';
+  at: 'spot' | 'hero' | 'swing' | 'fly' | 'fan' | 'chain' | 'beam' | 'lob' | 'guard';
   /** Ticks it takes to fade in at the start and out at the end: for looping sheets, which have neither. */
   fadeTicks?: number;
   delayTicks?: number;
@@ -437,6 +445,36 @@ export function bossArrivalFx(): readonly FxUse[] {
   return BOSS_ARRIVAL_FX;
 }
 
+/** A fallen hero coming back: a column of light at its feet as it appears. */
+const HERO_RESPAWN_FX: FxUse[] = [{ name: 'respawn-beam', ticks: 48, at: 'hero' }];
+
+export function heroRespawnFx(): readonly FxUse[] {
+  return HERO_RESPAWN_FX;
+}
+
+/** A hero going up a level: feathers bursting round its body, over before the notice fades. */
+const HERO_LEVEL_UP_FX: FxUse[] = [{ name: 'feather-burst', ticks: 72, at: 'spot' }];
+
+export function heroLevelUpFx(): readonly FxUse[] {
+  return HERO_LEVEL_UP_FX;
+}
+
+/**
+ * A blow landing on a hero who holds enemies back, by hero type: Bruno, the only
+ * one who blocks, raises a shield of light towards whoever struck. Quick, so a
+ * crowd hitting him in turn shows one at a time (see `HERO_BLOCK_GAP_TICKS`).
+ */
+const HERO_BLOCK_FX: Partial<Record<string, FxUse[]>> = {
+  warrior: [{ name: 'shield-block', ticks: 34, at: 'guard' }],
+};
+
+/** At least this long between two shields on one hero: the one before has finished. */
+export const HERO_BLOCK_GAP_TICKS = 34;
+
+export function heroBlockFx(heroType: string): readonly FxUse[] {
+  return HERO_BLOCK_FX[heroType] ?? NONE;
+}
+
 /** A tower upgraded or specialized: a pillar of gold light rising from its foot, about a second long. */
 const TOWER_UPGRADE_FX: FxUse[] = [{ name: 'upgrade-burst', ticks: 60, at: 'spot' }];
 
@@ -543,6 +581,12 @@ function placeUse(use: FxUse, { fromX, fromY, x, y, radius }: FxAction): FxSpawn
     }
     case 'lob':
       return [{ ...base, x: fromX, y: fromY, toX: x, toY: y, lob: { arc: use.arc ?? 0, lift: use.lift ?? 0 } }];
+    case 'guard': {
+      // Half a turn and mirrored top to bottom: mirrored left to right, still upright.
+      const left = x < fromX;
+      const feetY = fromY + FOOT_DROP;
+      return [{ ...base, x: fromX, y: feetY, toX: fromX, toY: feetY, angle: left ? Math.PI : 0, mirror: left }];
+    }
     case 'fly': {
       const angle = Math.atan2(y - fromY, x - fromX);
       const on = use.overshoot ?? 0;
