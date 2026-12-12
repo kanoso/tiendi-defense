@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { MOTION_CHOICES, motionLabel, motionReduced, nextMotion, parseMotion, type MotionChoice } from './motion';
+import {
+  MOTION_CHOICES,
+  MOTION_TITLE,
+  motionAnswer,
+  motionLabel,
+  motionReduced,
+  nextMotion,
+  parseMotion,
+  type MotionChoice,
+} from './motion';
 
 describe('parseMotion', () => {
   it('reads every saved choice back', () => {
@@ -42,5 +51,13 @@ describe('motionLabel', () => {
     expect(motionLabel('reduced')).toBe('Movimiento reducido: Sí');
     expect(motionLabel('full')).toBe('Movimiento reducido: No');
     for (const choice of MOTION_CHOICES) expect(motionLabel(choice).length).toBeLessThanOrEqual(28);
+  });
+});
+
+describe('motionAnswer', () => {
+  it('names each choice on its own, for the menu where the title stands apart', () => {
+    expect(MOTION_TITLE).toBe('Movimiento reducido');
+    expect(MOTION_CHOICES.map(motionAnswer)).toEqual(['Sistema', 'Sí', 'No']);
+    for (const choice of MOTION_CHOICES) expect(motionLabel(choice)).toBe(`${MOTION_TITLE}: ${motionAnswer(choice)}`);
   });
 });
