@@ -1,5 +1,4 @@
 import type { CastEffectKind } from './abilityEffects';
-import type { SpriteName } from './sprites';
 import type { UnitName } from './units';
 
 // How things look and what they are called on screen. No game rules here.
@@ -22,7 +21,6 @@ export const SLOT_RADIUS = 18;
 
 /** The sprites are 16 px pixel art; these are how many times larger they are drawn. */
 export const HERO_SCALE = 2;
-export const TOWER_ICON_SCALE = 1.5;
 export const GROUND_SCALE = 2;
 
 /** How long a shot stays visible. */
@@ -134,15 +132,25 @@ export const BRANCH_STYLE: Record<string, { color: number }> = {
   desintegrar: { color: 0xff7ad9 },
 };
 
+/** What each kind of tower is called on screen. Each also has art of its own (see `towerArt`). */
+export const TOWER_STYLE: Record<string, { name: string }> = {
+  archery: { name: 'Arquería' },
+  cannon: { name: 'Cañón' },
+  ice: { name: 'Hielo' },
+  arcane: { name: 'Arcana' },
+};
+
+/** The levels a tower has art for: three base levels and the two levels of a branch. */
+export const TOWER_ART_LEVELS = 5;
+
 /**
- * The stone tower at each level, the banner each branch flies over the biggest,
- * and the last level's taller tower with its own banners (see tools/tower-art.py).
+ * Every kind's tower at each level, and the banner each branch hangs on its kind's
+ * two branch levels (see tools/tower-art.py).
  */
 export const TOWER_SPRITES = [
-  'tower-1',
-  'tower-2',
-  'tower-3',
-  'tower-4',
+  ...Object.keys(TOWER_STYLE).flatMap((kind) =>
+    Array.from({ length: TOWER_ART_LEVELS }, (_, level) => `tower-${kind}-${level + 1}`),
+  ),
   ...Object.keys(BRANCH_STYLE).flatMap((branch) => [`banner-${branch}`, `banner5-${branch}`]),
 ];
 
@@ -151,22 +159,15 @@ export const TOWER_ART_SCALE = 2;
 /** How far below the middle of its spot a tower stands: the bottom row of its art. */
 export const TOWER_FOOT = 16;
 
-/** The tower art for a level, and how high above the floor (in screen px) its kind's icon sits on the wall. */
-export function towerArt(level: number, branch: string | null): { body: string; banner: string | null; iconRise: number } {
-  // Level 5 (the second level of a branch) has a tower of its own: taller, with a keep and gold trim.
-  if (level >= 4) {
-    return { body: 'tower-4', banner: branch === null ? null : `banner5-${branch}`, iconRise: 10 * TOWER_ART_SCALE };
-  }
-  const body = level <= 0 ? 'tower-1' : level === 1 ? 'tower-2' : 'tower-3';
-  // In art pixels: the middle of the front wall, under the battlement (and above the door at level 3).
-  const rise = level <= 0 ? 8 : level === 1 ? 10 : 9;
-  return { body, banner: branch === null ? null : `banner-${branch}`, iconRise: rise * TOWER_ART_SCALE };
+/**
+ * The art for a kind of tower at a level (0 to 4): its body, and over it the banner of
+ * its branch, if it has one. Each kind looks different and grows with every level, so
+ * both read at a glance; levels 1 to 3 carry their number (I, II, III) on the front,
+ * and the two branch levels the branch's banner, bigger and gold-edged on the last.
+ */
+export function towerArt(kind: string, level: number, branch: string | null): { body: string; banner: string | null } {
+  const shown = Math.min(Math.max(level, 0), TOWER_ART_LEVELS - 1) + 1;
+  const body = `tower-${kind}-${shown}`;
+  if (branch === null || shown < 4) return { body, banner: null };
+  return { body, banner: shown === 5 ? `banner5-${branch}` : `banner-${branch}` };
 }
-
-/** `icon` sits on the front of the tower. */
-export const TOWER_STYLE: Record<string, { name: string; icon: SpriteName }> = {
-  archery: { name: 'Arquería', icon: 'icon-archery' },
-  cannon: { name: 'Cañón', icon: 'icon-cannon' },
-  ice: { name: 'Hielo', icon: 'icon-ice' },
-  arcane: { name: 'Arcana', icon: 'icon-arcane' },
-};

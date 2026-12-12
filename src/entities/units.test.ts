@@ -164,7 +164,7 @@ describe('towerDepths', () => {
 
   it('draws a tower among the walking units by where it stands: in front of one higher up, behind one lower down', () => {
     const tower = towerDepths(300, height);
-    for (const part of [tower.base, tower.banner, tower.icon]) {
+    for (const part of [tower.base, tower.banner]) {
       expect(part).toBeGreaterThan(unitDepth(299, false, height));
       expect(part).toBeLessThan(unitDepth(301, false, height));
     }
@@ -172,13 +172,12 @@ describe('towerDepths', () => {
 
   it('puts a unit standing on the same row as its foot in front of it', () => {
     const tower = towerDepths(300, height);
-    expect(Math.max(tower.base, tower.banner, tower.icon)).toBeLessThan(unitDepth(300, false, height));
+    expect(Math.max(tower.base, tower.banner)).toBeLessThan(unitDepth(300, false, height));
   });
 
-  it('draws the banner over the tower and the icon over both', () => {
+  it('draws the banner over the tower', () => {
     const tower = towerDepths(300, height);
     expect(tower.banner).toBeGreaterThan(tower.base);
-    expect(tower.icon).toBeGreaterThan(tower.banner);
   });
 
   it('keeps every part of a tower in front of the bodies and bursts on the ground, and behind every flyer', () => {
@@ -186,7 +185,7 @@ describe('towerDepths', () => {
       const tower = towerDepths(feet, height);
       expect(tower.base).toBeGreaterThan(remainsDepth(height, height));
       expect(tower.base).toBeGreaterThan(BURST_DEPTH);
-      expect(tower.icon).toBeLessThan(unitDepth(0, true, height));
+      expect(tower.banner).toBeLessThan(unitDepth(0, true, height));
     }
   });
 });

@@ -18,12 +18,8 @@ CHOSEN = {
         124: "enemy-armored",
         120: "enemy-flyer",
         111: "enemy-boss",
-        116: "icon-ice",
-        129: "icon-arcane",
     },
     "tiny-town": {
-        118: "icon-archery",
-        105: "icon-cannon",
         0: "grass",
         1: "grass-tuft",
         2: "grass-flowers",
