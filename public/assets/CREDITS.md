@@ -100,6 +100,20 @@ licencia está en `fx/LICENSE-pixelfx.txt` y debe acompañar a estos archivos.
 | `spawn-portal.png` | `spawn/spawn-portal` | Llegada de un jefe, en la entrada de su camino | `--sheet --fps 15 --no-actor`, recortado a 88 px |
 | `heal-burst.png` | `pickups/collect-burst` | Curación de Grajo sobre un aliado | `--sheet --no-actor` en verde, recortado a 28 px y cortado a sus primeros 14 cuadros (ver abajo) |
 | `upgrade-burst.png` | `ui/level-up` | Torre mejorada o especializada | `--sheet --no-actor --fps 15` sin el texto, recortado a 34 px y cortado a los cuadros 5 a 19 (ver abajo) |
+| `chill.png` | `status/frozen` | Escarcha a los pies de un enemigo ralentizado o congelado, en bucle | `--sheet --no-actor --fps 15`, sin la figura congelada (ver abajo) |
+| `daze.png` | `status/stunned` | Estrellas sobre la cabeza de un enemigo aturdido (no por hielo), en bucle | `--sheet --no-actor --fps 15`, cortado a 48 × 32 px (ver abajo) |
+| `shatter.png` | `spawn/shatter-death` | Muerte de un enemigo congelado | `--sheet --no-actor --fps 15`, recortado a 32 px y cortado a los cuadros 24 a 45 (ver abajo) |
+| `shatter-steel.png` | `spawn/shatter-death` | Muerte del acorazado | Igual que `shatter.png`, con una paleta de grises de acero (ver abajo) |
+| `soul-rise.png` | `spawn/soul-rise` | Muerte definitiva del esqueleto | `--sheet --no-actor --fps 15`, sin el cadáver oscuro, cortado a los cuadros 7 a 40 (ver abajo) |
+| `burn.png` | `spawn/dissolve-burn` | Muerte por fuego (Meteoro o bala de cañón) | `--sheet --no-actor --fps 15`, cortado a los cuadros 20 a 41 (ver abajo) |
+| `coin.png` | `pickups/coin-spin` | Moneda que salta de cada enemigo muerto al oro | `--sheet --fps 15`, sin la sombra, cortado a 28 × 28 px (ver abajo) |
+| `respawn-beam.png` | `spawn/respawn-beam` | Héroe que vuelve tras caer | `--sheet --no-actor --fps 15`, cortado a sus primeros 12 cuadros (ver abajo) |
+| `feather-burst.png` | `holy/feather-burst` | Héroe que sube de nivel | `--sheet --fps 15`, recortado a 40 px y cortado a sus primeros 36 cuadros (ver abajo) |
+| `shield-block.png` | `impacts/shield-block` | Golpe sobre Bruno mientras frena enemigos | `--sheet --no-actor --fps 15`, cortado a 96 × 72 px (ver abajo) |
+| `butterfly.png` | `critters/butterfly` | Mariposas que cruzan los mapas claros | `--sheet --fps 15`, cada cuadro centrado en la mariposa (ver abajo) |
+| `bird.png` | `critters/bird` | Pájaros que cruzan el mapa | `--sheet --fps 15`, cada cuadro centrado en el pájaro (ver abajo) |
+| `bat.png` | `critters/bat` | Murciélagos que cruzan los mapas oscuros | `--sheet --fps 15`, cada cuadro centrado en el murciélago (ver abajo) |
+| `firework.png` | `explosions/firework-burst` | Fuegos artificiales junto al título de la victoria | `--sheet --no-actor --fps 15`, cortado a 184 × 196 px y a sus primeros 46 cuadros (ver abajo) |
 
 "Recortado a N px" quiere decir que cada cuadro se desvanece hacia el borde del
 radio de la habilidad (N px), para que el efecto no pase del área que afecta.
@@ -192,6 +206,162 @@ node tools/render.mjs arcane/portal --sheet --fps 15 --no-actor --opts '{"palett
 python tools/fx-clamp.py portal.png portal.json portal.png 76 82 24 32
 python tools/fx-cut.py portal.png portal.json horde-portal.png horde-portal.json horde-portal 0 36 44 44 64 68
 ```
+
+`chill.png` es lo que `status/frozen` dibuja alrededor del personaje: la
+escarcha del suelo y los copos que caen. pixelfx dibuja la figura congelada aun
+con `--no-actor`, así que `tools/fx-mask.py` borra la caja de la figura (de
+(21, 12) a (47, 56), salvo las filas del suelo, desde la 54) y los píxeles más
+oscuros que 140, el halo oscuro que la rodeaba. Cada cuadro se corta a la caja de
+60 × 58 px que empieza en (8, 0); el pivote queda en los pies (28, 54). Es un
+bucle: no se desvanece. Se dibuja sobre cada enemigo ralentizado o congelado
+mientras le dura, uno por enemigo y como mucho 40 a la vez:
+
+```
+node tools/render.mjs status/frozen --sheet --no-actor --fps 15
+python tools/fx-mask.py frozen.png frozen.json frozen.png 21 12 47 56 --keep-below 54 --min-light 140
+python tools/fx-cut.py frozen.png frozen.json chill.png chill.json chill 0 30 8 0 60 58
+```
+
+`daze.png` son las estrellas y los pájaros de `status/stunned` que giran sobre
+la cabeza, cortados a la caja de 48 × 32 px que empieza en (6, 0). El pivote
+sigue donde pixelfx pone los pies de su figura (24, 56), por debajo del cuadro:
+el juego lo coloca a 42 px por debajo de la coronilla de cada enemigo, sea del
+tamaño que sea. Con movimiento reducido las dos superposiciones se quedan quietas
+en su primer cuadro:
+
+```
+node tools/render.mjs status/stunned --sheet --no-actor --fps 15
+python tools/fx-cut.py stunned.png stunned.json daze.png daze.json daze 0 30 6 0 48 32
+```
+
+No hay en el juego estados de descarga, veneno ni quemadura que duren (el Rayo y
+la Tormenta arcana golpean y ya), así que `lightning/electrified`,
+`shadow/curse` y `nature/poison-cloud` no se usan.
+
+Las muertes cambian según el enemigo y lo que lo mató: el jefe sigue con su
+explosión oscura; un enemigo que muere congelado se rompe como el hielo
+(`shatter.png`); uno muerto por fuego (el Meteoro de Orlan o la bala de una torre
+de cañón) arde (`burn.png`), cuando cae el fuego; el acorazado se rompe como su
+armadura (`shatter-steel.png`); el esqueleto, cuando cae para siempre, suelta su
+alma (`soul-rise.png`), y los demás siguen haciéndose humo (`poof.png`). Como
+mucho 12 de estas muertes a la vez: las demás, humo. Todas tienen el pivote en
+los pies.
+
+`shatter.png` empieza cuando la figura de hielo de `spawn/shatter-death` estalla
+(pixelfx la dibuja aun con `--no-actor`; los cuadros de antes la muestran): los
+fragmentos y el polvo, recortados a 32 px alrededor de (84, 76), cuadros 24 a 45
+cortados a la caja de 72 × 72 px que empieza en (48, 20), y los 6 últimos
+desvanecidos. `shatter-steel.png` es lo mismo con la paleta
+`["#16181d","#2a2e36","#454b56","#666d7a","#8e95a2","#b9bfca","#e2e6ec","#ffffff"]`:
+
+```
+node tools/render.mjs spawn/shatter-death --sheet --no-actor --fps 15
+python tools/fx-clamp.py shatter-death.png shatter-death.json shatter-death.png 84 76 22 32
+python tools/fx-cut.py shatter-death.png shatter-death.json shatter.png shatter.json shatter 24 22 48 20 72 72 --fade 6
+```
+
+`soul-rise.png` es el alma que sube de `spawn/soul-rise`, sin la silueta oscura
+del cadáver que pixelfx deja en el suelo (el juego ya deja el cuerpo):
+`tools/fx-mask.py` sin caja borra los píxeles más oscuros que 70. Cuadros 7 a 40,
+cortados a la caja de 64 × 122 px que empieza en (16, 14), y los 6 últimos
+desvanecidos:
+
+```
+node tools/render.mjs spawn/soul-rise --sheet --no-actor --fps 15
+python tools/fx-mask.py soul-rise.png soul-rise.json soul-rise.png 0 0 -1 -1 --min-light 70
+python tools/fx-cut.py soul-rise.png soul-rise.json soul-rise.png soul-rise.json soul-rise 7 34 16 14 64 122 --fade 6
+```
+
+`burn.png` es la bola de fuego y el primer humo de `spawn/dissolve-burn`, desde
+que la figura que pixelfx quema (aun con `--no-actor`) ya no se ve: cuadros 20 a
+41, cortados a la caja de 56 × 100 px que empieza en (20, 6), y los 8 últimos
+desvanecidos. El juego lo retrasa hasta que cae el fuego: la roca del Meteoro (24
+ticks después del lanzamiento, el cuadro 12 de `meteor.png`) o la bala de cañón:
+
+```
+node tools/render.mjs spawn/dissolve-burn --sheet --no-actor --fps 15
+python tools/fx-cut.py dissolve-burn.png dissolve-burn.json burn.png burn.json burn 20 22 20 6 56 100 --fade 8
+```
+
+`coin.png` es la moneda que gira de `pickups/coin-spin`, sin su sombra en el
+suelo (los píxeles más oscuros que 60), cortada a la caja de 28 × 28 px que
+empieza en (14, 18). Cada enemigo muerto lanza una que salta, en arco y girando,
+hasta el oro de la barra de estado, y se desvanece al llegar; el número de oro es
+el del juego, como antes. Como mucho 6 a la vez, y ninguna con movimiento
+reducido:
+
+```
+node tools/render.mjs pickups/coin-spin --sheet --fps 15
+python tools/fx-mask.py coin-spin.png coin-spin.json coin-spin.png 0 0 -1 -1 --min-light 60
+python tools/fx-cut.py coin-spin.png coin-spin.json coin.png coin.json coin 0 24 14 18 28 28
+```
+
+`respawn-beam.png` es la columna de luz de `spawn/respawn-beam` donde vuelve un
+héroe caído, a sus pies. Se queda con los cuadros 0 a 11, antes de que aparezca
+dentro la figura gris de pixelfx (el héroe del juego aparece ahí mismo), cada uno
+cortado a la caja de 64 × 118 px que empieza en (32, 30), y los 4 últimos se
+desvanecen; el pivote queda en los pies (32, 106):
+
+```
+node tools/render.mjs spawn/respawn-beam --sheet --no-actor --fps 15
+python tools/fx-cut.py respawn-beam.png respawn-beam.json respawn-beam.png respawn-beam.json respawn-beam 0 12 32 30 64 118 --fade 4
+```
+
+`feather-burst.png` son las plumas de `holy/feather-burst` alrededor del héroe que
+sube de nivel, junto al aviso. Se recorta a 40 px alrededor de su centro (80, 60)
+y se queda con los cuadros 0 a 35, cada uno cortado a la caja de 80 × 80 px que
+empieza en (40, 20); los 8 últimos se desvanecen. El pivote es el centro:
+
+```
+node tools/render.mjs holy/feather-burst --sheet --fps 15
+python tools/fx-clamp.py feather-burst.png feather-burst.json feather-burst.png 80 60 30 40
+python tools/fx-cut.py feather-burst.png feather-burst.json feather-burst.png feather-burst.json feather-burst 0 36 40 20 80 80 --fade 8
+```
+
+`shield-block.png` es el escudo de luz de `impacts/shield-block`, que Bruno (el
+único héroe que frena enemigos) levanta cuando un golpe le llega mientras los
+frena, hacia quien golpea (el juego lo refleja si viene por la izquierda), uno a
+la vez. Cada cuadro se corta a la caja de 96 × 72 px que empieza en (32, 24); el
+pivote queda en los pies del héroe (8, 64):
+
+```
+node tools/render.mjs impacts/shield-block --sheet --no-actor --fps 15
+python tools/fx-cut.py shield-block.png shield-block.json shield-block.png shield-block.json shield-block 0 17 32 24 96 72
+```
+
+`butterfly.png`, `bird.png` y `bat.png` son los bichos de pixelfx que cruzan el
+mapa de vez en cuando (como mucho 2 a la vez): mariposas y pájaros en la Pradera,
+el Desfiladero y la Encrucijada; murciélagos en el Pantano, y murciélagos y
+pájaros en la Fortaleza. En pixelfx vuelan en círculos dentro de su cuadro, así
+que `tools/fx-center.py` corta cada cuadro a una caja centrada en el bicho (en
+sus píxeles con opacidad 200 o más) y el juego lo mueve. Vuelan por debajo de
+las unidades vivas y algo transparentes, para no tapar a ningún enemigo; no
+reciben clics, y con movimiento reducido no aparecen:
+
+```
+node tools/render.mjs critters/butterfly --sheet --fps 15
+python tools/fx-center.py butterfly.png butterfly.json butterfly.png butterfly.json butterfly 44 34
+node tools/render.mjs critters/bird --sheet --fps 15
+python tools/fx-center.py bird.png bird.json bird.png bird.json bird 40 32
+node tools/render.mjs critters/bat --sheet --fps 15
+python tools/fx-center.py bat.png bat.json bat.png bat.json bat 68 40
+```
+
+`firework.png` es `explosions/firework-burst`: cuatro estallan uno tras otro a
+los lados del título de una victoria, junto a las estrellas, lejos de sus letras y
+de los botones de debajo (no reciben clics). Se queda con los cuadros 0 a 45
+(el cohete, el estallido y las chispas que caen), cada uno cortado a la caja de
+184 × 196 px que empieza en (24, 40), y los 6 últimos se desvanecen; el pivote
+queda donde estalla (96, 60). Con movimiento reducido no hay fuegos:
+
+```
+node tools/render.mjs explosions/firework-burst --sheet --no-actor --fps 15
+python tools/fx-cut.py firework-burst.png firework-burst.json firework.png firework.json firework 0 46 24 40 184 196 --fade 6
+```
+
+`fire/torch` no se usa: el arte de las torres (`tools/tower-art.py`) no tiene
+antorchas ni braseros donde ponerlo, y una llama dibujada a 1x sobre torres a 2x
+quedaría fuera de escala.
 
 `arcane-beam.png` se exportó con el rayo más largo que el de pixelfx, para que
 llegue tan lejos como dispara Desintegrar (200 px): en

@@ -3,6 +3,9 @@ import {
   BURST_TICKS,
   burstAge,
   celebrationEndMs,
+  FIREWORK_TICKS,
+  fireworkBursts,
+  fireworksEndMs,
   popScale,
   sparkOffsets,
   starPopTimes,
@@ -21,10 +24,15 @@ const SPARKS = 8;
 const SPARK_SIZE = 4;
 const SPARK_OUTLINE = 0x1b1f17;
 const BURST = 'upgrade-burst';
+const FIREWORK = 'firework';
+/** The sparks drawn for a firework until its sheet has loaded. */
+const FIREWORK_SPARK_COLOR = 0xff86e6;
 
 interface Burst {
+  /** The golden burst under a star, or a firework beside the title. */
+  sheet: typeof BURST | typeof FIREWORK;
   x: number;
-  /** Where the burst stands: the bottom of what it rises from. */
+  /** Where the burst stands: the bottom of what it rises from; for a firework, where it bursts. */
   y: number;
   startMs: number;
   image: Phaser.GameObjects.Image | null;
@@ -33,9 +41,9 @@ interface Burst {
 /**
  * The stars of a won game popping into the end title one by one, each with a
  * golden burst (the tower upgrade sheet, at 1x; hand-drawn sparks until it has
- * loaded). Only drawn: nothing in it takes input, so the buttons under the
- * title work from the first moment. With reduced motion the stars are simply
- * there, and nothing bursts.
+ * loaded), and a few fireworks going off to each side of the title. Only drawn:
+ * nothing in it takes input, so the buttons under the title work from the first
+ * moment. With reduced motion the stars are simply there, and nothing bursts.
  */
 export class VictoryCelebration {
   private startMs = 0;
@@ -100,7 +108,7 @@ export class VictoryCelebration {
     this.popped = 0;
     if (reduced) return;
     this.running = true;
-    this.endMs = nowMs + celebrationEndMs(earned);
+    this.endMs = nowMs + Math.max(celebrationEndMs(earned), fireworksEndMs());
     this.sparks = this.scene.add.graphics().setDepth(BURST_DEPTH);
     // A burst at each end of the title as it appears.
     const foot = title.y + title.height / 2 - stroke;
@@ -110,6 +118,10 @@ export class VictoryCelebration {
     // And one under each earned star as it pops.
     for (const star of this.stars) {
       if (star.popAtMs !== null) this.addBurst(star.text.x, foot, star.popAtMs);
+    }
+    // Fireworks to each side, clear of the title and the buttons under it.
+    for (const firework of fireworkBursts(title.x, title.y)) {
+      this.addBurst(firework.x, firework.y, nowMs + firework.atMs, FIREWORK);
     }
   }
 
@@ -149,38 +161,49 @@ export class VictoryCelebration {
     this.sparks = null;
   }
 
-  private addBurst(x: number, y: number, startMs: number): void {
-    this.bursts.push({ x: Math.round(x), y: Math.round(y), startMs, image: null });
+  private addBurst(x: number, y: number, startMs: number, sheet: Burst['sheet'] = BURST): void {
+    this.bursts.push({ sheet, x: Math.round(x), y: Math.round(y), startMs, image: null });
+  }
+
+  /** The fireworks as drawn, for the browser tests. */
+  describeFireworksForTests(): { x: number; y: number; visible: boolean }[] {
+    return this.bursts
+      .filter((burst) => burst.sheet === FIREWORK)
+      .map((burst) => ({ x: burst.x, y: burst.y, visible: burst.image?.visible ?? false }));
   }
 
   private drawBursts(nowMs: number): void {
-    const sheet = FX_SHEETS[BURST];
-    const key = fxTextureKey(BURST);
-    const hasSheet = this.scene.textures.exists(key);
     this.sparks?.clear();
     for (const burst of this.bursts) {
+      const firework = burst.sheet === FIREWORK;
+      const sheet = FX_SHEETS[burst.sheet];
+      const key = fxTextureKey(burst.sheet);
+      const ticks = firework ? FIREWORK_TICKS : BURST_TICKS;
       const age = burstAge(nowMs, burst.startMs);
-      const frame = fxFrame(sheet, BURST_TICKS, age);
+      const frame = fxFrame(sheet, ticks, age);
       if (frame === null) {
         burst.image?.setVisible(false);
         continue;
       }
-      if (hasSheet) {
+      if (this.scene.textures.exists(key)) {
         burst.image ??= this.scene.add
-          .image(burst.x, burst.y, key, fxFrameName(BURST, 0))
+          .image(burst.x, burst.y, key, fxFrameName(burst.sheet, 0))
           .setOrigin(sheet.pivotX / sheet.frameWidth, sheet.pivotY / sheet.frameHeight)
           .setDepth(BURST_DEPTH);
-        burst.image.setFrame(fxFrameName(BURST, frame)).setVisible(true);
+        burst.image.setFrame(fxFrameName(burst.sheet, frame)).setVisible(true);
       } else if (this.sparks) {
-        // The middle of the sparks sits where the sheet's light would rise to.
-        const middleY = burst.y - 24;
-        const alpha = 1 - age / BURST_TICKS;
-        for (const spark of sparkOffsets(age, SPARKS)) {
+        // The sparks' age runs over the burst's own ticks, so a firework's last as long as it would.
+        const sparkAge = Math.floor((age * BURST_TICKS) / ticks);
+        // The middle of the sparks sits where the sheet's light would rise to; a firework's where it bursts.
+        const middleY = firework ? burst.y : burst.y - 24;
+        const alpha = 1 - sparkAge / BURST_TICKS;
+        const color = firework ? FIREWORK_SPARK_COLOR : SPARK_COLOR;
+        for (const spark of sparkOffsets(sparkAge, SPARKS)) {
           const x = burst.x + spark.x - SPARK_SIZE / 2;
           const y = middleY + spark.y - SPARK_SIZE / 2;
           // Outlined like the sprites, so a spark reads on the grass.
           this.sparks.fillStyle(SPARK_OUTLINE, alpha).fillRect(x - 1, y - 1, SPARK_SIZE + 2, SPARK_SIZE + 2);
-          this.sparks.fillStyle(SPARK_COLOR, alpha).fillRect(x, y, SPARK_SIZE, SPARK_SIZE);
+          this.sparks.fillStyle(color, alpha).fillRect(x, y, SPARK_SIZE, SPARK_SIZE);
         }
       }
     }

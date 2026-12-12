@@ -16,6 +16,18 @@ import {
   heroShotBolt,
   heroShotFx,
   enemyDeathFx,
+  plainDeathFx,
+  isShowyDeath,
+  MAX_SHOWY_DEATHS,
+  fireImpactTicks,
+  METEOR_IMPACT_TICKS,
+  coinHopSpawns,
+  COIN_HOP_TICKS,
+  heroBlockFx,
+  HERO_BLOCK_GAP_TICKS,
+  heroLevelUpFx,
+  heroRespawnFx,
+  MAX_COINS,
   CANNON_BLAST_RADIUS,
   SHOT_BOLT_TICKS,
   towerShotFx,
@@ -37,6 +49,8 @@ import {
   type FxSpawn,
   type FxUse,
 } from './heroFx';
+import { CRITTER_LOOK } from './critters';
+import { STATUS_FX } from './statusFx';
 import { TOWER_FOOT } from './styles';
 import { FOOT_DROP } from './units';
 
@@ -459,16 +473,143 @@ describe('fxCrop', () => {
 });
 
 describe('enemy deaths', () => {
-  it('puffs every enemy away, and the boss goes up in something bigger', () => {
-    for (const type of Object.keys(sharedRules.enemyTypes)) {
-      const expected = type === 'boss' ? 'dark-explosion' : 'poof';
-      expect(enemyDeathFx(type)).toMatchObject([{ name: expected, at: 'spot' }]);
+  it('puffs most enemies away, and the boss goes up in something bigger', () => {
+    for (const type of ['soldier', 'runner', 'flyer', 'shaman', 'big_zombie', 'tiny_zombie', 'ogre']) {
+      expect(enemyDeathFx(type)).toMatchObject([{ name: 'poof', at: 'spot' }]);
     }
+    expect(enemyDeathFx('boss')).toMatchObject([{ name: 'dark-explosion', at: 'spot' }]);
+  });
+
+  it('gives the armored enemy a steel shatter and the skeleton a rising ghost', () => {
+    expect(names(enemyDeathFx('armored'))).toEqual(['shatter-steel']);
+    expect(names(enemyDeathFx('skeleton'))).toEqual(['soul-rise']);
+  });
+
+  it('shatters any enemy killed while frozen, and burns one killed by fire', () => {
+    for (const type of ['soldier', 'armored', 'skeleton', 'flyer']) {
+      expect(names(enemyDeathFx(type, 'frozen'))).toEqual(['shatter']);
+      expect(names(enemyDeathFx(type, 'burn'))).toEqual(['burn']);
+    }
+  });
+
+  it('keeps the boss its own blast however it dies', () => {
+    expect(names(enemyDeathFx('boss', 'frozen'))).toEqual(['dark-explosion']);
+    expect(names(enemyDeathFx('boss', 'burn'))).toEqual(['dark-explosion']);
   });
 
   it('keeps the everyday puff short: many enemies die at once', () => {
     const [poof] = enemyDeathFx('soldier');
     expect(poof.ticks).toBeLessThanOrEqual(60);
+    expect(names(plainDeathFx())).toEqual(['poof']);
+  });
+
+  it('keeps the showy deaths short too, and counts only them against their cap', () => {
+    for (const cause of ['frozen', 'burn', null] as const) {
+      for (const type of ['soldier', 'armored', 'skeleton']) {
+        for (const use of enemyDeathFx(type, cause)) {
+          expect(use.ticks).toBeLessThanOrEqual(90);
+          expect(isShowyDeath(use.name)).toBe(use.name !== 'poof');
+        }
+      }
+    }
+    expect(isShowyDeath('dark-explosion')).toBe(false);
+    expect(MAX_SHOWY_DEATHS).toBeGreaterThan(0);
+  });
+
+  it('plays each death through all of its frames at no more than 30 a second', () => {
+    for (const use of [...enemyDeathFx('armored'), ...enemyDeathFx('skeleton'), ...enemyDeathFx('soldier', 'frozen'), ...enemyDeathFx('soldier', 'burn')]) {
+      expect(use.ticks).toBeGreaterThanOrEqual(FX_SHEETS[use.name].frames * 2);
+    }
+  });
+
+  it('stays the size of a unit: the deaths of the everyday enemies are no wider than the puff', () => {
+    for (const name of ['shatter', 'shatter-steel', 'soul-rise', 'burn'] as const) {
+      expect(FX_SHEETS[name].frameWidth).toBeLessThanOrEqual(FX_SHEETS.poof.frameWidth);
+    }
+  });
+});
+
+describe('fire', () => {
+  it('lands with the meteor\'s rock, a moment after the cast', () => {
+    expect(fireImpactTicks(heroAbilityFx('mage', 0))).toBe(METEOR_IMPACT_TICKS);
+    expect(METEOR_IMPACT_TICKS).toBeLessThan(heroAbilityFx('mage', 0)[0].ticks);
+  });
+
+  it('lands with a cannon\'s ball, for every cannon', () => {
+    for (const branch of [null, 'mortero', 'bombarda']) {
+      expect(fireImpactTicks(towerShotFx('cannon', branch))).toBe(towerShotLanding('cannon', branch));
+    }
+  });
+
+  it('is in nothing else', () => {
+    expect(fireImpactTicks(heroAbilityFx('mage', 1))).toBeNull();
+    expect(fireImpactTicks(heroShotFx('mage'))).toBeNull();
+    expect(fireImpactTicks(towerShotFx('archery', null))).toBeNull();
+    expect(fireImpactTicks(towerShotFx('arcane', 'rayo'))).toBeNull();
+  });
+});
+
+describe('coin hops', () => {
+  const from = { x: 500, y: 400 };
+  const to = { x: 200, y: 40 };
+
+  it('hop from the feet of the enemy to the gold counter', () => {
+    const [coin] = coinHopSpawns(from, to);
+    expect(coin).toMatchObject({ name: 'coin', x: 500, y: 400, toX: 200, toY: 40, ticks: COIN_HOP_TICKS });
+    expect(fxPosition(coin, 0)).toEqual({ x: 500, y: 400 });
+    expect(fxPosition(coin, COIN_HOP_TICKS)).toEqual({ x: 200, y: 40 });
+  });
+
+  it('are thrown up over their straight path on the way', () => {
+    const [coin] = coinHopSpawns(from, to);
+    const half = fxPosition(coin, COIN_HOP_TICKS / 2);
+    expect(half.y).toBeLessThan((from.y + to.y) / 2);
+  });
+
+  it('fade out as they reach the counter, and are quick and few', () => {
+    const [coin] = coinHopSpawns(from, to);
+    expect(fxAlpha(coin, COIN_HOP_TICKS - 1)).toBeLessThan(0.2);
+    expect(COIN_HOP_TICKS).toBeLessThanOrEqual(60);
+    expect(MAX_COINS).toBeLessThanOrEqual(8);
+  });
+
+  it('spin through every frame of the coin on the way', () => {
+    const [coin] = coinHopSpawns(from, to);
+    const frames = new Set(Array.from({ length: COIN_HOP_TICKS }, (_, age) => fxFrame(FX_SHEETS.coin, coin.ticks, age)));
+    expect(frames.size).toBe(FX_SHEETS.coin.frames);
+  });
+});
+
+describe('hero moments', () => {
+  it('lights a column at the feet of a hero who comes back', () => {
+    const [beam] = fxSpawns(heroRespawnFx(), { fromX: 300, fromY: 200, x: 300, y: 200, radius: 0 });
+    expect(beam).toMatchObject({ name: 'respawn-beam', x: 300, y: 200 + FOOT_DROP, angle: 0 });
+  });
+
+  it('bursts feathers round the body of a hero going up a level, no wider than its reach', () => {
+    const [burst] = fxSpawns(heroLevelUpFx(), { fromX: 300, fromY: 200, x: 300, y: 200, radius: 0 });
+    expect(burst).toMatchObject({ name: 'feather-burst', x: 300, y: 200 });
+    expect(FX_SHEETS['feather-burst'].frameWidth).toBeLessThanOrEqual(80);
+    expect(burst.ticks).toBeLessThanOrEqual(90);
+  });
+
+  it('only gives a shield to the heroes who hold enemies back', () => {
+    for (const [type, hero] of Object.entries(sharedRules.heroTypes)) {
+      expect(heroBlockFx(type).length > 0, type).toBe(hero.blockCount > 0);
+    }
+    expect(names(heroBlockFx('warrior'))).toEqual(['shield-block']);
+  });
+
+  it('raises the shield at the feet, facing whoever struck, and always upright', () => {
+    const right = fxSpawns(heroBlockFx('warrior'), { fromX: 300, fromY: 200, x: 330, y: 190, radius: 0 })[0];
+    expect(right).toMatchObject({ x: 300, y: 200 + FOOT_DROP, angle: 0, mirror: false });
+    const left = fxSpawns(heroBlockFx('warrior'), { fromX: 300, fromY: 200, x: 270, y: 230, radius: 0 })[0];
+    // Half a turn and mirrored top to bottom is mirrored left to right: still upright.
+    expect(left).toMatchObject({ x: 300, y: 200 + FOOT_DROP, angle: Math.PI, mirror: true });
+  });
+
+  it('is over before the next shield may rise', () => {
+    expect(heroBlockFx('warrior')[0].ticks).toBeLessThanOrEqual(HERO_BLOCK_GAP_TICKS);
   });
 });
 
@@ -680,7 +821,9 @@ describe('FX_SHEETS', () => {
       ...names(towerShotFx(type, null)),
       ...(tower.branches ?? []).flatMap((branch) => names(towerShotFx(type, branch.id))),
     ]);
-    const enemies = Object.keys(sharedRules.enemyTypes).flatMap((type) => names(enemyDeathFx(type)));
+    const enemies = Object.keys(sharedRules.enemyTypes).flatMap((type) =>
+      (['frozen', 'burn', null] as const).flatMap((cause) => names(enemyDeathFx(type, cause))),
+    );
     const used = new Set([
       ...HERO_TYPES.flatMap((type) => [
         ...names(heroShotFx(type)),
@@ -693,6 +836,18 @@ describe('FX_SHEETS', () => {
       ...names(towerUpgradeFx()),
       // The portals at the gates (see `entities/gates.ts`).
       'horde-portal',
+      // A hero coming back, going up a level, and blocking a blow.
+      ...names(heroRespawnFx()),
+      ...names(heroLevelUpFx()),
+      ...HERO_TYPES.flatMap((type) => names(heroBlockFx(type))),
+      // The coin hopping to the gold counter from every kill.
+      ...coinHopSpawns({ x: 0, y: 0 }, { x: 1, y: 1 }).map((spawn) => spawn.name),
+      // The fireworks of a won game (see `victoryCelebration.ts`).
+      'firework',
+      // The creatures crossing the map (see `critters.ts`).
+      ...Object.values(CRITTER_LOOK).map((look) => look.name),
+      // The status overlays on the enemies (see `statusFx.ts`).
+      ...Object.values(STATUS_FX).map((look) => look.name),
     ]);
     expect([...used].sort()).toEqual(Object.keys(FX_SHEETS).sort());
   });

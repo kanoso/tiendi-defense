@@ -1,0 +1,1051 @@
+{
+ "frames": [
+  {
+   "filename": "firework 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 1",
+   "frame": {
+    "x": 184,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 2",
+   "frame": {
+    "x": 368,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 3",
+   "frame": {
+    "x": 552,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 4",
+   "frame": {
+    "x": 736,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 5",
+   "frame": {
+    "x": 920,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 6",
+   "frame": {
+    "x": 1104,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 7",
+   "frame": {
+    "x": 1288,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 8",
+   "frame": {
+    "x": 0,
+    "y": 196,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 9",
+   "frame": {
+    "x": 184,
+    "y": 196,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 10",
+   "frame": {
+    "x": 368,
+    "y": 196,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 11",
+   "frame": {
+    "x": 552,
+    "y": 196,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 12",
+   "frame": {
+    "x": 736,
+    "y": 196,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 13",
+   "frame": {
+    "x": 920,
+    "y": 196,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 14",
+   "frame": {
+    "x": 1104,
+    "y": 196,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 15",
+   "frame": {
+    "x": 1288,
+    "y": 196,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 16",
+   "frame": {
+    "x": 0,
+    "y": 392,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 17",
+   "frame": {
+    "x": 184,
+    "y": 392,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 18",
+   "frame": {
+    "x": 368,
+    "y": 392,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 19",
+   "frame": {
+    "x": 552,
+    "y": 392,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 20",
+   "frame": {
+    "x": 736,
+    "y": 392,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 21",
+   "frame": {
+    "x": 920,
+    "y": 392,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 22",
+   "frame": {
+    "x": 1104,
+    "y": 392,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 23",
+   "frame": {
+    "x": 1288,
+    "y": 392,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 24",
+   "frame": {
+    "x": 0,
+    "y": 588,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 25",
+   "frame": {
+    "x": 184,
+    "y": 588,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 26",
+   "frame": {
+    "x": 368,
+    "y": 588,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 27",
+   "frame": {
+    "x": 552,
+    "y": 588,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 28",
+   "frame": {
+    "x": 736,
+    "y": 588,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 29",
+   "frame": {
+    "x": 920,
+    "y": 588,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 30",
+   "frame": {
+    "x": 1104,
+    "y": 588,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 31",
+   "frame": {
+    "x": 1288,
+    "y": 588,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 32",
+   "frame": {
+    "x": 0,
+    "y": 784,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 33",
+   "frame": {
+    "x": 184,
+    "y": 784,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 34",
+   "frame": {
+    "x": 368,
+    "y": 784,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 35",
+   "frame": {
+    "x": 552,
+    "y": 784,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 36",
+   "frame": {
+    "x": 736,
+    "y": 784,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 37",
+   "frame": {
+    "x": 920,
+    "y": 784,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 38",
+   "frame": {
+    "x": 1104,
+    "y": 784,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 39",
+   "frame": {
+    "x": 1288,
+    "y": 784,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 40",
+   "frame": {
+    "x": 0,
+    "y": 980,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 41",
+   "frame": {
+    "x": 184,
+    "y": 980,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 42",
+   "frame": {
+    "x": 368,
+    "y": 980,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 43",
+   "frame": {
+    "x": 552,
+    "y": 980,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 44",
+   "frame": {
+    "x": 736,
+    "y": 980,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  },
+  {
+   "filename": "firework 45",
+   "frame": {
+    "x": 920,
+    "y": 980,
+    "w": 184,
+    "h": 196
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 196
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 196
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "firework.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1472,
+   "h": 1176
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "firework",
+    "from": 0,
+    "to": 45,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "explosions/firework-burst",
+   "name": "Firework burst",
+   "fps": 15,
+   "loop": false,
+   "frames": 46,
+   "frameSize": [
+    184,
+    196
+   ],
+   "pivot": [
+    96,
+    60
+   ],
+   "columns": 8
+  }
+ }
+}
