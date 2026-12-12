@@ -106,6 +106,7 @@ interface Menu {
   available: number;
   mode: string;
   modeButtons: { id: string; selected: boolean; x: number; y: number }[];
+  motionButtons: { id: string; selected: boolean; x: number; y: number }[];
   difficultyButtons: { id: string; selected: boolean; x: number; y: number }[];
   heroTiles: { heroType: string; rank: number; cost: number | null; x: number; y: number }[];
 }
@@ -118,6 +119,7 @@ function menu(page: Page): Promise<Menu> {
       available: scene.available,
       mode: scene.mode,
       modeButtons: scene.modeButtons,
+      motionButtons: scene.motionButtons,
       difficultyButtons: scene.difficultyButtons,
       heroTiles: scene.heroTiles,
     };
@@ -407,5 +409,59 @@ test.describe('playing a map', () => {
     await expect.poll(async () => (await snapshot(page)).paused).toBe(true);
     await page.keyboard.press('Enter');
     await expect.poll(() => isShowing(page, 'menu')).toBe(true);
+  });
+});
+
+test.describe('reduced motion in the menu', () => {
+  // Co-op games have no pause screen, so the menu offers the option too; both
+  // places keep the same choice.
+  const selectedMotion = async (page: Page) =>
+    (await menu(page)).motionButtons.find((button) => button.selected)?.id;
+  const motionInGame = (page: Page) =>
+    page.evaluate(() => {
+      const scene: any = (window as any).__game.scene.getScene('game');
+      return { choice: scene.motion, reduces: scene.reducesMotion(), label: scene.controls.motion.text };
+    });
+
+  test('a choice made in the menu is remembered and reaches the game', async ({ page }) => {
+    await openMenu(page);
+    const state = await menu(page);
+    expect(state.motionButtons.map((button) => button.id)).toEqual(['system', 'reduced', 'full']);
+    expect(await selectedMotion(page)).toBe('system');
+
+    const reduced = state.motionButtons[1];
+    await clickMap(page, reduced.x, reduced.y);
+    await expect.poll(() => selectedMotion(page)).toBe('reduced');
+
+    await openMenu(page);
+    expect(await selectedMotion(page)).toBe('reduced');
+
+    await clickMap(page, (await cards(page))[0].x, (await cards(page))[0].y);
+    await waitForGame(page);
+    expect(await motionInGame(page)).toEqual({
+      choice: 'reduced',
+      reduces: true,
+      label: 'Movimiento reducido: Sí',
+    });
+  });
+
+  test('a choice made on the pause screen shows in the menu', async ({ page }) => {
+    await openMenu(page);
+    await clickMap(page, (await cards(page))[0].x, (await cards(page))[0].y);
+    await waitForGame(page);
+    await page.keyboard.press('P');
+    await expect.poll(async () => (await snapshot(page)).paused).toBe(true);
+    const center = await page.evaluate(() => {
+      const { x, y } = (window as any).__game.scene.getScene('game').controls.motion.getCenter();
+      return { x, y };
+    });
+    // Sistema, then Sí, then No.
+    await clickMap(page, center.x, center.y);
+    await clickMap(page, center.x, center.y);
+    await expect.poll(async () => (await motionInGame(page)).choice).toBe('full');
+
+    await page.keyboard.press('Enter');
+    await expect.poll(() => isShowing(page, 'menu')).toBe(true);
+    await expect.poll(() => selectedMotion(page)).toBe('full');
   });
 });

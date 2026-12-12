@@ -1,11 +1,12 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import { mergeProgress } from '../src/progress/merge';
 import { CODE_LENGTH, CODE_LETTERS, normalizeCode } from '../src/progress/playerCode';
 import { emptyProgress, parseProgress, serializeProgress, type Progress } from '../src/progress/progress';
 import { newerSavedGame, parseSavedGame, type SavedGame } from '../src/progress/savedGame';
+import { readFileInTurn, writeFileAtomic } from './atomicWrite';
 import { verifyGoogleIdToken, type GoogleKeys } from './google';
 
 export { normalizeCode };
@@ -64,7 +65,7 @@ export class AccountStore {
   async load(key: string): Promise<Account | null> {
     let text: string;
     try {
-      text = await readFile(this.fileOf(key), 'utf8');
+      text = await readFileInTurn(this.fileOf(key));
     } catch {
       return null;
     }
@@ -99,14 +100,10 @@ export class AccountStore {
 
   private async write(key: string, account: Account): Promise<Account> {
     await mkdir(this.dir, { recursive: true });
-    const file = this.fileOf(key);
-    // Written aside and then moved into place: a crash never leaves half a file.
-    const temporary = `${file}.${process.pid}.${Date.now()}.tmp`;
-    await writeFile(
-      temporary,
+    await writeFileAtomic(
+      this.fileOf(key),
       JSON.stringify({ progress: JSON.parse(serializeProgress(account.progress)), updatedAt: account.updatedAt }),
     );
-    await rename(temporary, file);
     return account;
   }
 
@@ -137,7 +134,7 @@ export class SavedGameStore {
 
   async load(accountKey: string): Promise<SavedGame | null> {
     try {
-      return parseSavedGame(JSON.parse(await readFile(this.fileOf(accountKey), 'utf8')));
+      return parseSavedGame(JSON.parse(await readFileInTurn(this.fileOf(accountKey))));
     } catch {
       return null;
     }
@@ -149,10 +146,7 @@ export class SavedGameStore {
       const kept = newerSavedGame(await this.load(accountKey), game)!;
       if (kept === game) {
         await mkdir(this.dir, { recursive: true });
-        const file = this.fileOf(accountKey);
-        const temporary = `${file}.${process.pid}.${Date.now()}.tmp`;
-        await writeFile(temporary, JSON.stringify(game));
-        await rename(temporary, file);
+        await writeFileAtomic(this.fileOf(accountKey), JSON.stringify(game));
       }
       return kept;
     });

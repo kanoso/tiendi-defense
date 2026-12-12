@@ -22,9 +22,17 @@ export function nextMotion(choice: MotionChoice): MotionChoice {
   return MOTION_CHOICES[(MOTION_CHOICES.indexOf(choice) + 1) % MOTION_CHOICES.length];
 }
 
+/** What the option is called, over its choices in the menu and before the answer on the pause screen. */
+export const MOTION_TITLE = 'Movimiento reducido';
+
 const ANSWER: Record<MotionChoice, string> = { system: 'Sistema', reduced: 'Sí', full: 'No' };
+
+/** The choice alone, for a button of its own. */
+export function motionAnswer(choice: MotionChoice): string {
+  return ANSWER[choice];
+}
 
 /** Text for the button that changes it. */
 export function motionLabel(choice: MotionChoice): string {
-  return `Movimiento reducido: ${ANSWER[choice]}`;
+  return `${MOTION_TITLE}: ${motionAnswer(choice)}`;
 }
