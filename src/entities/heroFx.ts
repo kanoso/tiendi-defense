@@ -62,6 +62,13 @@ export const FX_SHEETS = {
   'spawn-portal': { frames: 58, frameWidth: 208, frameHeight: 150, pivotX: 104, pivotY: 122 },
   'heal-burst': { frames: 14, frameWidth: 60, frameHeight: 64, pivotX: 30, pivotY: 60 },
   'upgrade-burst': { frames: 15, frameWidth: 72, frameHeight: 72, pivotX: 36, pivotY: 60 },
+  // Status overlays, looping on an enemy while the status lasts (see `statusFx.ts`).
+  // Frost on the floor and a few flakes round a slowed or frozen enemy: pixelfx's frozen status
+  // with its frozen figure cut out (tools/fx-mask.py). Its point is the feet.
+  chill: { frames: 30, frameWidth: 60, frameHeight: 58, pivotX: 28, pivotY: 54 },
+  // Stars and birds circling the head of an enemy stunned by anything but ice. Its point is
+  // where pixelfx's figure has its feet, well below the frame: see `statusAnchor`.
+  daze: { frames: 30, frameWidth: 48, frameHeight: 32, pivotX: 24, pivotY: 56 },
 } satisfies Record<string, FxSheet>;
 
 export type FxName = keyof typeof FX_SHEETS;

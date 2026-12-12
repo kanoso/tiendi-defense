@@ -100,6 +100,8 @@ licencia está en `fx/LICENSE-pixelfx.txt` y debe acompañar a estos archivos.
 | `spawn-portal.png` | `spawn/spawn-portal` | Llegada de un jefe, en la entrada de su camino | `--sheet --fps 15 --no-actor`, recortado a 88 px |
 | `heal-burst.png` | `pickups/collect-burst` | Curación de Grajo sobre un aliado | `--sheet --no-actor` en verde, recortado a 28 px y cortado a sus primeros 14 cuadros (ver abajo) |
 | `upgrade-burst.png` | `ui/level-up` | Torre mejorada o especializada | `--sheet --no-actor --fps 15` sin el texto, recortado a 34 px y cortado a los cuadros 5 a 19 (ver abajo) |
+| `chill.png` | `status/frozen` | Escarcha a los pies de un enemigo ralentizado o congelado, en bucle | `--sheet --no-actor --fps 15`, sin la figura congelada (ver abajo) |
+| `daze.png` | `status/stunned` | Estrellas sobre la cabeza de un enemigo aturdido (no por hielo), en bucle | `--sheet --no-actor --fps 15`, cortado a 48 × 32 px (ver abajo) |
 
 "Recortado a N px" quiere decir que cada cuadro se desvanece hacia el borde del
 radio de la habilidad (N px), para que el efecto no pase del área que afecta.
@@ -192,6 +194,37 @@ node tools/render.mjs arcane/portal --sheet --fps 15 --no-actor --opts '{"palett
 python tools/fx-clamp.py portal.png portal.json portal.png 76 82 24 32
 python tools/fx-cut.py portal.png portal.json horde-portal.png horde-portal.json horde-portal 0 36 44 44 64 68
 ```
+
+`chill.png` es lo que `status/frozen` dibuja alrededor del personaje: la
+escarcha del suelo y los copos que caen. pixelfx dibuja la figura congelada aun
+con `--no-actor`, así que `tools/fx-mask.py` borra la caja de la figura (de
+(21, 12) a (47, 56), salvo las filas del suelo, desde la 54) y los píxeles más
+oscuros que 140, el halo oscuro que la rodeaba. Cada cuadro se corta a la caja de
+60 × 58 px que empieza en (8, 0); el pivote queda en los pies (28, 54). Es un
+bucle: no se desvanece. Se dibuja sobre cada enemigo ralentizado o congelado
+mientras le dura, uno por enemigo y como mucho 40 a la vez:
+
+```
+node tools/render.mjs status/frozen --sheet --no-actor --fps 15
+python tools/fx-mask.py frozen.png frozen.json frozen.png 21 12 47 56 --keep-below 54 --min-light 140
+python tools/fx-cut.py frozen.png frozen.json chill.png chill.json chill 0 30 8 0 60 58
+```
+
+`daze.png` son las estrellas y los pájaros de `status/stunned` que giran sobre
+la cabeza, cortados a la caja de 48 × 32 px que empieza en (6, 0). El pivote
+sigue donde pixelfx pone los pies de su figura (24, 56), por debajo del cuadro:
+el juego lo coloca a 42 px por debajo de la coronilla de cada enemigo, sea del
+tamaño que sea. Con movimiento reducido las dos superposiciones se quedan quietas
+en su primer cuadro:
+
+```
+node tools/render.mjs status/stunned --sheet --no-actor --fps 15
+python tools/fx-cut.py stunned.png stunned.json daze.png daze.json daze 0 30 6 0 48 32
+```
+
+No hay en el juego estados de descarga, veneno ni quemadura que duren (el Rayo y
+la Tormenta arcana golpean y ya), así que `lightning/electrified`,
+`shadow/curse` y `nature/poison-cloud` no se usan.
 
 `arcane-beam.png` se exportó con el rayo más largo que el de pixelfx, para que
 llegue tan lejos como dispara Desintegrar (200 px): en

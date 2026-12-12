@@ -33,6 +33,8 @@ import { BlockedSpots } from '../entities/blockedSpots';
 import { drawBoard } from '../entities/board';
 import { blockedOffsets } from '../entities/crowd';
 import { FxSprites, loadFxInBackground } from '../entities/fxSprites';
+import { enemyStatus, statusAnchor, statusFrame, type EnemyStatus } from '../entities/statusFx';
+import { StatusOverlays } from '../entities/statusOverlays';
 import { VictoryCelebration } from '../entities/victoryCelebration';
 import { arrivalDarkness, entryPoint, isBossArrival, isFreshSpawn, portalRect, type EntryPoint } from '../entities/gates';
 import { HordeGates } from '../entities/hordeGates';
@@ -243,6 +245,8 @@ interface EnemyView {
   rising: boolean;
   /** Tick it popped out of a bursting zombie, growing to full size; null for any other. */
   popTick: number | null;
+  /** The status overlay it was last drawn with, to know how it died (see `leaveRemains`). */
+  status: EnemyStatus | null;
 }
 
 const NO_OFFSET: Point = { x: 0, y: 0 };
@@ -314,7 +318,7 @@ export class GameScene extends Phaser.Scene {
   private remainsSprites: Phaser.GameObjects.Image[] = [];
   /** Tick and lives when enemies were last drawn, to tell the ones killed from the ones that got out. */
   private lastDrawn = { tick: 0, lives: 0 };
-  /** Enemies an ice tower froze and that have not thawed yet, drawn icy blue. Also read by the browser tests. */
+  /** Enemies frozen by an ice tower or Congelación that have not thawed yet, drawn icy blue. Also read by the browser tests. */
   private frozenEnemies = new Set<number>();
   /** Tick up to which tower shots were already looked at for freezes. */
   private frozenSeenTick = 0;
@@ -336,6 +340,8 @@ export class GameScene extends Phaser.Scene {
   private shownShots = new Map<number, number>();
   /** Sprite effects on the map: the mage's attack and abilities (see `heroFx`). */
   private fx!: FxSprites;
+  /** Frost and stars on the enemies while a status lasts (see `statusFx`). Also read by the browser tests. */
+  private statusOverlays!: StatusOverlays;
   /** Hero types whose attack is a sprite effect, so the overlay does not draw it too. */
   private spriteShotTypes = new Set<string>();
   /** The same for towers, by `towerFxKey`. */
@@ -498,6 +504,7 @@ export class GameScene extends Phaser.Scene {
     this.bossArrivalTick = null;
     this.bossNoticeWave = -1;
     this.fx = new FxSprites(this);
+    this.statusOverlays = new StatusOverlays(this);
     this.findSpriteShots();
     this.selectedHeroId = this.coop
       ? (this.coop.session.ownHeroes()[0] ?? null)
@@ -1032,6 +1039,7 @@ export class GameScene extends Phaser.Scene {
       const impact = abilityImpact(hero.type, cast.ability);
       if (impact) this.queueImpact(impact, cast.tick);
       const radius = this.level.heroTypes[hero.type].abilities[cast.ability].radius;
+      if (HERO_STYLE[hero.type].effects[cast.ability] === 'freeze') this.noteFrozenBy(cast, radius);
       const fx = heroAbilityFx(hero.type, cast.ability);
       if (this.fx.canPlay(fx)) {
         this.fx.play(fxSpawns(fx, { fromX: hero.x, fromY: hero.y, x: cast.x, y: cast.y, radius }), cast.tick);
@@ -1121,6 +1129,15 @@ export class GameScene extends Phaser.Scene {
     const stunned = new Set(game.enemies.filter((enemy) => enemy.stunTicks > 0).map((enemy) => enemy.id));
     for (const id of this.frozenEnemies) {
       if (!stunned.has(id)) this.frozenEnemies.delete(id);
+    }
+  }
+
+  /** The enemies a freezing ability stunned where it landed: their stun is ice too. */
+  private noteFrozenBy(at: Point, radius: number): void {
+    for (const enemy of this.game_.enemies) {
+      if (enemy.stunTicks <= 0) continue;
+      const position = enemyPosition(this.level, enemy);
+      if (Math.hypot(position.x - at.x, position.y - at.y) <= radius + STRIKE_MARGIN) this.frozenEnemies.add(enemy.id);
     }
   }
 
@@ -1289,6 +1306,8 @@ export class GameScene extends Phaser.Scene {
     );
     // Views made this frame: those a zombie burst into pop out of it.
     const fresh: EnemyView[] = [];
+    const reduced = this.reducesMotion();
+    this.statusOverlays.begin();
     for (const enemy of game.enemies) {
       const style = ENEMY_STYLE[enemy.type];
       const type = level.enemyTypes[enemy.type];
@@ -1379,6 +1398,13 @@ export class GameScene extends Phaser.Scene {
       );
       // The shadow lies where the feet would stand.
       view.shadow?.setPosition(drawn.x, drawn.y + FOOT_DROP - 2);
+      view.status = enemyStatus(enemy, this.frozenEnemies.has(enemy.id));
+      if (view.status) {
+        const feet = { x: drawn.x, y: drawn.y + FOOT_DROP - lift };
+        const at = statusAnchor(view.status, feet, feet.y - sheet.bodyRows * style.scale);
+        const frame = statusFrame(view.status, tick, enemy.id, reduced);
+        this.statusOverlays.show(view.status, enemy.id, at.x, at.y, view.sprite.depth, frame);
+      }
       // Rings and health bars go around the body, and keep still through its moves.
       this.enemyPositions.set(enemy.id, { x: ground.x, y: ground.y - lift - bodyCenterRise(sheet, style.scale) });
       view.ground = ground;
@@ -1386,6 +1412,7 @@ export class GameScene extends Phaser.Scene {
       view.distanceLeft = distanceToExit(level, enemy);
       view.speed = enemy.speed;
     }
+    this.statusOverlays.end();
     for (const fallen of game.rising) this.syncRisingEnemy(fallen.enemy, fallen.ticksLeft);
     // Gone from the game: killed, and then it leaves a body that falls, or out
     // of the map, costing lives, and then it simply goes. One lying on the road
@@ -1479,6 +1506,7 @@ export class GameScene extends Phaser.Scene {
       pulse: type.healAura ? { cooldown: enemy.healCooldownTicks, eventTick: null } : null,
       rising: false,
       popTick: null,
+      status: null,
     };
     this.enemyViews.set(enemy.id, view);
     return view;
@@ -1604,6 +1632,7 @@ export class GameScene extends Phaser.Scene {
         depth: view.sprite.depth,
       })),
       effects: this.enemyEffects.map(({ kind, startTick }) => ({ kind, startTick })),
+      statuses: this.statusOverlays.describeForTests(),
     };
   }
 

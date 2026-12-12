@@ -37,6 +37,7 @@ import {
   type FxSpawn,
   type FxUse,
 } from './heroFx';
+import { STATUS_FX } from './statusFx';
 import { TOWER_FOOT } from './styles';
 import { FOOT_DROP } from './units';
 
@@ -693,6 +694,8 @@ describe('FX_SHEETS', () => {
       ...names(towerUpgradeFx()),
       // The portals at the gates (see `entities/gates.ts`).
       'horde-portal',
+      // The status overlays on the enemies (see `statusFx.ts`).
+      ...Object.values(STATUS_FX).map((look) => look.name),
     ]);
     expect([...used].sort()).toEqual(Object.keys(FX_SHEETS).sort());
   });
