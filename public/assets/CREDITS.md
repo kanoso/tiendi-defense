@@ -293,3 +293,27 @@ exige crédito; se incluye como agradecimiento.
 
 El volumen de la música respecto de los efectos está en `MUSIC` dentro de
 `src/ui/SoundPlayer.ts`.
+
+## Tipografía
+
+`fonts/dotgothic16.woff2` es **DotGothic16** (versión 1.100), de **Fontworks**,
+con licencia [SIL Open Font License 1.1](https://openfontlicense.org):
+Copyright 2020 The DotGothic16 Project Authors
+(https://github.com/fontworks-fonts/DotGothic16). El texto completo de la licencia
+está en `fonts/OFL-dotgothic16.txt` y debe acompañar al archivo.
+
+Se descargó de Google Fonts (https://github.com/google/fonts/tree/main/ofl/dotgothic16)
+y se recortó a los caracteres que usa el juego (latín básico y Latin-1, con las
+tildes, la ñ y los signos ¿ ¡, la puntuación general y las estrellas y los
+círculos ★ ☆ ○ ●), sin las ligaduras, que juntaban «fi» en un solo signo. La fuente
+recortada es una obra modificada; conserva el nombre original porque la fuente no
+declara ningún nombre reservado:
+
+```
+pyftsubset DotGothic16-Regular.ttf --unicodes="U+0020-007E,U+00A0-00FF,U+0152-0153,U+2010-2027,U+2030-203A,U+20AC,U+2122,U+2212,U+2190-2193,U+25CB,U+25CF,U+2605-2606" --layout-features=kern --flavor=woff2 --output-file=dotgothic16.woff2
+```
+
+Se eligió por leerse bien a los tamaños pequeños del juego (13 a 18 px), también
+en negrita, y por traer las estrellas, que así se ven igual en todos los equipos.
+El juego espera a la fuente antes de dibujar el primer texto, como mucho 2,5 s; sin
+ella (sin conexión, por ejemplo) usa las fuentes del sistema.
