@@ -6,7 +6,6 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../data/rules';
 import { coopServerBase, rejoinGame } from '../net/CoopLink';
 import { onlineFeatures } from '../net/online';
 import { startCloudSync, syncNow } from '../progress/cloudSync';
-import { openAccountPanel } from '../ui/accountPanel';
 import { continueLabel, type SavedGame } from '../progress/savedGame';
 import { latestSavedGame, localSavedGame } from '../progress/savedGameSync';
 import { clearTicket, loadTicket, tabStore } from '../net/rejoinTicket';
@@ -37,7 +36,6 @@ import {
 } from '../progress/storage';
 import { RANK_BONUS } from '../progress/upgrades';
 import { carouselStart, clampFirst } from '../ui/carousel';
-import { openLobby } from '../ui/lobby';
 import { MOTION_CHOICES, MOTION_TITLE, motionAnswer, type MotionChoice } from '../ui/motion';
 import { GAME_SUBTITLE, GAME_TITLE } from '../ui/setting';
 import { fitTextToWidth } from '../ui/text';
@@ -416,17 +414,25 @@ export class MenuScene extends Phaser.Scene {
       this.input.enabled = false;
       let changed = false;
       const linkBefore = cloud.linkLabel();
-      openAccountPanel({
-        cloud,
-        googleClientId,
-        onProgressChanged: () => (changed = true),
-        onClose: () => {
-          if (keyboard) keyboard.enabled = true;
-          this.input.enabled = true;
-          // Stars from another device, or a code made or dropped, change what the menu shows.
-          if (changed || cloud.linkLabel() !== linkBefore) this.scene.restart();
-        },
-      });
+      const restore = (): void => {
+        if (keyboard) keyboard.enabled = true;
+        this.input.enabled = true;
+      };
+      // Loaded on the first click: most visits never open it.
+      import('../ui/accountPanel').then(
+        ({ openAccountPanel }) =>
+          openAccountPanel({
+            cloud,
+            googleClientId,
+            onProgressChanged: () => (changed = true),
+            onClose: () => {
+              restore();
+              // Stars from another device, or a code made or dropped, change what the menu shows.
+              if (changed || cloud.linkLabel() !== linkBefore) this.scene.restart();
+            },
+          }),
+        restore,
+      );
     });
     const label = cloud.signedInWithGoogle() ? 'Mi cuenta' : cloud.code() ? 'Mi código' : 'Guardar avance';
     this.label(x, y, label, 15, '#f4f1e8', true);
@@ -442,16 +448,21 @@ export class MenuScene extends Phaser.Scene {
       if (keyboard) keyboard.enabled = true;
       this.input.enabled = true;
     };
-    openLobby({
-      server,
-      mapId: this.coopMapId(),
-      difficulty: this.difficulty,
-      onClose: restore,
-      onStart: (link) => {
-        restore();
-        this.scene.start('game', { coop: link });
-      },
-    });
+    // Loaded on the first click: most visits never open it.
+    import('../ui/lobby').then(
+      ({ openLobby }) =>
+        openLobby({
+          server,
+          mapId: this.coopMapId(),
+          difficulty: this.difficulty,
+          onClose: restore,
+          onStart: (link) => {
+            restore();
+            this.scene.start('game', { coop: link });
+          },
+        }),
+      restore,
+    );
   }
 
   /** A room created here plays the last map this player has unlocked. */

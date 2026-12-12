@@ -3,7 +3,7 @@ import type { SoundEvent } from './soundEvents';
 import { nextVolume, parseVolume } from './volume';
 
 /** Sounds the interface makes by itself, on top of what happens in the game. */
-export type InterfaceSound = 'select' | 'menu' | 'refused';
+export type InterfaceSound = 'select' | 'menu' | 'refused' | 'star';
 
 export type SoundName = SoundEvent | InterfaceSound;
 
@@ -43,6 +43,8 @@ const SOUNDS: Record<SoundName, SoundSpec> = {
   select: { file: 'select', volume: 0.3, minGapMs: 40 },
   menu: { file: 'menu', volume: 0.35, minGapMs: 40 },
   refused: { file: 'refused', volume: 0.4, minGapMs: 200 },
+  // Each star of a victory popping in, a step higher each time (see `starRate`).
+  star: { file: 'star', volume: 0.45, minGapMs: 0 },
 };
 
 /**
@@ -97,7 +99,8 @@ export class SoundPlayer {
     return this.volume === 0;
   }
 
-  play(name: SoundName): void {
+  /** `rate` above 1 plays it faster and higher. */
+  play(name: SoundName, rate = 1): void {
     if (this.muted) return;
     const spec = SOUNDS[name];
     const now = this.scene.time.now;
@@ -106,7 +109,7 @@ export class SoundPlayer {
     this.lastPlayedAt.set(name, now);
     // A browser that could load neither format simply stays quiet.
     if (this.scene.cache.audio.exists(spec.file)) {
-      this.scene.sound.play(spec.file, { volume: spec.volume * this.volume });
+      this.scene.sound.play(spec.file, { volume: spec.volume * this.volume, rate });
     }
   }
 

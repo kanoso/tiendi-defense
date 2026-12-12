@@ -4,7 +4,17 @@ import type { UnitName } from './units';
 
 // How things look and what they are called on screen. No game rules here.
 
-export const FONT = 'system-ui, sans-serif';
+/**
+ * The pixel font bundled with the game (`public/assets/fonts`), so text is the
+ * same size on every machine. Loaded before the game starts (see `loadGameFont`).
+ */
+export const GAME_FONT_FAMILY = 'DotGothic16';
+
+/**
+ * Every text of the game. The system fonts after it draw the odd symbol it
+ * lacks (the tick), and everything if it could not be loaded.
+ */
+export const FONT = `"${GAME_FONT_FAMILY}", system-ui, sans-serif`;
 
 export const PATH_WIDTH = 46;
 export const HERO_RADIUS = 15;

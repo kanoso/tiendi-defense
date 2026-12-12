@@ -225,11 +225,24 @@ licencia CC0:
 | `level-up.ogg` | `confirmation_002.ogg` | Interface Sounds |
 | `wave-start.ogg` | `maximize_003.ogg` | Interface Sounds |
 | `wave-clear.ogg` | `confirmation_001.ogg` | Interface Sounds |
-| `victory.ogg` | `confirmation_004.ogg` | Interface Sounds |
 | `defeat.ogg` | `minimize_006.ogg` | Interface Sounds |
 | `select.ogg` | `click_002.ogg` | Interface Sounds |
 | `menu.ogg` | `open_001.ogg` | Interface Sounds |
 | `refused.ogg` | `error_004.ogg` | Interface Sounds |
+
+La fanfarria de la victoria y el sonido de cada estrella que aparece en la
+pantalla final vienen de otro paquete de **Kenney**, también CC0, descargado de
+su página oficial (el `License.txt` del paquete dice CC0):
+
+- **Music Jingles**: https://kenney.nl/assets/music-jingles
+
+| Archivo del juego | Archivo original | Uso |
+|---|---|---|
+| `victory.ogg` | `8-Bit jingles/jingles_NES03.ogg` | Fanfarria al ganar (sustituye a `confirmation_004.ogg` de Interface Sounds) |
+| `star.ogg` | `8-Bit jingles/jingles_NES01.ogg` | Cada estrella ganada; el juego la toca un tono más aguda cada vez |
+
+Las dos se pasaron a mono a 44,1 kHz con el pico a −1 dB, y a Ogg Vorbis
+(calidad 3) y AAC (96 kb/s) con ffmpeg.
 
 Los disparos de las torres vienen de dos paquetes más de **Kenney**, CC0,
 descargados de su página oficial (el `License.txt` de cada uno dice CC0), y de
@@ -280,3 +293,27 @@ exige crédito; se incluye como agradecimiento.
 
 El volumen de la música respecto de los efectos está en `MUSIC` dentro de
 `src/ui/SoundPlayer.ts`.
+
+## Tipografía
+
+`fonts/dotgothic16.woff2` es **DotGothic16** (versión 1.100), de **Fontworks**,
+con licencia [SIL Open Font License 1.1](https://openfontlicense.org):
+Copyright 2020 The DotGothic16 Project Authors
+(https://github.com/fontworks-fonts/DotGothic16). El texto completo de la licencia
+está en `fonts/OFL-dotgothic16.txt` y debe acompañar al archivo.
+
+Se descargó de Google Fonts (https://github.com/google/fonts/tree/main/ofl/dotgothic16)
+y se recortó a los caracteres que usa el juego (latín básico y Latin-1, con las
+tildes, la ñ y los signos ¿ ¡, la puntuación general y las estrellas y los
+círculos ★ ☆ ○ ●), sin las ligaduras, que juntaban «fi» en un solo signo. La fuente
+recortada es una obra modificada; conserva el nombre original porque la fuente no
+declara ningún nombre reservado:
+
+```
+pyftsubset DotGothic16-Regular.ttf --unicodes="U+0020-007E,U+00A0-00FF,U+0152-0153,U+2010-2027,U+2030-203A,U+20AC,U+2122,U+2212,U+2190-2193,U+25CB,U+25CF,U+2605-2606" --layout-features=kern --flavor=woff2 --output-file=dotgothic16.woff2
+```
+
+Se eligió por leerse bien a los tamaños pequeños del juego (13 a 18 px), también
+en negrita, y por traer las estrellas, que así se ven igual en todos los equipos.
+El juego espera a la fuente antes de dibujar el primer texto, como mucho 2,5 s; sin
+ella (sin conexión, por ejemplo) usa las fuentes del sistema.
