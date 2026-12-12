@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { MAPS } from '../src/data/maps';
 import { HERO_STYLE } from '../src/entities/styles';
 import { TUTORIAL_STEPS } from '../src/ui/tutorial';
+import { MOTION_TITLE } from '../src/ui/motion';
 import { ENDING_LINE, GAME_SUBTITLE, GAME_TITLE } from '../src/ui/setting';
 import { forceDefeat, openGame, snapshot } from './game';
 
@@ -26,6 +27,7 @@ interface MenuLayout {
   subtitle: Rect & { text: string };
   headerButtons: Rect[];
   heroCards: { heroType: string; panel: Rect; texts: (Rect & { text: string })[] }[];
+  motion: { title: Rect & { text: string }; choices: { frame: Rect; label: Rect & { text: string } }[] };
 }
 
 const overlaps = (a: Rect, b: Rect, margin = 0): boolean =>
@@ -77,9 +79,32 @@ async function checkMenu(page: Page): Promise<void> {
     expect(card.texts.map((text) => text.text).slice(0, 2)).toEqual([style.name, style.role]);
     for (const text of card.texts) expect(inside(text, card.panel), text.text).toBe(true);
   }
+
+  // The reduced motion row, under the hero cards: on the stage and clear of everything else.
+  const { motion } = layout;
+  expect(motion.title.text).toBe(MOTION_TITLE);
+  expect(motion.choices.map((choice) => choice.label.text)).toEqual(['Sistema', 'Sí', 'No']);
+  const others: (Rect & { name: string })[] = [
+    { ...layout.title, name: 'title' },
+    { ...layout.subtitle, name: 'subtitle' },
+    ...layout.headerButtons.map((button, index) => ({ ...button, name: `header button ${index + 1}` })),
+    ...layout.heroCards.map((card) => ({ ...card.panel, name: `${card.heroType} card` })),
+  ];
+  const motionParts = [
+    { ...motion.title, name: motion.title.text },
+    ...motion.choices.map((choice) => ({ ...choice.frame, name: choice.label.text })),
+  ];
+  for (const part of motionParts) {
+    expect(inside(part, onStage), part.name).toBe(true);
+    for (const other of others) expect(overlaps(part, other), `${part.name} over ${other.name}`).toBe(false);
+  }
+  motionParts.forEach((part, index) =>
+    motionParts.slice(index + 1).forEach((next) => expect(overlaps(part, next), `${part.name} over ${next.name}`).toBe(false)),
+  );
+  for (const choice of motion.choices) expect(inside(choice.label, choice.frame), choice.label.text).toBe(true);
 }
 
-test('the menu shows the title, its line of story and the heroes by name, nothing overlapping', async ({ page }) => {
+test('the menu shows the title, its line of story, the heroes by name and the reduced motion row, nothing overlapping', async ({ page }) => {
   await checkMenu(page);
 });
 

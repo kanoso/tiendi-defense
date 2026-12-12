@@ -28,14 +28,17 @@ import {
 import {
   loadDifficulty,
   loadMode,
+  loadMotion,
   loadProgress,
   saveDifficulty,
   saveMode,
+  saveMotion,
   saveProgress,
 } from '../progress/storage';
 import { RANK_BONUS } from '../progress/upgrades';
 import { carouselStart, clampFirst } from '../ui/carousel';
 import { openLobby } from '../ui/lobby';
+import { MOTION_CHOICES, MOTION_TITLE, motionAnswer, type MotionChoice } from '../ui/motion';
 import { GAME_SUBTITLE, GAME_TITLE } from '../ui/setting';
 import { fitTextToWidth } from '../ui/text';
 import { centerWithin } from '../ui/textFit';
@@ -88,6 +91,14 @@ const HERO_TOP = 356;
 const HERO_WIDTH = 204;
 const HERO_HEIGHT = 150;
 const HERO_GAP = 16;
+
+// Reduced motion, in the strip under the hero cards: co-op games have no pause
+// screen, so the option has to be reachable from here too.
+const MOTION_Y = HERO_TOP + HERO_HEIGHT + 17;
+const MOTION_HEIGHT = 26;
+const MOTION_TITLE_WIDTH = 170;
+const MOTION_WIDTH = 84;
+const MOTION_GAP = 8;
 
 const MAP_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
 
@@ -184,6 +195,12 @@ export class MenuScene extends Phaser.Scene {
   mode: GameMode = 'campaign';
   heroTiles: HeroTile[] = [];
   difficulty: DifficultyId = 'normal';
+  motionButtons: ChoiceButton<MotionChoice>[] = [];
+  /** The reduced motion row: its title and each choice's frame and text. */
+  private motionParts: {
+    title: Phaser.GameObjects.Text | null;
+    choices: { frame: Phaser.GameObjects.Rectangle; text: Phaser.GameObjects.Text }[];
+  } = { title: null, choices: [] };
   available = 0;
   /** Where the co-op button is, when a server is available. */
   coopButton: { x: number; y: number } | null = null;
@@ -266,6 +283,7 @@ export class MenuScene extends Phaser.Scene {
       17,
     );
     this.drawHeroes(progress);
+    this.drawMotion();
 
     const keyboard = this.input.keyboard;
     keyboard?.on('keydown-C', () => this.continueGame());
@@ -491,6 +509,48 @@ export class MenuScene extends Phaser.Scene {
       difficultyWidth,
       saveDifficulty,
     );
+  }
+
+  /**
+   * The reduced motion choice, kept where the pause screen keeps it. A pick
+   * only repaints the row: nothing else on the menu depends on it.
+   */
+  private drawMotion(): void {
+    const total = MOTION_TITLE_WIDTH + MOTION_CHOICES.length * (MOTION_WIDTH + MOTION_GAP);
+    const left = (GAME_WIDTH - total) / 2;
+    const y = MOTION_Y;
+    const title = this.heading(left + MOTION_TITLE_WIDTH / 2, y, MOTION_TITLE, 15);
+    let x = left + MOTION_TITLE_WIDTH + MOTION_GAP;
+    const selected = loadMotion();
+    const choices = MOTION_CHOICES.map((choice) => {
+      const centerX = x + MOTION_WIDTH / 2;
+      x += MOTION_WIDTH + MOTION_GAP;
+      const frame = this.panel(centerX, y, MOTION_WIDTH, MOTION_HEIGHT, false);
+      const text = this.label(centerX, y, motionAnswer(choice), 14, '#f4f1e8');
+      this.clickable(frame, () => {
+        saveMotion(choice);
+        this.showMotion(choice);
+      });
+      return { frame, text };
+    });
+    this.motionParts = { title, choices };
+    this.motionButtons = MOTION_CHOICES.map((choice, index) => ({
+      id: choice,
+      selected: false,
+      x: choices[index].frame.x,
+      y,
+    }));
+    this.showMotion(selected);
+  }
+
+  private showMotion(selected: MotionChoice): void {
+    MOTION_CHOICES.forEach((choice, index) => {
+      const on = choice === selected;
+      const { frame, text } = this.motionParts.choices[index];
+      frame.setStrokeStyle(on ? 3 : 2, on ? SELECTION_COLOR : DIM_BORDER);
+      text.setColor(on ? '#ffe066' : '#f4f1e8');
+      this.motionButtons[index].selected = on;
+    });
   }
 
   // --- maps ----------------------------------------------------------------
@@ -785,6 +845,7 @@ export class MenuScene extends Phaser.Scene {
     subtitle: Rect & { text: string };
     headerButtons: Rect[];
     heroCards: { heroType: string; panel: Rect; texts: (Rect & { text: string })[] }[];
+    motion: { title: Rect & { text: string }; choices: { frame: Rect; label: Rect & { text: string } }[] };
   } {
     const rect = (object: Phaser.GameObjects.Text | Phaser.GameObjects.Rectangle): Rect => {
       const bounds = object.getBounds();
@@ -800,6 +861,10 @@ export class MenuScene extends Phaser.Scene {
         panel: rect(card.panel),
         texts: card.texts.map(text),
       })),
+      motion: {
+        title: text(this.motionParts.title!),
+        choices: this.motionParts.choices.map((choice) => ({ frame: rect(choice.frame), label: text(choice.text) })),
+      },
     };
   }
 
