@@ -40,7 +40,14 @@ import { arrivalDarkness, entryPoint, isBossArrival, isFreshSpawn, portalRect, t
 import { HordeGates } from '../entities/hordeGates';
 import {
   bossArrivalFx,
+  coinHopSpawns,
   enemyDeathFx,
+  fireImpactTicks,
+  isShowyDeath,
+  MAX_COINS,
+  MAX_SHOWY_DEATHS,
+  plainDeathFx,
+  type DeathCause,
   fxSpawns,
   heroAbilityFx,
   heroHealFx,
@@ -51,6 +58,7 @@ import {
   towerFxKey,
   towerShotFx,
   towerShotSpawns,
+  type FxUse,
 } from '../entities/heroFx';
 import {
   abilityImpact,
@@ -245,13 +253,20 @@ interface EnemyView {
   rising: boolean;
   /** Tick it popped out of a bursting zombie, growing to full size; null for any other. */
   popTick: number | null;
-  /** The status overlay it was last drawn with, to know how it died (see `leaveRemains`). */
+  /** The status overlay it was last drawn with. */
   status: EnemyStatus | null;
+  /** Whether it was frozen when last drawn: killed so, it shatters (see `leaveRemains`). */
+  frozen: boolean;
 }
 
 const NO_OFFSET: Point = { x: 0, y: 0 };
 
 const FROZEN: Tint = { fill: false, color: FROZEN_TINT };
+
+/** The coin sheet, to check it has arrived before a coin hops. */
+const COIN_HOP = [{ name: 'coin', ticks: 1, at: 'spot' }] as const satisfies readonly FxUse[];
+/** How far below the middle of the coin its point is (see the coin sheet). */
+const COIN_BELOW = 18;
 
 /** How far past its gate a boss's rift opens, in px along the road. */
 const BOSS_RIFT_AHEAD = 30;
@@ -1398,6 +1413,7 @@ export class GameScene extends Phaser.Scene {
       );
       // The shadow lies where the feet would stand.
       view.shadow?.setPosition(drawn.x, drawn.y + FOOT_DROP - 2);
+      view.frozen = enemy.stunTicks > 0 && this.frozenEnemies.has(enemy.id);
       view.status = enemyStatus(enemy, this.frozenEnemies.has(enemy.id));
       if (view.status) {
         const feet = { x: drawn.x, y: drawn.y + FOOT_DROP - lift };
@@ -1507,6 +1523,7 @@ export class GameScene extends Phaser.Scene {
       rising: false,
       popTick: null,
       status: null,
+      frozen: false,
     };
     this.enemyViews.set(enemy.id, view);
     return view;
@@ -1637,13 +1654,24 @@ export class GameScene extends Phaser.Scene {
   }
 
   private leaveRemains(id: number, view: EnemyView, tick: number): void {
-    // A puff where it fell, at its feet (a flyer's are up in the air).
+    // Its death where it fell, at its feet (a flyer's are up in the air): a puff, or
+    // whatever its kind or what killed it shows (see `enemyDeathFx`).
     if (view.type === 'boss') this.queueImpact(BOSS_DEATH_IMPACT, tick);
-    const death = enemyDeathFx(view.type);
-    if (this.fx.canPlay(death)) {
-      const feetY = view.ground.y + FOOT_DROP - view.lift;
-      this.fx.play(fxSpawns(death, { fromX: view.ground.x, fromY: feetY, x: view.ground.x, y: feetY, radius: 0 }), tick);
+    const feet = { x: view.ground.x, y: view.ground.y + FOOT_DROP - view.lift };
+    const fireDelay = view.frozen ? null : this.fireDelayAt(view.ground, tick);
+    const cause: DeathCause = view.frozen ? 'frozen' : fireDelay !== null ? 'burn' : null;
+    let death = enemyDeathFx(view.type, cause);
+    const showy = this.fx.playingNames().filter(isShowyDeath).length;
+    if (death.some((use) => isShowyDeath(use.name)) && (showy >= MAX_SHOWY_DEATHS || !this.fx.canPlay(death))) {
+      death = plainDeathFx();
     }
+    if (this.fx.canPlay(death)) {
+      // A death by fire waits for the fire to land: the meteor's rock, the cannon's ball.
+      const delay = cause === 'burn' ? (fireDelay ?? 0) : 0;
+      const spawns = fxSpawns(death, { fromX: feet.x, fromY: feet.y, x: feet.x, y: feet.y, radius: 0 });
+      this.fx.play(spawns.map((spawn) => ({ ...spawn, delayTicks: spawn.delayTicks + delay })), tick);
+    }
+    this.hopCoin(feet, tick);
     this.remains = addRemains(this.remains, {
       id,
       sprite: view.unit,
@@ -1657,6 +1685,58 @@ export class GameScene extends Phaser.Scene {
       flying: view.flying,
       startTick: tick,
     });
+  }
+
+  /**
+   * Ticks from now until fire lands on `at`, if a shot or ability with fire
+   * (see `fireImpactTicks`) fired since the enemies were last drawn reaches it;
+   * null when none does. The damage comes when it is fired, the fire a little later.
+   */
+  private fireDelayAt(at: Point, tick: number): number | null {
+    const { game_: game, level } = this;
+    const since = this.lastDrawn.tick;
+    const delays: number[] = [];
+    const reaches = (spot: Point, reach: number) => Math.hypot(at.x - spot.x, at.y - spot.y) <= reach + STRIKE_MARGIN;
+    for (const hero of game.heroes) {
+      const cast = hero.lastCast;
+      if (!cast || cast.tick <= since) continue;
+      const impact = fireImpactTicks(heroAbilityFx(hero.type, cast.ability));
+      const radius = level.heroTypes[hero.type].abilities[cast.ability].radius;
+      if (impact !== null && reaches(cast, radius)) delays.push(cast.tick + impact - tick);
+    }
+    for (const tower of game.towers) {
+      const shot = tower.lastShot;
+      if (!shot || shot.tick <= since) continue;
+      const impact = fireImpactTicks(towerShotFx(tower.type, tower.branch));
+      if (impact !== null && reaches(shot, towerStats(level, tower).splashRadius)) delays.push(shot.tick + impact - tick);
+    }
+    return delays.length === 0 ? null : Math.max(0, Math.min(...delays));
+  }
+
+  /**
+   * A coin hopping from a killed enemy's feet to the gold in the status bar, as
+   * its bounty is counted. Only drawn: the number in the bar is the game's. A few
+   * at a time; none with reduced motion, where the number alone says it.
+   */
+  private hopCoin(feet: Point, tick: number): void {
+    if (this.reducesMotion() || !this.fx.canPlay(COIN_HOP)) return;
+    if (this.fx.playingNames().filter((name) => name === 'coin').length >= MAX_COINS) return;
+    this.fx.play(coinHopSpawns(feet, this.goldCounterPoint()), tick);
+  }
+
+  /**
+   * Where a coin ends its hop: on the gold in the status bar, just after «Oro:».
+   * The coin's point is under it, so the point goes that far below the line's middle.
+   */
+  private goldCounterPoint(): Point {
+    const hud = this.hud;
+    const text = hud.text;
+    const label = 'Oro: ';
+    const at = text.indexOf(label);
+    if (at < 0) return { x: hud.x + 40, y: hud.y + hud.height / 2 + COIN_BELOW };
+    hud.style.syncFont(hud.canvas, hud.context);
+    const before = hud.context.measureText(text.slice(0, at + label.length)).width;
+    return { x: Math.round(hud.x + (hud.padding.left ?? 0) + before + 10), y: Math.round(hud.y + hud.height / 2) + COIN_BELOW };
   }
 
   /**

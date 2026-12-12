@@ -69,6 +69,17 @@ export const FX_SHEETS = {
   // Stars and birds circling the head of an enemy stunned by anything but ice. Its point is
   // where pixelfx's figure has its feet, well below the frame: see `statusAnchor`.
   daze: { frames: 30, frameWidth: 48, frameHeight: 32, pivotX: 24, pivotY: 56 },
+  // Deaths by kind of enemy (see `enemyDeathFx`), each point at the feet. The shards and
+  // dust of pixelfx's shatter death, from the moment its ice figure bursts, faded out at 32 px;
+  // and the same in steel greys for the armored enemy.
+  shatter: { frames: 22, frameWidth: 72, frameHeight: 72, pivotX: 36, pivotY: 64 },
+  'shatter-steel': { frames: 22, frameWidth: 72, frameHeight: 72, pivotX: 36, pivotY: 64 },
+  // A ghost rising out of a skeleton that falls for good, without the dark corpse pixelfx leaves.
+  'soul-rise': { frames: 34, frameWidth: 64, frameHeight: 122, pivotX: 32, pivotY: 112 },
+  // The fireball and first smoke of pixelfx's dissolve-burn, from when its figure is gone.
+  burn: { frames: 22, frameWidth: 56, frameHeight: 100, pivotX: 28, pivotY: 94 },
+  // A spinning coin, hopping from a killed enemy to the gold in the status bar.
+  coin: { frames: 24, frameWidth: 28, frameHeight: 28, pivotX: 14, pivotY: 30 },
 } satisfies Record<string, FxSheet>;
 
 export type FxName = keyof typeof FX_SHEETS;
@@ -281,6 +292,68 @@ export function towerShotSpawns(
 /** Every enemy goes in a puff; the boss in a dark blast, faded out at 100 px. */
 const ENEMY_DEATH_FX: FxUse[] = [{ name: 'poof', ticks: 40, at: 'spot' }];
 const BOSS_DEATH_FX: FxUse[] = [{ name: 'dark-explosion', ticks: 120, at: 'spot' }];
+/** A frozen enemy shatters like ice; the armored one like the steel it wears. */
+const SHATTER_DEATH_FX: FxUse[] = [{ name: 'shatter', ticks: 44, at: 'spot' }];
+const STEEL_DEATH_FX: FxUse[] = [{ name: 'shatter-steel', ticks: 44, at: 'spot' }];
+/** A skeleton falling for good gives up its ghost. */
+const SOUL_DEATH_FX: FxUse[] = [{ name: 'soul-rise', ticks: 80, at: 'spot' }];
+/** One killed by fire (a meteor, a cannon's blast) goes up in flames. */
+const BURN_DEATH_FX: FxUse[] = [{ name: 'burn', ticks: 44, at: 'spot' }];
+
+const ENEMY_KIND_DEATH_FX: Partial<Record<string, FxUse[]>> = {
+  armored: STEEL_DEATH_FX,
+  skeleton: SOUL_DEATH_FX,
+};
+
+/** What killed an enemy, when it shows: frozen when it died, or burnt by fire. */
+export type DeathCause = 'frozen' | 'burn' | null;
+
+/**
+ * Deaths other than the everyday puff playing at once, at most. Past it the next
+ * one puffs, so a wave cleared in one blast stays as light as before.
+ */
+export const MAX_SHOWY_DEATHS = 12;
+
+/** Whether a sheet is one of the deaths counted by `MAX_SHOWY_DEATHS`. */
+export function isShowyDeath(name: FxName): boolean {
+  return name === 'shatter' || name === 'shatter-steel' || name === 'soul-rise' || name === 'burn';
+}
+
+/**
+ * Where the rock of the meteor sheet hits the ground, in game ticks after the cast
+ * (frame 12 of 76, played in 150 ticks): a kill by it burns from then on.
+ */
+export const METEOR_IMPACT_TICKS = 24;
+/** Sheets that set what they kill on fire, and when after they start they hit. */
+const FIRE_IMPACT: Partial<Record<FxName, number>> = { meteor: METEOR_IMPACT_TICKS, 'cannon-blast': 0 };
+
+/**
+ * When a shot or ability shown by `uses` hits with fire, in ticks after it was
+ * fired, or null when it has no fire. A cannon's blast plays when its ball lands.
+ */
+export function fireImpactTicks(uses: readonly FxUse[]): number | null {
+  for (const use of uses) {
+    const impact = FIRE_IMPACT[use.name];
+    if (impact !== undefined) return (use.delayTicks ?? 0) + impact;
+  }
+  return null;
+}
+
+/** How long a coin takes to hop to the gold counter, and how many may be on their way at once. */
+export const COIN_HOP_TICKS = 45;
+export const MAX_COINS = 6;
+const COIN_ARC = 40;
+const COIN_FADE_TICKS = 8;
+
+/**
+ * A coin hopping from a killed enemy's feet (`from`) up to the gold counter
+ * (`to`): thrown up over its straight path like a lobbed ball, spinning, and
+ * fading out as it reaches the counter. Drawn only: the gold is already counted.
+ */
+export function coinHopSpawns(from: { x: number; y: number }, to: { x: number; y: number }): FxSpawn[] {
+  const use: FxUse = { name: 'coin', ticks: COIN_HOP_TICKS, at: 'lob', arc: COIN_ARC, fadeTicks: COIN_FADE_TICKS };
+  return fxSpawns([use], { fromX: from.x, fromY: from.y, x: to.x, y: to.y, radius: 0 });
+}
 
 /** How long the faint ring showing a blast's real area stays on the ground. */
 export const SPLASH_RING_TICKS = 26;
@@ -377,8 +450,21 @@ export function towerUpgradeSpawns(spot: { x: number; y: number }): FxSpawn[] {
   return fxSpawns(TOWER_UPGRADE_FX, { fromX: spot.x, fromY: y, x: spot.x, y, radius: 0 });
 }
 
-export function enemyDeathFx(enemyType: string): readonly FxUse[] {
-  return enemyType === 'boss' ? BOSS_DEATH_FX : ENEMY_DEATH_FX;
+/**
+ * How an enemy goes when killed: the boss in its dark blast, whatever killed it;
+ * any other frozen one shatters, one killed by fire burns, and the rest go as
+ * their kind does (a puff for most).
+ */
+export function enemyDeathFx(enemyType: string, cause: DeathCause = null): readonly FxUse[] {
+  if (enemyType === 'boss') return BOSS_DEATH_FX;
+  if (cause === 'frozen') return SHATTER_DEATH_FX;
+  if (cause === 'burn') return BURN_DEATH_FX;
+  return ENEMY_KIND_DEATH_FX[enemyType] ?? ENEMY_DEATH_FX;
+}
+
+/** The everyday puff, for a death past `MAX_SHOWY_DEATHS`. */
+export function plainDeathFx(): readonly FxUse[] {
+  return ENEMY_DEATH_FX;
 }
 
 /**

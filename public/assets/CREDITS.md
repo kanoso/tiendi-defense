@@ -102,6 +102,11 @@ licencia está en `fx/LICENSE-pixelfx.txt` y debe acompañar a estos archivos.
 | `upgrade-burst.png` | `ui/level-up` | Torre mejorada o especializada | `--sheet --no-actor --fps 15` sin el texto, recortado a 34 px y cortado a los cuadros 5 a 19 (ver abajo) |
 | `chill.png` | `status/frozen` | Escarcha a los pies de un enemigo ralentizado o congelado, en bucle | `--sheet --no-actor --fps 15`, sin la figura congelada (ver abajo) |
 | `daze.png` | `status/stunned` | Estrellas sobre la cabeza de un enemigo aturdido (no por hielo), en bucle | `--sheet --no-actor --fps 15`, cortado a 48 × 32 px (ver abajo) |
+| `shatter.png` | `spawn/shatter-death` | Muerte de un enemigo congelado | `--sheet --no-actor --fps 15`, recortado a 32 px y cortado a los cuadros 24 a 45 (ver abajo) |
+| `shatter-steel.png` | `spawn/shatter-death` | Muerte del acorazado | Igual que `shatter.png`, con una paleta de grises de acero (ver abajo) |
+| `soul-rise.png` | `spawn/soul-rise` | Muerte definitiva del esqueleto | `--sheet --no-actor --fps 15`, sin el cadáver oscuro, cortado a los cuadros 7 a 40 (ver abajo) |
+| `burn.png` | `spawn/dissolve-burn` | Muerte por fuego (Meteoro o bala de cañón) | `--sheet --no-actor --fps 15`, cortado a los cuadros 20 a 41 (ver abajo) |
+| `coin.png` | `pickups/coin-spin` | Moneda que salta de cada enemigo muerto al oro | `--sheet --fps 15`, sin la sombra, cortado a 28 × 28 px (ver abajo) |
 
 "Recortado a N px" quiere decir que cada cuadro se desvanece hacia el borde del
 radio de la habilidad (N px), para que el efecto no pase del área que afecta.
@@ -225,6 +230,64 @@ python tools/fx-cut.py stunned.png stunned.json daze.png daze.json daze 0 30 6 0
 No hay en el juego estados de descarga, veneno ni quemadura que duren (el Rayo y
 la Tormenta arcana golpean y ya), así que `lightning/electrified`,
 `shadow/curse` y `nature/poison-cloud` no se usan.
+
+Las muertes cambian según el enemigo y lo que lo mató: el jefe sigue con su
+explosión oscura; un enemigo que muere congelado se rompe como el hielo
+(`shatter.png`); uno muerto por fuego (el Meteoro de Orlan o la bala de una torre
+de cañón) arde (`burn.png`), cuando cae el fuego; el acorazado se rompe como su
+armadura (`shatter-steel.png`); el esqueleto, cuando cae para siempre, suelta su
+alma (`soul-rise.png`), y los demás siguen haciéndose humo (`poof.png`). Como
+mucho 12 de estas muertes a la vez: las demás, humo. Todas tienen el pivote en
+los pies.
+
+`shatter.png` empieza cuando la figura de hielo de `spawn/shatter-death` estalla
+(pixelfx la dibuja aun con `--no-actor`; los cuadros de antes la muestran): los
+fragmentos y el polvo, recortados a 32 px alrededor de (84, 76), cuadros 24 a 45
+cortados a la caja de 72 × 72 px que empieza en (48, 20), y los 6 últimos
+desvanecidos. `shatter-steel.png` es lo mismo con la paleta
+`["#16181d","#2a2e36","#454b56","#666d7a","#8e95a2","#b9bfca","#e2e6ec","#ffffff"]`:
+
+```
+node tools/render.mjs spawn/shatter-death --sheet --no-actor --fps 15
+python tools/fx-clamp.py shatter-death.png shatter-death.json shatter-death.png 84 76 22 32
+python tools/fx-cut.py shatter-death.png shatter-death.json shatter.png shatter.json shatter 24 22 48 20 72 72 --fade 6
+```
+
+`soul-rise.png` es el alma que sube de `spawn/soul-rise`, sin la silueta oscura
+del cadáver que pixelfx deja en el suelo (el juego ya deja el cuerpo):
+`tools/fx-mask.py` sin caja borra los píxeles más oscuros que 70. Cuadros 7 a 40,
+cortados a la caja de 64 × 122 px que empieza en (16, 14), y los 6 últimos
+desvanecidos:
+
+```
+node tools/render.mjs spawn/soul-rise --sheet --no-actor --fps 15
+python tools/fx-mask.py soul-rise.png soul-rise.json soul-rise.png 0 0 -1 -1 --min-light 70
+python tools/fx-cut.py soul-rise.png soul-rise.json soul-rise.png soul-rise.json soul-rise 7 34 16 14 64 122 --fade 6
+```
+
+`burn.png` es la bola de fuego y el primer humo de `spawn/dissolve-burn`, desde
+que la figura que pixelfx quema (aun con `--no-actor`) ya no se ve: cuadros 20 a
+41, cortados a la caja de 56 × 100 px que empieza en (20, 6), y los 8 últimos
+desvanecidos. El juego lo retrasa hasta que cae el fuego: la roca del Meteoro (24
+ticks después del lanzamiento, el cuadro 12 de `meteor.png`) o la bala de cañón:
+
+```
+node tools/render.mjs spawn/dissolve-burn --sheet --no-actor --fps 15
+python tools/fx-cut.py dissolve-burn.png dissolve-burn.json burn.png burn.json burn 20 22 20 6 56 100 --fade 8
+```
+
+`coin.png` es la moneda que gira de `pickups/coin-spin`, sin su sombra en el
+suelo (los píxeles más oscuros que 60), cortada a la caja de 28 × 28 px que
+empieza en (14, 18). Cada enemigo muerto lanza una que salta, en arco y girando,
+hasta el oro de la barra de estado, y se desvanece al llegar; el número de oro es
+el del juego, como antes. Como mucho 6 a la vez, y ninguna con movimiento
+reducido:
+
+```
+node tools/render.mjs pickups/coin-spin --sheet --fps 15
+python tools/fx-mask.py coin-spin.png coin-spin.json coin-spin.png 0 0 -1 -1 --min-light 60
+python tools/fx-cut.py coin-spin.png coin-spin.json coin.png coin.json coin 0 24 14 18 28 28
+```
 
 `arcane-beam.png` se exportó con el rayo más largo que el de pixelfx, para que
 llegue tan lejos como dispara Desintegrar (200 px): en

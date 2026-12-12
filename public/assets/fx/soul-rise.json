@@ -1,0 +1,885 @@
+{
+ "frames": [
+  {
+   "filename": "soul-rise 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 1",
+   "frame": {
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 2",
+   "frame": {
+    "x": 128,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 3",
+   "frame": {
+    "x": 192,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 4",
+   "frame": {
+    "x": 256,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 5",
+   "frame": {
+    "x": 320,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 6",
+   "frame": {
+    "x": 384,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 7",
+   "frame": {
+    "x": 448,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 8",
+   "frame": {
+    "x": 0,
+    "y": 122,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 9",
+   "frame": {
+    "x": 64,
+    "y": 122,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 10",
+   "frame": {
+    "x": 128,
+    "y": 122,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 11",
+   "frame": {
+    "x": 192,
+    "y": 122,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 12",
+   "frame": {
+    "x": 256,
+    "y": 122,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 13",
+   "frame": {
+    "x": 320,
+    "y": 122,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 14",
+   "frame": {
+    "x": 384,
+    "y": 122,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 15",
+   "frame": {
+    "x": 448,
+    "y": 122,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 16",
+   "frame": {
+    "x": 0,
+    "y": 244,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 17",
+   "frame": {
+    "x": 64,
+    "y": 244,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 18",
+   "frame": {
+    "x": 128,
+    "y": 244,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 19",
+   "frame": {
+    "x": 192,
+    "y": 244,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 20",
+   "frame": {
+    "x": 256,
+    "y": 244,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 21",
+   "frame": {
+    "x": 320,
+    "y": 244,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 22",
+   "frame": {
+    "x": 384,
+    "y": 244,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 23",
+   "frame": {
+    "x": 448,
+    "y": 244,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 24",
+   "frame": {
+    "x": 0,
+    "y": 366,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 25",
+   "frame": {
+    "x": 64,
+    "y": 366,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 26",
+   "frame": {
+    "x": 128,
+    "y": 366,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 27",
+   "frame": {
+    "x": 192,
+    "y": 366,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 28",
+   "frame": {
+    "x": 256,
+    "y": 366,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 29",
+   "frame": {
+    "x": 320,
+    "y": 366,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 30",
+   "frame": {
+    "x": 384,
+    "y": 366,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 31",
+   "frame": {
+    "x": 448,
+    "y": 366,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 32",
+   "frame": {
+    "x": 0,
+    "y": 488,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  },
+  {
+   "filename": "soul-rise 33",
+   "frame": {
+    "x": 64,
+    "y": 488,
+    "w": 64,
+    "h": 122
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 122
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 122
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "soul-rise.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 512,
+   "h": 610
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "soul-rise",
+    "from": 0,
+    "to": 33,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "spawn/soul-rise",
+   "name": "Soul rise",
+   "fps": 15,
+   "loop": false,
+   "frames": 34,
+   "frameSize": [
+    64,
+    122
+   ],
+   "pivot": [
+    32,
+    112
+   ],
+   "columns": 8,
+   "act": {
+    "windup": 0.2,
+    "recovery": 0,
+    "onBody": true,
+    "targets": [],
+    "hits": [],
+    "poses": [
+     {
+      "t": -0.2,
+      "how": "smooth",
+      "pose": {
+       "crouch": 3,
+       "fx": 11,
+       "fy": -21,
+       "bx": 9,
+       "by": -21,
+       "ffx": 7,
+       "fbx": -7
+      }
+     },
+     {
+      "t": 0.3,
+      "how": "smooth",
+      "pose": {
+       "turn": 1,
+       "crouch": 2,
+       "hy": -1,
+       "fx": -10,
+       "fy": -24,
+       "bx": 11,
+       "by": -24,
+       "ffx": -3,
+       "fbx": 4
+      }
+     },
+     {
+      "t": 0.7,
+      "how": "smooth",
+      "pose": {
+       "turn": 0.7,
+       "crouch": 4,
+       "lean": 3,
+       "hy": 1,
+       "fx": 2,
+       "fy": -14,
+       "bx": 8,
+       "by": -14,
+       "ffx": 4,
+       "fbx": -3
+      }
+     },
+     {
+      "t": 1.1,
+      "how": "smooth",
+      "pose": {
+       "crouch": 8,
+       "lean": 6,
+       "hy": 2,
+       "fx": 7,
+       "fy": -9,
+       "bx": 11,
+       "by": -9,
+       "ffx": 9,
+       "fbx": -8
+      }
+     },
+     {
+      "t": 2.7,
+      "how": "smooth",
+      "pose": {
+       "crouch": 8,
+       "lean": 6,
+       "hy": 2,
+       "fx": 7,
+       "fy": -9,
+       "bx": 11,
+       "by": -9,
+       "ffx": 9,
+       "fbx": -8
+      }
+     },
+     {
+      "t": 3.2,
+      "how": "smooth",
+      "pose": {
+       "crouch": 7,
+       "lean": 6,
+       "hy": 2,
+       "fx": 7,
+       "fy": -9,
+       "bx": 11,
+       "by": -9,
+       "ffx": 9,
+       "fbx": -8
+      }
+     }
+    ]
+   }
+  }
+ }
+}
