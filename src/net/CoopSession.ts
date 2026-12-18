@@ -2,6 +2,7 @@ import { isAllowed } from '../core/multiplayer';
 import type { Command, GameState } from '../core/simulation';
 import { withStateDefaults } from '../core/stateDefaults';
 import { hashState } from '../core/stateHash';
+import { isKnownMap } from '../data/maps';
 import {
   HASH_EVERY_TURNS,
   TURN_TICKS,
@@ -20,6 +21,13 @@ export const LAG_TICKS = 12;
  * enough that a long absence is made up over a few frames instead of one freeze.
  */
 export const MAX_CATCH_UP_TICKS = 120;
+
+/**
+ * Shown when the server holds a room on a map this page does not have: the
+ * server, or whoever created the room, runs a newer version of the game.
+ */
+export const UNKNOWN_MAP_ERROR =
+  'Esta sala usa un mapa nuevo. Recarga la página para actualizar el juego.';
 
 /** A signal another player (or this one) put on the map. */
 export interface ReceivedSignal {
@@ -61,6 +69,15 @@ export class CoopSession {
   constructor(private send: (message: ClientMessage) => void) {}
 
   receive(message: ServerMessage): void {
+    if (onUnknownMap(message)) {
+      // Playing on would mean building some other map and drifting from
+      // everyone else: stay out of the room and tell the player why.
+      this.room = null;
+      this.start = null;
+      this.token = null;
+      this.lastError = UNKNOWN_MAP_ERROR;
+      return;
+    }
     switch (message.t) {
       case 'joined':
         this.playerId = message.playerId;
@@ -220,5 +237,20 @@ export class CoopSession {
     const snapshot = this.snapshot;
     this.snapshot = null;
     return snapshot;
+  }
+}
+
+/** Whether a message puts this player in a room, or a game, on a map it lacks. */
+function onUnknownMap(message: ServerMessage): boolean {
+  switch (message.t) {
+    case 'joined':
+    case 'room':
+      return !isKnownMap(message.room.mapId);
+    case 'start':
+      return !isKnownMap(message.start.mapId) || !isKnownMap(message.room.mapId);
+    case 'snapshot':
+      return !isKnownMap(message.start.mapId);
+    default:
+      return false;
   }
 }

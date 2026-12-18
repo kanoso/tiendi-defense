@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createGame, step, type Command, type GameState, type Level } from '../core/simulation';
 import { hashState } from '../core/stateHash';
 import { coopLevel } from './coopLevel';
-import { CoopSession, LAG_TICKS, MAX_CATCH_UP_TICKS } from './CoopSession';
+import { CoopSession, LAG_TICKS, MAX_CATCH_UP_TICKS, UNKNOWN_MAP_ERROR } from './CoopSession';
 import {
   HASH_EVERY_TURNS,
   TURN_TICKS,
@@ -70,6 +70,29 @@ describe('joining', () => {
     expect(session.ownerName(2)).toBe('Beto');
     expect(session.ownerName(1)).toBe('Ana');
     expect(session.ownerName(9)).toBeNull();
+  });
+
+  it('refuses a room on a map this version does not have, and says how to fix it', () => {
+    const fresh = new CoopSession(() => {});
+    fresh.receive({ t: 'joined', playerId: 2, token: 't', room: roomInfo({ state: 'lobby', mapId: 'volcano' }) });
+    expect(fresh.room).toBeNull();
+    expect(fresh.rejoinTicket()).toBeNull();
+    expect(fresh.lastError).toBe(UNKNOWN_MAP_ERROR);
+    expect(UNKNOWN_MAP_ERROR).toBe('Esta sala usa un mapa nuevo. Recarga la página para actualizar el juego.');
+  });
+
+  it('refuses to start, or to be sent, a game on a map this version does not have', () => {
+    const fresh = new CoopSession(() => {});
+    fresh.receive({ t: 'joined', playerId: 2, token: 't', room: roomInfo({ state: 'lobby' }) });
+    fresh.receive({ t: 'start', start: { ...START, mapId: 'volcano' }, room: roomInfo({ mapId: 'volcano' }) });
+    expect(fresh.start).toBeNull();
+    expect(fresh.room).toBeNull();
+    expect(fresh.lastError).toBe(UNKNOWN_MAP_ERROR);
+
+    const other = new CoopSession(() => {});
+    other.receive({ t: 'snapshot', turn: 3, start: { ...START, mapId: 'volcano' }, state: {} as GameState });
+    expect(other.start).toBeNull();
+    expect(other.lastError).toBe(UNKNOWN_MAP_ERROR);
   });
 
   it('keeps the last error the server reported', () => {

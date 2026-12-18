@@ -9,6 +9,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { createAccountsApi } from './accounts';
 import { googleKeysFromGoogle, type GoogleKeys } from './google';
 import { findDifficulty } from '../src/data/difficulty';
+import { isKnownMap } from '../src/data/maps';
 import type { ServerMessage } from '../src/net/protocol';
 import { Room } from '../src/net/room';
 
@@ -53,6 +54,8 @@ export interface GameServer {
 const MAX_MESSAGE_BYTES = 4096;
 const MAX_MESSAGES_PER_SECOND = 120;
 const MAX_ROOMS = 200;
+/** Sent to a page that asks for a map this server does not have. */
+const UNKNOWN_MAP_REFUSAL = 'Este servidor todavía no tiene ese mapa. Elige otro mapa o prueba más tarde.';
 /** At most this many turns are played in one go to catch up after a stall. */
 const MAX_CATCH_UP_TURNS = 5;
 // No I or O: they are too easy to confuse with 1 and 0 when read aloud.
@@ -219,9 +222,13 @@ export async function createGameServer(options: GameServerOptions = {}): Promise
 
       if (message.t === 'create') {
         if (rooms.size >= MAX_ROOMS) return sendError(socket, 'El servidor está lleno, prueba más tarde');
+        const mapId = typeof message.mapId === 'string' ? message.mapId : '';
+        // Another version of the game may ask for a map this server lacks:
+        // building the room anyway would play a different map than asked.
+        if (!isKnownMap(mapId)) return sendError(socket, UNKNOWN_MAP_REFUSAL);
         const room = new Room({
           code: newCode(),
-          mapId: typeof message.mapId === 'string' ? message.mapId : '',
+          mapId,
           difficulty: findDifficulty(typeof message.difficulty === 'string' ? message.difficulty : null).id,
           seed: randomInt(2 ** 32),
           newToken: randomUUID,

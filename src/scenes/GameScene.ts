@@ -5,13 +5,16 @@ import {
   canUseAbility,
   createGame,
   distanceToExit,
+  enemyPace,
   enemyPosition,
   isAlive,
+  isRevealed,
   isMoving,
   isOver,
   step,
   STEP_MS,
   TICKS_PER_SECOND,
+  topSpeed,
   towerStats,
   type Command,
   type Enemy,
@@ -31,6 +34,7 @@ import type { GameMode } from '../data/modes';
 import { CAST_EFFECT_TICKS, type CastEffect } from '../entities/abilityEffects';
 import { BlockedSpots } from '../entities/blockedSpots';
 import { drawBoard } from '../entities/board';
+import { boardTheme } from '../entities/boardTheme';
 import { blockedOffsets } from '../entities/crowd';
 import { FxSprites, loadFxInBackground } from '../entities/fxSprites';
 import { enemyStatus, statusAnchor, statusFrame, type EnemyStatus } from '../entities/statusFx';
@@ -79,12 +83,14 @@ import {
   type TimedImpact,
 } from '../entities/impacts';
 import { drawOverlay, drawSplashRings, type Aim } from '../entities/overlay';
+import { ghostAlpha, GHOST_TINT, rage, rageFlared, rageTint } from '../entities/enemyLooks';
 import {
   activeEnemyEffects,
   addEnemyEffect,
   drawEnemyEffect,
   healTint,
   popInScale,
+  RAGE_FLARE_RADIUS,
   risePose,
   SPLIT_PUFF_MARGIN,
   trackCooldownRestart,
@@ -262,6 +268,8 @@ interface EnemyView {
   status: EnemyStatus | null;
   /** Whether it was frozen when last drawn: killed so, it shatters (see `leaveRemains`). */
   frozen: boolean;
+  /** How enraged it was when last drawn, from 0 to 1 (see `rage`): a berserker flares as it crosses the mark. */
+  rage: number;
 }
 
 const NO_OFFSET: Point = { x: 0, y: 0 };
@@ -558,7 +566,7 @@ export class GameScene extends Phaser.Scene {
     this.celebration = new VictoryCelebration(this, (index) => this.sounds.play('star', starRate(index)));
     this.celebrated = false;
 
-    drawBoard(this, this.level);
+    drawBoard(this, this.level, boardTheme(this.map.id));
     this.blockedSpots = new BlockedSpots(this, this.level);
     this.gates = new HordeGates(this, this.entries);
     this.createHeroViews();
@@ -1428,7 +1436,7 @@ export class GameScene extends Phaser.Scene {
       );
       // Extrapolate the pending fraction of a step so motion stays smooth.
       const stopped = enemy.stunTicks > 0 || enemy.blockedBy !== null;
-      const lookAhead = stopped ? 0 : (enemy.speed * alpha * STEP_MS) / 1000;
+      const lookAhead = stopped ? 0 : (enemy.speed * enemyPace(level, enemy) * alpha * STEP_MS) / 1000;
       const onRoad = pointAt(this.level.paths[enemy.path], enemy.distance + lookAhead);
       const target = crowd.get(enemy.id) ?? { x: 0, y: 0 };
       view.offset.x += (target.x - view.offset.x) * 0.2;
@@ -1456,12 +1464,27 @@ export class GameScene extends Phaser.Scene {
         .setFrame(view.frame)
         .setPosition(drawn.x, drawn.y + FOOT_DROP - lift);
       setDepthIfChanged(view.sprite, unitDepth(ground.y + FOOT_DROP, flying, level.height));
-      // A hit flashes over a heal and the ice; between hits a frozen enemy stays icy blue.
+      // A hit flashes over a heal and the ice; between hits a frozen enemy stays icy blue,
+      // a ghost pale blue and a berserker as red as it is enraged.
       const sinceHeal = view.heals.healTick === null ? null : tick - view.heals.healTick;
+      const fury = rage(level, enemy);
+      if (rageFlared(view.rage, fury)) {
+        this.enemyEffects = addEnemyEffect(this.enemyEffects, {
+          kind: 'rageFlare',
+          x: ground.x,
+          y: ground.y,
+          radius: RAGE_FLARE_RADIUS,
+          startTick: tick,
+        });
+      }
+      view.rage = fury;
+      const own = type.hidden ? GHOST_TINT : rageTint(fury);
       paintTint(
         view.sprite,
-        hitTint(sinceHit) ?? healTint(sinceHeal) ?? (this.frozenEnemies.has(enemy.id) ? FROZEN : null),
+        hitTint(sinceHit) ?? healTint(sinceHeal) ?? (this.frozenEnemies.has(enemy.id) ? FROZEN : own),
       );
+      // A ghost is faint while the towers cannot see it.
+      if (type.hidden) setAlphaIfChanged(view.sprite, ghostAlpha(isRevealed(game, level, enemy)));
       // The shadow lies where the feet would stand.
       view.shadow?.setPosition(drawn.x, drawn.y + FOOT_DROP - 2);
       view.frozen = enemy.stunTicks > 0 && this.frozenEnemies.has(enemy.id);
@@ -1477,7 +1500,8 @@ export class GameScene extends Phaser.Scene {
       view.ground = ground;
       view.lift = lift;
       view.distanceLeft = distanceToExit(level, enemy);
-      view.speed = enemy.speed;
+      // Its top speed: a berserker hurt between frames may walk out faster than it did.
+      view.speed = topSpeed(level, enemy);
     }
     this.statusOverlays.end();
     for (const fallen of game.rising) this.syncRisingEnemy(fallen.enemy, fallen.ticksLeft);
@@ -1567,7 +1591,7 @@ export class GameScene extends Phaser.Scene {
       lift: 0,
       frame: 0,
       distanceLeft: distanceToExit(level, enemy),
-      speed: enemy.speed,
+      speed: topSpeed(level, enemy),
       livesCost: type.livesCost,
       heals: { hp: enemy.hp, healTick: null },
       pulse: type.healAura ? { cooldown: enemy.healCooldownTicks, eventTick: null } : null,
@@ -1575,6 +1599,7 @@ export class GameScene extends Phaser.Scene {
       popTick: null,
       status: null,
       frozen: false,
+      rage: rage(level, enemy),
     };
     this.enemyViews.set(enemy.id, view);
     return view;
@@ -1723,6 +1748,8 @@ export class GameScene extends Phaser.Scene {
       this.fx.play(spawns.map((spawn) => ({ ...spawn, delayTicks: spawn.delayTicks + delay })), tick);
     }
     this.hopCoin(feet, tick);
+    // A ghost leaves no body behind: it rose away.
+    if (this.level.enemyTypes[view.type].hidden) return;
     this.remains = addRemains(this.remains, {
       id,
       sprite: view.unit,
@@ -2246,6 +2273,11 @@ export class GameScene extends Phaser.Scene {
  */
 function setDepthIfChanged(sprite: Phaser.GameObjects.Image, depth: number): void {
   if (sprite.depth !== depth) sprite.setDepth(depth);
+}
+
+/** Like the depth: a ghost's alpha only changes when it is revealed or hidden again. */
+function setAlphaIfChanged(sprite: Phaser.GameObjects.Image, alpha: number): void {
+  if (sprite.alpha !== alpha) sprite.setAlpha(alpha);
 }
 
 /** Where a text is drawn on screen. */

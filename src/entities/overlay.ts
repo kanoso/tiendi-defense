@@ -26,6 +26,7 @@ import {
 } from './styles';
 import { drawCastEffect, drawZone, type CastEffect } from './abilityEffects';
 import { drawEnemyEffect, type EnemyEffect } from './enemyEffects';
+import { revealRings } from './enemyLooks';
 import {
   chainLineAlpha,
   heroShotBolt,
@@ -83,12 +84,26 @@ export function drawOverlay(g: Graphics, view: OverlayView): void {
   drawAbilityCasts(g, view);
   // Bursts have their own layer, under the units (see `BURST_DEPTH`).
   for (const effect of view.enemyEffects) {
-    if (effect.kind === 'healPulse') drawEnemyEffect(g, effect, view.game.tick);
+    if (effect.kind === 'healPulse' || effect.kind === 'rageFlare') drawEnemyEffect(g, effect, view.game.tick);
   }
+  drawRevealRings(g, view);
   drawTargeting(g, view);
   drawTowerMarks(g, view);
   drawHeroMarks(g, view);
   drawEnemyMarks(g, view);
+}
+
+/** The color of the rings where ghosts show to the towers. */
+const REVEAL_COLOR = 0xc9a6ff;
+
+/** Faint rings where ghosts show to the towers, only while a ghost is on the road. */
+function drawRevealRings(g: Graphics, { game, level }: OverlayView): void {
+  for (const ring of revealRings(game, level)) {
+    g.fillStyle(REVEAL_COLOR, 0.05);
+    g.fillCircle(ring.x, ring.y, ring.radius);
+    g.lineStyle(1, REVEAL_COLOR, 0.35);
+    g.strokeCircle(ring.x, ring.y, ring.radius);
+  }
 }
 
 function drawZones(g: Graphics, { game }: OverlayView): void {

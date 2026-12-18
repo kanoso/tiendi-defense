@@ -35,6 +35,29 @@ export interface EnemyType {
   revive?: Revive;
   /** When killed it falls apart into several smaller enemies. */
   splitInto?: Split;
+  /**
+   * Towers cannot pick it as a target unless something that reveals is near it.
+   * Heroes always can, and splash still lands on it.
+   */
+  hidden?: Hidden;
+  /** Walks faster the more health it has lost. */
+  enrage?: Enrage;
+}
+
+export interface Hidden {
+  /**
+   * How close a revealing tower (see `TowerType.reveals`) or a living revealing
+   * hero (see `HeroType.reveals`) has to stand for every tower to see it.
+   */
+  revealRadius: number;
+}
+
+export interface Enrage {
+  /**
+   * Extra speed near death, as a fraction of its own: its speed is multiplied by
+   * 1 + maxBoost × the share of health lost. Slows apply on top.
+   */
+  maxBoost: number;
 }
 
 export interface HealAura {
@@ -115,6 +138,8 @@ export interface HeroType {
   damageType: DamageType;
   /** False for heroes whose attacks cannot reach flying enemies. */
   hitsFlying: boolean;
+  /** While alive, shows hidden enemies near it to every tower. Missing means no. */
+  reveals?: boolean;
 }
 
 export interface TowerLevel {
@@ -162,6 +187,8 @@ export interface TowerType {
   levels: readonly TowerLevel[];
   /** What it may specialize into after its last level. Missing for none. */
   branches?: readonly TowerBranch[];
+  /** At any level or branch, shows hidden enemies near it to every tower. Missing means no. */
+  reveals?: boolean;
 }
 
 /** A place where a tower may be built. */

@@ -1,6 +1,6 @@
 import { grantXp } from './heroes';
 import { length } from './path';
-import { distanceToExit, enemyPosition } from './queries';
+import { distanceToExit, enemyPace, enemyPosition } from './queries';
 import { nextFloat } from './rng';
 import { TICKS_PER_SECOND, type Enemy, type EnemyType, type GameState, type Level } from './types';
 
@@ -69,7 +69,8 @@ export function moveEnemies(game: GameState, level: Level): void {
       remaining.push(enemy);
       continue;
     }
-    const pace = enemy.slowTicks > 0 ? enemy.slowFactor : 1;
+    // A slow applies to whatever speed it walks at, an enraged one's included.
+    const pace = enemyPace(level, enemy) * (enemy.slowTicks > 0 ? enemy.slowFactor : 1);
     if (enemy.slowTicks > 0) enemy.slowTicks--;
     if (enemy.blockedBy === null) enemy.distance += (enemy.speed * pace) / TICKS_PER_SECOND;
     if (distanceToExit(level, enemy) <= 0) {

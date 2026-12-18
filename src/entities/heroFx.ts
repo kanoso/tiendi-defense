@@ -318,6 +318,8 @@ const BURN_DEATH_FX: FxUse[] = [{ name: 'burn', ticks: 44, at: 'spot' }];
 const ENEMY_KIND_DEATH_FX: Partial<Record<string, FxUse[]>> = {
   armored: STEEL_DEATH_FX,
   skeleton: SOUL_DEATH_FX,
+  // A ghost leaves no body: it rises away like a soul.
+  ghost: SOUL_DEATH_FX,
 };
 
 /** What killed an enemy, when it shows: frozen when it died, or burnt by fire. */

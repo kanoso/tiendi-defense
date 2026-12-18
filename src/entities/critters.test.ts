@@ -43,6 +43,8 @@ describe('MAP_CRITTERS', () => {
     for (const bright of ['meadow', 'canyon', 'crossroads']) expect(MAP_CRITTERS[bright]).not.toContain('bat');
     expect(MAP_CRITTERS.swamp).toContain('bat');
     expect(MAP_CRITTERS.meadow).toContain('butterfly');
+    // Nothing flutters over the snow: only birds cross the frozen pass.
+    expect(MAP_CRITTERS.frozen_pass).toEqual(['bird']);
   });
 });
 

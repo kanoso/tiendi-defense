@@ -53,7 +53,7 @@ async function giveProgress(page: Page, stars: Record<string, number>): Promise<
 }
 
 test.describe('map picker', () => {
-  test('a new player sees five maps with only the first one open', async ({ page }) => {
+  test('a new player sees six maps with only the first one open', async ({ page }) => {
     await openMenu(page);
     expect(await cards(page)).toMatchObject([
       { mapId: 'meadow', unlocked: true, stars: 0 },
@@ -61,6 +61,7 @@ test.describe('map picker', () => {
       { mapId: 'crossroads', unlocked: false, stars: 0 },
       { mapId: 'swamp', unlocked: false },
       { mapId: 'fortress', unlocked: false },
+      { mapId: 'frozen_pass', unlocked: false },
     ]);
   });
 
@@ -89,6 +90,7 @@ test.describe('map picker', () => {
       { mapId: 'crossroads', unlocked: false, stars: 0 },
       { mapId: 'swamp', unlocked: false },
       { mapId: 'fortress', unlocked: false },
+      { mapId: 'frozen_pass', unlocked: false },
     ]);
   });
 
@@ -334,6 +336,7 @@ test.describe('playing a map', () => {
     ['crossroads', 2],
     ['swamp', 1],
     ['fortress', 2],
+    ['frozen_pass', 1],
   ] as const) {
     test(`${mapId} loads and its first wave brings enemies`, async ({ page }) => {
       await page.goto(`/?map=${mapId}`);
@@ -364,6 +367,7 @@ test.describe('playing a map', () => {
         { mapId: 'crossroads', unlocked: false },
         { mapId: 'swamp', unlocked: false },
         { mapId: 'fortress', unlocked: false },
+        { mapId: 'frozen_pass', unlocked: false },
       ]);
   });
 
@@ -380,10 +384,29 @@ test.describe('playing a map', () => {
     await expect.poll(() => isShowing(page, 'menu')).toBe(true);
     await expect
       .poll(async () => (await cards(page)).map((card) => card.unlocked))
-      .toEqual([true, true, true, true, false]);
+      .toEqual([true, true, true, true, false, false]);
     await page.keyboard.press('4');
     await waitForGame(page);
     expect((await currentMap(page)).id).toBe('swamp');
+  });
+
+  test('winning the fortress opens the frozen pass', async ({ page }) => {
+    await giveProgress(page, { meadow: 3, canyon: 3, crossroads: 2, swamp: 1 });
+    await page.goto('/?map=fortress');
+    await waitForGame(page);
+    await page.evaluate(() => {
+      (window as any).__game.scene.getScene('game').game_.phase = 'won';
+    });
+    await expect.poll(async () => (await snapshot(page)).endTitle).toContain('★★★');
+
+    await page.keyboard.press('Enter');
+    await expect.poll(() => isShowing(page, 'menu')).toBe(true);
+    await expect
+      .poll(async () => (await cards(page)).map((card) => card.unlocked))
+      .toEqual([true, true, true, true, true, true]);
+    await page.keyboard.press('6');
+    await waitForGame(page);
+    expect((await currentMap(page)).id).toBe('frozen_pass');
   });
 
   test('a worse result does not replace a better one', async ({ page }) => {

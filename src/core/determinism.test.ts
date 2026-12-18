@@ -138,6 +138,41 @@ describe('hashState', () => {
     });
   });
 
+  describe('on the frozen pass, with ghosts and berserkers', () => {
+    const pass: Level = { ...findMap('frozen_pass').level, startingGold: 5000 };
+
+    function playPass(seed: number): GameState {
+      const game = createGame(pass, seed);
+      // The ninth wave brings both of its enemies.
+      game.waveIndex = 8;
+      for (let tick = 0; tick < 3000; tick++) {
+        const commands: Command[] = [];
+        if (game.phase === 'preparing') commands.push({ type: 'startWave' });
+        if (tick === 5) {
+          commands.push({ type: 'buildTower', slot: 4, tower: 'arcane' });
+          commands.push({ type: 'buildTower', slot: 0, tower: 'archery' }, { type: 'buildTower', slot: 3, tower: 'cannon' });
+        }
+        if (tick === 600) commands.push({ type: 'moveHero', heroId: 3, x: 600, y: 170 });
+        step(game, pass, commands);
+      }
+      return game;
+    }
+
+    // One play shared by both tests, so neither plays more than twice.
+    let first: GameState | null = null;
+    const firstPass = () => (first ??= playPass(4));
+
+    it('gives the same hash for the same seed and commands', () => {
+      const again = playPass(4);
+      expect(hashState(again)).toBe(hashState(firstPass()));
+      expect(again).toEqual(firstPass());
+    });
+
+    it('differs when the luck differs', () => {
+      expect(hashState(playPass(5))).not.toBe(hashState(firstPass()));
+    });
+  });
+
   it('survives the state being sent as text and read back', () => {
     const game = play(5, 800);
     const copy = JSON.parse(JSON.stringify(game)) as GameState;

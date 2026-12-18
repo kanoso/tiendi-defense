@@ -1,4 +1,4 @@
-import { pointAt, type Point } from './path';
+import { length, pointAt, type Point } from './path';
 import type { Enemy, GameState, Hero, Level, Tower, TowerBranch, TowerLevel } from './types';
 import { buildEndlessWave, type Wave } from './waves';
 
@@ -16,6 +16,44 @@ export function enemyPosition(level: Level, enemy: Enemy): Point {
 /** How far an enemy still has to walk to reach the exit of its path. */
 export function distanceToExit(level: Level, enemy: Enemy): number {
   return level.paths[enemy.path].length - enemy.distance;
+}
+
+/**
+ * Whether towers can pick this enemy as a target. Always, unless it hides: then
+ * only while a revealing tower, or a living revealing hero, stands within its
+ * reveal radius (edge included).
+ */
+export function isRevealed(game: GameState, level: Level, enemy: Enemy): boolean {
+  const hidden = level.enemyTypes[enemy.type].hidden;
+  if (!hidden) return true;
+  const at = enemyPosition(level, enemy);
+  const near = (point: Point) => length(point.x - at.x, point.y - at.y) <= hidden.revealRadius;
+  for (const tower of game.towers) {
+    if (level.towerTypes[tower.type].reveals === true && near(level.buildSlots[tower.slot])) return true;
+  }
+  for (const hero of game.heroes) {
+    if (level.heroTypes[hero.type].reveals === true && isAlive(hero) && near(hero)) return true;
+  }
+  return false;
+}
+
+/**
+ * How much faster than its own speed an enemy walks before any slow: one, unless
+ * it enrages, and then more the more health it has lost.
+ */
+export function enemyPace(level: Level, enemy: Enemy): number {
+  const enrage = level.enemyTypes[enemy.type].enrage;
+  if (!enrage || enemy.maxHp <= 0) return 1;
+  const lost = 1 - clamp(enemy.hp / enemy.maxHp, 0, 1);
+  return 1 + enrage.maxBoost * lost;
+}
+
+/**
+ * The fastest an enemy can walk, in px a second: its own speed, or for one that
+ * enrages the speed it reaches near death.
+ */
+export function topSpeed(level: Level, enemy: Enemy): number {
+  return enemy.speed * (1 + (level.enemyTypes[enemy.type].enrage?.maxBoost ?? 0));
 }
 
 /** The wave with that number: scripted while they last, generated afterwards. */

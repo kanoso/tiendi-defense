@@ -16,6 +16,21 @@ export function localSavedGame(): SavedGame | null {
   }
 }
 
+/**
+ * When this device holds a game this version cannot read, such as one on a map
+ * added by a later version, the time it was saved. Null otherwise.
+ */
+function unreadableSavedAt(): number | null {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(SAVED_GAME_KEY) ?? 'null');
+    if (raw === null || parseSavedGame(raw)) return null;
+    const savedAt = Date.parse(String((raw as { savedAt?: unknown }).savedAt));
+    return Number.isNaN(savedAt) ? null : savedAt;
+  } catch {
+    return null;
+  }
+}
+
 function storeLocally(game: SavedGame | null): void {
   try {
     if (game) localStorage.setItem(SAVED_GAME_KEY, JSON.stringify(game));
@@ -56,7 +71,11 @@ export async function latestSavedGame(): Promise<SavedGame | null> {
     return local;
   }
   const latest = newerSavedGame(local, remote);
-  if (latest && latest !== local) storeLocally(latest);
+  // A later version's game must survive a visit from this one: an older game
+  // from the account does not replace it, so reloading still finds it.
+  const unreadable = unreadableSavedAt();
+  const keepsUnreadable = unreadable !== null && latest !== null && unreadable > Date.parse(latest.savedAt);
+  if (latest && latest !== local && !keepsUnreadable) storeLocally(latest);
   // This device's game is newer than the account's: the account should know.
   if (latest && latest === local && remote?.savedAt !== local.savedAt) keepSavedGame(local);
   return latest;

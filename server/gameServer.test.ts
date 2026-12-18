@@ -117,6 +117,15 @@ describe('rooms', () => {
     expect((await error).message).toContain('sala');
   });
 
+  it('refuses to create a room on a map it does not have', async () => {
+    await start();
+    const client = await Client.connect();
+    const error = client.next('error');
+    client.send({ t: 'create', name: 'Ana', mapId: 'volcano', difficulty: 'normal' });
+    expect((await error).message).toContain('mapa');
+    expect(server.roomCount()).toBe(0);
+  });
+
   it('refuses a fifth player', async () => {
     await start();
     const { code } = await host();

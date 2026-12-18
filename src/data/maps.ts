@@ -1,7 +1,14 @@
 import { createPath } from '../core/path';
 import type { Level } from '../core/simulation';
 import type { EndlessGroup } from '../core/waves';
-import { fortressEndless, fortressWaves, swampEndless, swampWaves } from './mapWaves';
+import {
+  fortressEndless,
+  fortressWaves,
+  frozenPassEndless,
+  frozenPassWaves,
+  swampEndless,
+  swampWaves,
+} from './mapWaves';
 import { GAME_WIDTH, sharedRules, standardWaves } from './rules';
 
 export interface GameMap {
@@ -271,10 +278,75 @@ const fortress: GameMap = {
   },
 };
 
+/**
+ * One road that coils around the middle of the map: in along the top, down the
+ * east side, back along the bottom and up the west side, then out to the west.
+ * Towers in the middle reach it on every side. Ghosts and berserkers.
+ */
+const frozenPass: GameMap = {
+  id: 'frozen_pass',
+  name: 'Paso Helado',
+  blurb: 'Un paso de montaña que se enrosca sobre sí mismo: fantasmas que solo la magia revela y berserkers furiosos.',
+  endlessExtras: frozenPassEndless,
+  endlessHpGrowth: 0.039,
+  level: {
+    ...sharedRules,
+    towerBranches: true,
+    // Its short road leaves little time to earn before the first crowds.
+    startingGold: 150,
+    // The coil keeps enemies under fire from the middle on every side, so they come tougher.
+    waveHpGrowth: 0.037,
+    waves: frozenPassWaves,
+    paths: [
+      createPath([
+        { x: OFF_LEFT, y: 140 },
+        { x: 700, y: 140 },
+        { x: 700, y: 410 },
+        { x: 280, y: 410 },
+        { x: 280, y: 270 },
+        { x: OFF_LEFT, y: 270 },
+      ]),
+    ],
+    heroes: [
+      { type: 'warrior', x: 600, y: 410 },
+      { type: 'archer', x: 640, y: 275 },
+      // On the east side, where his magic shows ghosts to the towers in the middle.
+      { type: 'mage', x: 700, y: 300 },
+      { type: 'support', x: 480, y: 380 },
+    ],
+    buildSlots: [
+      // The middle of the coil.
+      { x: 380, y: 200 },
+      { x: 580, y: 200 },
+      { x: 380, y: 350 },
+      { x: 580, y: 350 },
+      // Outside it, east and west.
+      { x: 750, y: 215 },
+      { x: 160, y: 205 },
+      { x: 750, y: 335 },
+      { x: 150, y: 360 },
+      // Blocked by rocks until the player pays to clear them.
+      { x: 745, y: 100, clearCost: 150 },
+      { x: 60, y: 205, clearCost: 200 },
+      { x: 230, y: 345, clearCost: 250 },
+      // The very middle of the coil, the dearest.
+      { x: 480, y: 275, clearCost: 300 },
+    ],
+  },
+};
+
 /** In the order they are played: winning one opens the next. */
-export const MAPS: readonly GameMap[] = [meadow, canyon, crossroads, swamp, fortress];
+export const MAPS: readonly GameMap[] = [meadow, canyon, crossroads, swamp, fortress, frozenPass];
 
 export const MAP_IDS: readonly string[] = MAPS.map((map) => map.id);
+
+/**
+ * Whether this version of the game has a map with that id. A shared game must
+ * check it before building anything: `findMap` would quietly play another map.
+ */
+export function isKnownMap(id: string | null | undefined): boolean {
+  return MAPS.some((map) => map.id === id);
+}
 
 /** The map with that id, or the first one when the id is unknown. */
 export function findMap(id: string | null | undefined): GameMap {

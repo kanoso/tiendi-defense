@@ -58,9 +58,9 @@ export function trackCooldownRestart(
   return { cooldown, eventTick: kept };
 }
 
-export type EnemyEffectKind = 'healPulse' | 'splitPuff';
+export type EnemyEffectKind = 'healPulse' | 'splitPuff' | 'rageFlare';
 
-/** A moment drawn on the map: a shaman's heal or a zombie bursting. Drawn only. */
+/** A moment drawn on the map: a shaman's heal, a zombie bursting or a berserker enraging. Drawn only. */
 export interface EnemyEffect {
   kind: EnemyEffectKind;
   x: number;
@@ -69,7 +69,11 @@ export interface EnemyEffect {
   startTick: number;
 }
 
-export const ENEMY_EFFECT_TICKS: Record<EnemyEffectKind, number> = { healPulse: 30, splitPuff: 36 };
+export const ENEMY_EFFECT_TICKS: Record<EnemyEffectKind, number> = { healPulse: 30, splitPuff: 36, rageFlare: 24 };
+
+/** A berserker's flare: how far its red ring reaches. */
+export const RAGE_FLARE_RADIUS = 30;
+const RAGE_COLOR = 0xff3a2a;
 
 /** How far past the outermost small zombie a burst's dust reaches. */
 export const SPLIT_PUFF_MARGIN = 26;
@@ -116,6 +120,15 @@ export function drawEnemyEffect(g: Phaser.GameObjects.Graphics, effect: EnemyEff
     g.fillStyle(HEAL_COLOR, 0.12 * fade);
     g.fillCircle(effect.x, effect.y, radius);
     g.lineStyle(3, HEAL_COLOR, 0.85 * fade);
+    g.strokeCircle(effect.x, effect.y, radius);
+    return;
+  }
+  if (effect.kind === 'rageFlare') {
+    // A red ring bursts out of the berserker and fades as it widens.
+    const radius = effect.radius * (0.3 + 0.7 * Math.sqrt(t));
+    g.fillStyle(RAGE_COLOR, 0.18 * fade);
+    g.fillCircle(effect.x, effect.y, radius);
+    g.lineStyle(3, RAGE_COLOR, 0.9 * fade);
     g.strokeCircle(effect.x, effect.y, radius);
     return;
   }

@@ -46,7 +46,7 @@ export interface Vanished {
   distanceLeft: number;
   /** Lives it costs if it gets out. */
   livesCost: number;
-  /** Its full speed, in px a second. */
+  /** The fastest it could walk, in px a second (see `topSpeed`). */
   speed: number;
 }
 

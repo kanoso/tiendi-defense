@@ -4,7 +4,7 @@ import { MAPS } from './maps';
 import { sharedRules, standardWaves } from './rules';
 
 const enemies = sharedRules.enemyTypes;
-const NEW_ENEMIES = ['shaman', 'skeleton', 'big_zombie', 'tiny_zombie', 'ogre'];
+const NEW_ENEMIES = ['shaman', 'skeleton', 'big_zombie', 'tiny_zombie', 'ogre', 'ghost', 'berserker'];
 
 describe('the enemies with traits of their own', () => {
   it('are all known to the game and drawn', () => {
@@ -24,6 +24,8 @@ describe('the enemies with traits of their own', () => {
     expect(enemies.big_zombie.splitInto).toMatchObject({ type: 'tiny_zombie', count: 3 });
     expect(enemies.ogre.magicResist).toBeGreaterThan(0);
     expect(enemies.ogre.armor).toBe(0);
+    expect(enemies.ghost.hidden?.revealRadius).toBeGreaterThan(0);
+    expect(enemies.berserker.enrage?.maxBoost).toBeGreaterThan(0);
   });
 
   it('split only into enemies the game knows, which do not split again', () => {
