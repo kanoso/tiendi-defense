@@ -1,6 +1,15 @@
 import { strike } from './combat';
-import { branchCost, isSlotBlocked, sellValue, slotClearCost, towerAt, towerStats, upgradeCost } from './queries';
-import type { GameState, Level } from './types';
+import {
+  branchCost,
+  isRevealed,
+  isSlotBlocked,
+  sellValue,
+  slotClearCost,
+  towerAt,
+  towerStats,
+  upgradeCost,
+} from './queries';
+import type { Enemy, GameState, Level } from './types';
 
 // Requests that cannot be honoured (no gold, slot taken or blocked, unknown
 // tower or branch, nothing to clear) do nothing.
@@ -67,12 +76,16 @@ export function tickTowerCooldowns(game: GameState): void {
   }
 }
 
+/** Towers only pick enemies they can see: hidden ones need something that reveals them near. */
 export function attackWithTowers(game: GameState, level: Level): void {
+  // Who is hidden is settled once, before any tower fires this tick.
+  const unseen = new Set<Enemy>(game.enemies.filter((enemy) => !isRevealed(game, level, enemy)));
+  const canTarget = (enemy: Enemy) => !unseen.has(enemy);
   for (const tower of game.towers) {
     if (tower.cooldownTicks > 0) continue;
 
     const stats = towerStats(level, tower);
-    const shot = strike(game, level, level.buildSlots[tower.slot], stats);
+    const shot = strike(game, level, level.buildSlots[tower.slot], stats, canTarget);
     if (!shot) continue;
     tower.cooldownTicks = stats.attackIntervalTicks;
     tower.lastShot = shot;

@@ -130,6 +130,33 @@ const enemyTypes: Record<string, EnemyType> = {
     xp: 20,
     magicResist: 0.5,
   },
+  // Fantasma: towers cannot see it unless an arcane tower or the mage is near it.
+  // Heroes always fight it, and splash aimed at others still hurts it.
+  ghost: {
+    ...plainEnemy,
+    maxHp: 300,
+    speed: 85,
+    bounty: 9,
+    livesCost: 1,
+    damage: 8,
+    attackIntervalTicks: 50,
+    xp: 7,
+    hidden: { revealRadius: 120 },
+  },
+  // Berserker: tough and hard-hitting, and the more it is hurt the faster it
+  // runs, up to twice its speed near death. Slows apply on top.
+  berserker: {
+    ...plainEnemy,
+    maxHp: 720,
+    speed: 45,
+    bounty: 15,
+    livesCost: 2,
+    damage: 28,
+    attackIntervalTicks: 50,
+    xp: 12,
+    armor: 0.15,
+    enrage: { maxBoost: 1 },
+  },
 };
 
 /** A hero with no special traits. Each hero overrides what makes it different. */
@@ -224,6 +251,8 @@ const heroTypes: Record<string, HeroType> = {
     maxHp: 80,
     splashRadius: 45,
     damageType: 'magic',
+    // Ghosts near him show to every tower.
+    reveals: true,
     abilities: [
       // Meteor: heavy damage on a chosen spot.
       {
@@ -369,8 +398,10 @@ const towerTypes: Record<string, TowerType> = {
       ]),
     ],
   },
-  // Heavy magic hits that ignore armor.
+  // Heavy magic hits that ignore armor. At every level and branch it shows
+  // ghosts near it to every tower.
   arcane: {
+    reveals: true,
     levels: levels({ attackIntervalTicks: 70, damageType: 'magic' }, [
       { cost: 140, damage: 55, range: 140 },
       { cost: 110, damage: 90, range: 150 },

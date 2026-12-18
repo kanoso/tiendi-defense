@@ -49,6 +49,9 @@ export const ENEMY_STYLE: Record<string, { radius: number; sprite: UnitName; sca
   big_zombie: { radius: 21, sprite: 'enemy-big-zombie', scale: 2 },
   tiny_zombie: { radius: 9, sprite: 'enemy-tiny-zombie', scale: 2 },
   ogre: { radius: 21, sprite: 'enemy-ogre', scale: 2 },
+  // A pale, see-through skeleton, and an orc warrior flushed red with rage: see `enemyLooks`.
+  ghost: { radius: 12, sprite: 'enemy-skeleton', scale: 2 },
+  berserker: { radius: 14, sprite: 'enemy-soldier', scale: 2 },
 };
 
 /** Keys that trigger a hero's abilities, in the order the hero type lists them. */

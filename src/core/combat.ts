@@ -59,9 +59,18 @@ interface Target {
  * on from the last one hit to the nearest enemy not hit yet (`chainJumps`).
  * Splash lands around each target; an enemy is never hit twice by one attack.
  * Only the targets are frozen, never the splash around them.
+ *
+ * `canTarget` leaves out enemies it may not pick, first or by a jump, such as
+ * hidden ones for a tower; splash still lands on them.
  */
-export function strike(game: GameState, level: Level, origin: Point, attack: Attack): Shot | null {
-  const targets = pickTargets(game, level, origin, attack);
+export function strike(
+  game: GameState,
+  level: Level,
+  origin: Point,
+  attack: Attack,
+  canTarget: (enemy: Enemy) => boolean = () => true,
+): Shot | null {
+  const targets = pickTargets(game, level, origin, attack, canTarget);
   if (targets.length === 0) return null;
 
   const slows = attack.slowTicks > 0;
@@ -93,9 +102,15 @@ function isInSplash(level: Level, enemy: Enemy, targets: readonly Target[], atta
 }
 
 /** Every target of one attack, in the order they are hit. */
-function pickTargets(game: GameState, level: Level, origin: Point, attack: Attack): Target[] {
+function pickTargets(
+  game: GameState,
+  level: Level,
+  origin: Point,
+  attack: Attack,
+  canTarget: (enemy: Enemy) => boolean,
+): Target[] {
   const picked: Target[] = [];
-  const isPicked = (enemy: Enemy) => picked.some((target) => target.enemy === enemy);
+  const isPicked = (enemy: Enemy) => !canTarget(enemy) || picked.some((target) => target.enemy === enemy);
   // Freezing and slowing attacks spread their effect before repeating it on the same enemy.
   const stuns = (attack.stunTicks ?? 0) > 0;
   const slows = attack.slowTicks > 0;
