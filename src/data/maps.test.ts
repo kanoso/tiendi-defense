@@ -5,7 +5,7 @@ import { pointAt } from '../core/path';
 import { asEndless, endlessRules } from './endless';
 import { playerLevel } from '../progress/savedGame';
 import { DIFFICULTY_IDS } from './difficulty';
-import { findMap, MAP_IDS, MAPS } from './maps';
+import { findMap, isKnownMap, MAP_IDS, MAPS } from './maps';
 import { emptyProgress, isUnlocked, recordVictory, totalStars } from '../progress/progress';
 import { standardWaves } from './rules';
 
@@ -51,6 +51,14 @@ describe('the campaign', () => {
     expect(findMap('fortress').name).toBe('Fortaleza');
     expect(findMap('frozen_pass').name).toBe('Paso Helado');
     for (const map of MAPS) expect(map.blurb.length, map.id).toBeGreaterThan(10);
+  });
+
+  it('tells the maps it has from ids it has never heard of', () => {
+    for (const id of MAP_IDS) expect(isKnownMap(id), id).toBe(true);
+    expect(isKnownMap('volcano')).toBe(false);
+    expect(isKnownMap('')).toBe(false);
+    expect(isKnownMap(null)).toBe(false);
+    expect(isKnownMap(undefined)).toBe(false);
   });
 
   it('only sends enemies the game knows, on roads the map has', () => {

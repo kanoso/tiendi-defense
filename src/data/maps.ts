@@ -340,6 +340,14 @@ export const MAPS: readonly GameMap[] = [meadow, canyon, crossroads, swamp, fort
 
 export const MAP_IDS: readonly string[] = MAPS.map((map) => map.id);
 
+/**
+ * Whether this version of the game has a map with that id. A shared game must
+ * check it before building anything: `findMap` would quietly play another map.
+ */
+export function isKnownMap(id: string | null | undefined): boolean {
+  return MAPS.some((map) => map.id === id);
+}
+
 /** The map with that id, or the first one when the id is unknown. */
 export function findMap(id: string | null | undefined): GameMap {
   return MAPS.find((map) => map.id === id) ?? MAPS[0];
