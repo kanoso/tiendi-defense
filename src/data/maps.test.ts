@@ -86,13 +86,18 @@ describe('endless mode on the newest maps', () => {
   });
 
   // Their towers can specialize, so the shared schedule alone would never end a game.
-  for (const id of ['swamp', 'fortress', 'frozen_pass']) {
-    it(`${id}: weighs half as much again as the shared schedule from wave 25 on, and keeps growing`, () => {
+  // The frozen pass's crowd is a little lighter: a strong defense lasts longer there.
+  for (const [id, share] of [
+    ['swamp', 1.5],
+    ['fortress', 1.5],
+    ['frozen_pass', 1.3],
+  ] as const) {
+    it(`${id}: weighs at least ${share} times the shared schedule from wave 25 on, and keeps growing`, () => {
       const map = findMap(id);
       const own = asEndless(map.level, map.endlessExtras);
       const shared = asEndless(map.level);
       for (const wave of [24, 29, 34, 39]) {
-        expect(weight(own, wave), `wave ${wave + 1}`).toBeGreaterThanOrEqual(1.5 * weight(shared, wave));
+        expect(weight(own, wave), `wave ${wave + 1}`).toBeGreaterThanOrEqual(share * weight(shared, wave));
       }
       expect(weight(own, 39)).toBeGreaterThan(weight(own, 29));
     });

@@ -185,12 +185,12 @@ export const fortressWaves: readonly Wave[] = [
  * and on wave 39, and a siege to end it.
  */
 export const frozenPassWaves: readonly Wave[] = [
-  [group('soldier', 8, 80)],
-  [group('soldier', 8, 70), group('runner', 6, 40, 300)],
-  [group('skeleton', 5, 80), group('soldier', 6, 70, 200)],
-  [group('soldier', 8, 60), group('shaman', 2, 200, 200), group('flyer', 4, 60, 400)],
+  [group('soldier', 6, 90)],
+  [group('soldier', 8, 75)],
+  [group('soldier', 5, 70), group('runner', 5, 40, 300), group('skeleton', 3, 90, 500)],
+  [group('soldier', 8, 60), group('flyer', 4, 60, 300)],
   // 5: the first ghosts, a few among soldiers. Only an arcane tower or the mage shows them to the towers.
-  [group('soldier', 10, 55), group('ghost', 3, 120, 300)],
+  [group('soldier', 8, 60), group('ghost', 3, 120, 300)],
   [group('big_zombie', 2, 240), group('runner', 10, 35, 200), group('ghost', 3, 100, 500)],
   [group('armored', 4, 150), group('skeleton', 10, 50, 200), group('flyer', 6, 50, 400)],
   [group('ghost', 6, 70), group('soldier', 14, 40, 100), group('shaman', 2, 200, 300)],
@@ -213,7 +213,7 @@ export const frozenPassWaves: readonly Wave[] = [
   [group('flyer', 20, 30), group('berserker', 6, 140), group('ghost', 10, 45, 300)],
   [group('soldier', 30, 22), group('ogre', 3, 240), group('shaman', 5, 120, 200)],
   [group('skeleton', 24, 30), group('big_zombie', 4, 160, 300), group('ghost', 12, 40, 400)],
-  [group('armored', 12, 80), group('berserker', 8, 120, 200), group('flyer', 16, 35, 300), group('shaman', 6, 120, 300)],
+  [group('armored', 10, 85), group('berserker', 6, 130, 200), group('flyer', 14, 35, 300), group('shaman', 4, 130, 300)],
   // 20: two bosses with berserkers and ogres.
   [
     group('boss', 2, 700, 300),
@@ -269,10 +269,10 @@ export const frozenPassWaves: readonly Wave[] = [
     group('big_zombie', 10, 100, 400),
     group('flyer', 24, 28, 700),
   ],
-  // 40: the siege. Five bosses, ogres beside them, berserkers and ghosts among
+  // 40: the siege. Four bosses, ogres beside them, berserkers and ghosts among
   // them and shamans behind, and every other kind after.
   [
-    group('boss', 5, 360, 300),
+    group('boss', 4, 420, 300),
     group('ogre', 6, 200, 200),
     group('berserker', 16, 75, 300),
     group('ghost', 30, 25, 400),
@@ -373,19 +373,53 @@ export const fortressEndless: readonly EndlessGroup[] = [
 ];
 
 /**
- * What the frozen pass adds: everything the fortress does, its own two enemies
- * in a crowd that keeps growing, and bosses of its own on top of the others.
+ * What the frozen pass adds: a crowd of its own that keeps growing, with every
+ * newer enemy, its ghosts and berserkers, and bosses of its own between the
+ * shared ones. It grows a little slower than the fortress's, so a strong defense
+ * lasts longer here.
  */
 export const frozenPassEndless: readonly EndlessGroup[] = [
-  ...fortressEndless,
+  endless({
+    enemy: 'skeleton',
+    fromWave: 5,
+    baseCount: 3,
+    countPerWave: 1,
+    intervalTicks: 60,
+    intervalDropPerWave: 1,
+    minIntervalTicks: 20,
+    delayTicks: 360,
+  }),
+  endlessShamans,
+  endless({
+    enemy: 'big_zombie',
+    fromWave: 8,
+    everyWaves: 2,
+    baseCount: 2,
+    countPerWave: 0.4,
+    intervalTicks: 200,
+    intervalDropPerWave: 3,
+    minIntervalTicks: 80,
+    delayTicks: 500,
+  }),
+  endless({
+    enemy: 'ogre',
+    fromWave: 12,
+    everyWaves: 2,
+    baseCount: 1,
+    countPerWave: 0.25,
+    intervalTicks: 360,
+    intervalDropPerWave: 4,
+    minIntervalTicks: 160,
+    delayTicks: 300,
+  }),
   endless({
     enemy: 'ghost',
     fromWave: 4,
-    baseCount: 3,
-    countPerWave: 0.9,
+    baseCount: 2,
+    countPerWave: 0.6,
     intervalTicks: 90,
     intervalDropPerWave: 2,
-    minIntervalTicks: 22,
+    minIntervalTicks: 24,
     delayTicks: 250,
   }),
   endless({
@@ -393,20 +427,21 @@ export const frozenPassEndless: readonly EndlessGroup[] = [
     fromWave: 8,
     everyWaves: 2,
     baseCount: 2,
-    countPerWave: 0.5,
+    countPerWave: 0.25,
     intervalTicks: 200,
     intervalDropPerWave: 3,
-    minIntervalTicks: 60,
+    minIntervalTicks: 90,
     delayTicks: 400,
   }),
+  // From wave 27, every fifth wave: between the shared bosses on waves 25, 30, 35...
   endless({
     enemy: 'boss',
-    fromWave: 30,
+    fromWave: 26,
     everyWaves: 5,
     baseCount: 1,
-    countPerWave: 0.1,
-    intervalTicks: 500,
-    minIntervalTicks: 500,
-    delayTicks: 1000,
+    countPerWave: 0.12,
+    intervalTicks: 600,
+    minIntervalTicks: 600,
+    delayTicks: 900,
   }),
 ];
