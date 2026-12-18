@@ -2,7 +2,8 @@ import type { EndlessGroup, Wave, WaveGroup } from '../core/waves';
 
 // The scripted waves of the maps built around the newer enemies. The first three
 // maps play the standard waves in `rules.ts`; these are longer campaigns that
-// bring in the shaman, the skeleton, the big zombie and the ogre a few at a time.
+// bring in the shaman, the skeleton, the big zombie and the ogre a few at a time,
+// and on the frozen pass the ghost and the berserker.
 
 /** `path` is the road the group walks: 0 for the only one, or the west gate. */
 function group(enemy: string, count: number, intervalTicks: number, delayTicks = 0, path = 0): WaveGroup {
@@ -178,6 +179,110 @@ export const fortressWaves: readonly Wave[] = [
   ],
 ];
 
+/**
+ * Paso Helado: one road coiled around the middle of the map. Every enemy so far,
+ * the ghost from wave 5 and the berserker from wave 9, bosses every fifth wave
+ * and on wave 39, and a siege to end it.
+ */
+export const frozenPassWaves: readonly Wave[] = [
+  [group('soldier', 8, 80)],
+  [group('soldier', 8, 70), group('runner', 6, 40, 300)],
+  [group('skeleton', 5, 80), group('soldier', 6, 70, 200)],
+  [group('soldier', 8, 60), group('shaman', 2, 200, 200), group('flyer', 4, 60, 400)],
+  // 5: the first ghosts, a few among soldiers. Only an arcane tower or the mage shows them to the towers.
+  [group('soldier', 10, 55), group('ghost', 3, 120, 300)],
+  [group('big_zombie', 2, 240), group('runner', 10, 35, 200), group('ghost', 3, 100, 500)],
+  [group('armored', 4, 150), group('skeleton', 10, 50, 200), group('flyer', 6, 50, 400)],
+  [group('ghost', 6, 70), group('soldier', 14, 40, 100), group('shaman', 2, 200, 300)],
+  // 9: the first berserkers.
+  [group('soldier', 12, 45), group('berserker', 2, 240, 300), group('ghost', 4, 80, 500)],
+  // 10: first boss.
+  [
+    group('boss', 1, 0, 300),
+    group('soldier', 16, 45),
+    group('ghost', 6, 60, 400),
+    group('berserker', 2, 240, 600),
+    group('flyer', 8, 40, 800),
+  ],
+  [group('ogre', 1, 0, 200), group('runner', 16, 28), group('ghost', 6, 60, 400)],
+  [group('berserker', 4, 180), group('armored', 6, 110, 200), group('flyer', 10, 40, 300)],
+  [group('big_zombie', 4, 160), group('skeleton', 14, 40), group('ghost', 8, 55, 300)],
+  [group('ogre', 2, 240), group('shaman', 4, 150, 200), group('berserker', 4, 160, 400), group('runner', 16, 25, 500)],
+  // 15: two bosses, and ghosts slipping past while the towers are busy.
+  [group('boss', 2, 600, 200), group('ghost', 10, 50, 100), group('shaman', 4, 150, 300), group('armored', 8, 100, 400)],
+  [group('flyer', 20, 30), group('berserker', 6, 140), group('ghost', 10, 45, 300)],
+  [group('soldier', 30, 22), group('ogre', 3, 240), group('shaman', 5, 120, 200)],
+  [group('skeleton', 24, 30), group('big_zombie', 4, 160, 300), group('ghost', 12, 40, 400)],
+  [group('armored', 12, 80), group('berserker', 8, 120, 200), group('flyer', 16, 35, 300), group('shaman', 6, 120, 300)],
+  // 20: two bosses with berserkers and ogres.
+  [
+    group('boss', 2, 700, 300),
+    group('berserker', 6, 150),
+    group('ghost', 12, 45, 200),
+    group('ogre', 2, 300, 400),
+    group('flyer', 14, 40, 600),
+  ],
+  [group('big_zombie', 8, 120), group('ghost', 16, 35), group('skeleton', 20, 30, 400)],
+  [group('ogre', 4, 200), group('soldier', 30, 22), group('shaman', 6, 110, 300)],
+  [group('berserker', 10, 100), group('runner', 30, 20, 200), group('flyer', 20, 30, 400)],
+  [group('ghost', 20, 30), group('armored', 14, 80), group('shaman', 8, 100, 300)],
+  // 25: bosses again.
+  [
+    group('boss', 2, 480),
+    group('berserker', 8, 120, 200),
+    group('ghost', 16, 35, 300),
+    group('ogre', 4, 200, 400),
+    group('flyer', 16, 35, 700),
+  ],
+  [group('skeleton', 30, 25), group('big_zombie', 8, 120, 300), group('ghost', 16, 35, 500)],
+  [group('berserker', 12, 90), group('armored', 18, 70), group('shaman', 8, 100, 300)],
+  [group('ogre', 6, 160), group('ghost', 20, 30, 200), group('flyer', 24, 28, 400)],
+  [group('soldier', 40, 18), group('berserker', 12, 90, 300), group('shaman', 10, 90, 400)],
+  // 30: three bosses.
+  [
+    group('boss', 3, 400),
+    group('ghost', 20, 30, 200),
+    group('berserker', 10, 100, 300),
+    group('big_zombie', 8, 120, 450),
+    group('flyer', 20, 30, 700),
+  ],
+  [group('skeleton', 40, 20), group('ogre', 5, 180), group('ghost', 20, 30, 400)],
+  [group('berserker', 16, 75), group('armored', 20, 65), group('runner', 30, 20, 500)],
+  [group('ghost', 28, 25), group('big_zombie', 10, 100), group('shaman', 10, 90, 300)],
+  [group('ogre', 8, 140), group('berserker', 14, 80, 200), group('flyer', 24, 28, 400)],
+  // 35: three bosses, ogres and a crowd of ghosts.
+  [
+    group('boss', 3, 400),
+    group('ghost', 24, 28, 200),
+    group('berserker', 12, 90, 300),
+    group('ogre', 4, 240, 400),
+    group('shaman', 8, 110, 500),
+  ],
+  [group('skeleton', 40, 20), group('ghost', 28, 25, 200), group('big_zombie', 10, 100, 400)],
+  [group('berserker', 20, 65), group('armored', 20, 65, 200), group('flyer', 28, 25, 400)],
+  [group('ogre', 8, 140), group('ghost', 30, 22), group('shaman', 12, 80, 300), group('runner', 30, 20, 500)],
+  // 39: bosses one last time before the siege.
+  [
+    group('boss', 2, 480),
+    group('berserker', 16, 75),
+    group('ghost', 24, 28, 300),
+    group('big_zombie', 10, 100, 400),
+    group('flyer', 24, 28, 700),
+  ],
+  // 40: the siege. Five bosses, ogres beside them, berserkers and ghosts among
+  // them and shamans behind, and every other kind after.
+  [
+    group('boss', 5, 360, 300),
+    group('ogre', 6, 200, 200),
+    group('berserker', 16, 75, 300),
+    group('ghost', 30, 25, 400),
+    group('shaman', 10, 100, 300),
+    group('armored', 16, 80, 500),
+    group('flyer', 20, 30, 800),
+    group('skeleton', 30, 24, 900),
+  ],
+];
+
 /** A group that shows up every wave and never packs tighter. Each one overrides what differs. */
 const steady = { everyWaves: 1, intervalDropPerWave: 0, delayTicks: 0 };
 
@@ -264,5 +369,44 @@ export const fortressEndless: readonly EndlessGroup[] = [
     intervalDropPerWave: 4,
     minIntervalTicks: 150,
     delayTicks: 300,
+  }),
+];
+
+/**
+ * What the frozen pass adds: everything the fortress does, its own two enemies
+ * in a crowd that keeps growing, and bosses of its own on top of the others.
+ */
+export const frozenPassEndless: readonly EndlessGroup[] = [
+  ...fortressEndless,
+  endless({
+    enemy: 'ghost',
+    fromWave: 4,
+    baseCount: 3,
+    countPerWave: 0.9,
+    intervalTicks: 90,
+    intervalDropPerWave: 2,
+    minIntervalTicks: 22,
+    delayTicks: 250,
+  }),
+  endless({
+    enemy: 'berserker',
+    fromWave: 8,
+    everyWaves: 2,
+    baseCount: 2,
+    countPerWave: 0.5,
+    intervalTicks: 200,
+    intervalDropPerWave: 3,
+    minIntervalTicks: 60,
+    delayTicks: 400,
+  }),
+  endless({
+    enemy: 'boss',
+    fromWave: 30,
+    everyWaves: 5,
+    baseCount: 1,
+    countPerWave: 0.1,
+    intervalTicks: 500,
+    minIntervalTicks: 500,
+    delayTicks: 1000,
   }),
 ];

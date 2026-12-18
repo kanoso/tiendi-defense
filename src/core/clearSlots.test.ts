@@ -170,8 +170,12 @@ describe('the blocked spots of every map', () => {
     });
   }
 
-  it('include the two maps built around them', () => {
-    expect(MAPS.filter((map) => map.level.towerBranches === true).map((map) => map.id)).toEqual(['swamp', 'fortress']);
+  it('include the three maps built around them', () => {
+    expect(MAPS.filter((map) => map.level.towerBranches === true).map((map) => map.id)).toEqual([
+      'swamp',
+      'fortress',
+      'frozen_pass',
+    ]);
   });
 });
 

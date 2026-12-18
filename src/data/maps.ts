@@ -1,7 +1,14 @@
 import { createPath } from '../core/path';
 import type { Level } from '../core/simulation';
 import type { EndlessGroup } from '../core/waves';
-import { fortressEndless, fortressWaves, swampEndless, swampWaves } from './mapWaves';
+import {
+  fortressEndless,
+  fortressWaves,
+  frozenPassEndless,
+  frozenPassWaves,
+  swampEndless,
+  swampWaves,
+} from './mapWaves';
 import { GAME_WIDTH, sharedRules, standardWaves } from './rules';
 
 export interface GameMap {
@@ -271,8 +278,63 @@ const fortress: GameMap = {
   },
 };
 
+/**
+ * One road that coils around the middle of the map: in along the top, down the
+ * east side, back along the bottom and up the west side, then out to the west.
+ * Towers in the middle reach it on every side. Ghosts and berserkers.
+ */
+const frozenPass: GameMap = {
+  id: 'frozen_pass',
+  name: 'Paso Helado',
+  blurb: 'Un paso de montaña que se enrosca sobre sí mismo: fantasmas que solo la magia revela y berserkers furiosos.',
+  endlessExtras: frozenPassEndless,
+  endlessHpGrowth: 0.045,
+  level: {
+    ...sharedRules,
+    towerBranches: true,
+    // The coil keeps enemies under fire from the middle on every side, so they come tougher.
+    waveHpGrowth: 0.04,
+    waves: frozenPassWaves,
+    paths: [
+      createPath([
+        { x: OFF_LEFT, y: 140 },
+        { x: 700, y: 140 },
+        { x: 700, y: 410 },
+        { x: 280, y: 410 },
+        { x: 280, y: 270 },
+        { x: OFF_LEFT, y: 270 },
+      ]),
+    ],
+    heroes: [
+      { type: 'warrior', x: 700, y: 275 },
+      { type: 'archer', x: 630, y: 275 },
+      // In the middle of the top stretch, where ghosts first walk past him.
+      { type: 'mage', x: 480, y: 170 },
+      { type: 'support', x: 480, y: 380 },
+    ],
+    buildSlots: [
+      // The middle of the coil.
+      { x: 400, y: 215 },
+      { x: 560, y: 215 },
+      { x: 400, y: 335 },
+      { x: 560, y: 335 },
+      // Outside it, east and west.
+      { x: 790, y: 215 },
+      { x: 160, y: 205 },
+      { x: 790, y: 335 },
+      { x: 150, y: 360 },
+      // Blocked by rocks until the player pays to clear them.
+      { x: 880, y: 275, clearCost: 150 },
+      { x: 60, y: 205, clearCost: 200 },
+      { x: 230, y: 345, clearCost: 250 },
+      // The very middle of the coil, the dearest.
+      { x: 480, y: 275, clearCost: 300 },
+    ],
+  },
+};
+
 /** In the order they are played: winning one opens the next. */
-export const MAPS: readonly GameMap[] = [meadow, canyon, crossroads, swamp, fortress];
+export const MAPS: readonly GameMap[] = [meadow, canyon, crossroads, swamp, fortress, frozenPass];
 
 export const MAP_IDS: readonly string[] = MAPS.map((map) => map.id);
 

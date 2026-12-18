@@ -60,7 +60,7 @@ describe('a saved game', () => {
 });
 
 describe('a saved game on the newest maps', () => {
-  for (const mapId of ['swamp', 'fortress']) {
+  for (const mapId of ['swamp', 'fortress', 'frozen_pass']) {
     for (const mode of ['campaign', 'endless'] as const) {
       it(`${mapId} ${mode}: reads back as saved, specialized towers and cleared spots included, and plays on the same`, () => {
         const level = playerLevel(mapId, 'hard', mode, {});
@@ -100,6 +100,46 @@ describe('a saved game on the newest maps', () => {
     const game = createGame(level, 1);
     const saved = makeSavedGame({ gameId: 'f', mapId: 'fortress', difficulty: 'normal', mode: 'campaign', state: game });
     expect(describeSavedGame(saved)).toBe('Fortaleza · Normal · oleada 1/35');
+    const pass = playerLevel('frozen_pass', 'normal', 'campaign', {});
+    const onPass = makeSavedGame({
+      gameId: 'p',
+      mapId: 'frozen_pass',
+      difficulty: 'normal',
+      mode: 'campaign',
+      state: createGame(pass, 1),
+    });
+    expect(describeSavedGame(onPass)).toBe('Paso Helado · Normal · oleada 1/40');
+  });
+
+  it('reads back a game saved on the frozen pass after its ghosts and berserkers, and plays on the same', () => {
+    const level = playerLevel('frozen_pass', 'normal', 'campaign', {});
+    const game = createGame(level, 8);
+    game.gold = 5000;
+    // As if the first eight waves had been played: the ninth brings both of its enemies.
+    game.waveIndex = 8;
+    step(game, level, [
+      { type: 'buildTower', slot: 0, tower: 'arcane' },
+      { type: 'buildTower', slot: 1, tower: 'archery' },
+      { type: 'buildTower', slot: 3, tower: 'cannon' },
+      { type: 'startWave' },
+    ]);
+    const seen = new Set<string>();
+    for (let tick = 0; tick < 60 * 240 && game.phase === 'wave'; tick++) {
+      step(game, level);
+      for (const enemy of game.enemies) seen.add(enemy.type);
+    }
+    expect(game.phase).toBe('preparing');
+    expect(seen.has('ghost') && seen.has('berserker')).toBe(true);
+
+    const saved = makeSavedGame({ gameId: 'pass-9', mapId: 'frozen_pass', difficulty: 'normal', mode: 'campaign', state: game });
+    const back = parseSavedGame(roundTrip(saved));
+    expect(back).toEqual(saved);
+    const resumed = back!.state;
+    for (const copy of [game, resumed]) {
+      step(copy, level, [{ type: 'startWave' }]);
+      for (let tick = 0; tick < 1200; tick++) step(copy, level);
+    }
+    expect(resumed).toEqual(game);
   });
 });
 
