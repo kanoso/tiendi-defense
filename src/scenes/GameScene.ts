@@ -14,6 +14,7 @@ import {
   step,
   STEP_MS,
   TICKS_PER_SECOND,
+  topSpeed,
   towerStats,
   type Command,
   type Enemy,
@@ -1499,7 +1500,8 @@ export class GameScene extends Phaser.Scene {
       view.ground = ground;
       view.lift = lift;
       view.distanceLeft = distanceToExit(level, enemy);
-      view.speed = enemy.speed;
+      // Its top speed: a berserker hurt between frames may walk out faster than it did.
+      view.speed = topSpeed(level, enemy);
     }
     this.statusOverlays.end();
     for (const fallen of game.rising) this.syncRisingEnemy(fallen.enemy, fallen.ticksLeft);
@@ -1589,7 +1591,7 @@ export class GameScene extends Phaser.Scene {
       lift: 0,
       frame: 0,
       distanceLeft: distanceToExit(level, enemy),
-      speed: enemy.speed,
+      speed: topSpeed(level, enemy),
       livesCost: type.livesCost,
       heals: { hp: enemy.hp, healTick: null },
       pulse: type.healAura ? { cooldown: enemy.healCooldownTicks, eventTick: null } : null,

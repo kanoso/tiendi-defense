@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { MAPS } from '../data/maps';
+import { escapedEnemies } from '../entities/remains';
 import { createPath } from './path';
 import {
   createGame,
+  distanceToExit,
   enemyPace,
   isRevealed,
   step,
+  TICKS_PER_SECOND,
+  topSpeed,
   type Command,
   type Enemy,
   type EnemyType,
@@ -331,6 +335,28 @@ describe('a berserker', () => {
     const game = fighting(level);
     const dummy = place(game, level, 100, 'dummy', { hp: 10 });
     expect(enemyPace(level, dummy)).toBe(1);
+    expect(topSpeed(level, dummy)).toBe(dummy.speed);
+  });
+
+  it('has a top speed it never walks past, however hurt it is', () => {
+    const game = fighting(level);
+    const unhurt = place(game, level, 100, 'berserker');
+    expect(topSpeed(level, unhurt)).toBe(unhurt.speed * (1 + BOOST));
+    const nearDeath = place(game, level, 100, 'berserker', { hp: 1 });
+    step(game, level);
+    expect(nearDeath.distance - 100).toBeLessThanOrEqual(topSpeed(level, nearDeath) / TICKS_PER_SECOND);
+  });
+
+  it('walking out near death is told apart from a kill, so it leaves no body', () => {
+    const game = fighting(level);
+    // 1 px a tick unhurt, almost 2 near death: 3 px from the exit, out in two ticks.
+    const berserker = place(game, level, 597, 'berserker', { hp: 10 });
+    const seen = { id: berserker.id, distanceLeft: distanceToExit(level, berserker), livesCost: 1, speed: topSpeed(level, berserker) };
+    const lives = game.lives;
+    run(game, level, 2);
+    expect(game.enemies).not.toContain(berserker);
+    const losses = { livesLost: lives - game.lives, ticks: 2, outOfLives: false };
+    expect(escapedEnemies([seen], losses)).toEqual(new Set([berserker.id]));
   });
 });
 

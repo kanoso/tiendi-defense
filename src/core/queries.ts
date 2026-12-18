@@ -48,6 +48,14 @@ export function enemyPace(level: Level, enemy: Enemy): number {
   return 1 + enrage.maxBoost * lost;
 }
 
+/**
+ * The fastest an enemy can walk, in px a second: its own speed, or for one that
+ * enrages the speed it reaches near death.
+ */
+export function topSpeed(level: Level, enemy: Enemy): number {
+  return enemy.speed * (1 + (level.enemyTypes[enemy.type].enrage?.maxBoost ?? 0));
+}
+
 /** The wave with that number: scripted while they last, generated afterwards. */
 export function waveAt(level: Level, index: number): Wave {
   if (index < level.waves.length) return level.waves[index];
