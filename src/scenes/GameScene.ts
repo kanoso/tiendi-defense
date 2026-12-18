@@ -33,6 +33,7 @@ import type { GameMode } from '../data/modes';
 import { CAST_EFFECT_TICKS, type CastEffect } from '../entities/abilityEffects';
 import { BlockedSpots } from '../entities/blockedSpots';
 import { drawBoard } from '../entities/board';
+import { boardTheme } from '../entities/boardTheme';
 import { blockedOffsets } from '../entities/crowd';
 import { FxSprites, loadFxInBackground } from '../entities/fxSprites';
 import { enemyStatus, statusAnchor, statusFrame, type EnemyStatus } from '../entities/statusFx';
@@ -564,7 +565,7 @@ export class GameScene extends Phaser.Scene {
     this.celebration = new VictoryCelebration(this, (index) => this.sounds.play('star', starRate(index)));
     this.celebrated = false;
 
-    drawBoard(this, this.level);
+    drawBoard(this, this.level, boardTheme(this.map.id));
     this.blockedSpots = new BlockedSpots(this, this.level);
     this.gates = new HordeGates(this, this.entries);
     this.createHeroViews();
