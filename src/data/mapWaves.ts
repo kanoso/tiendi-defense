@@ -345,73 +345,47 @@ const endlessBosses = endless({
 /** What the swamp adds to the shared endless schedule. */
 export const swampEndless: readonly EndlessGroup[] = [endlessSkeletons, endlessShamans, endlessArmored, endlessBosses];
 
+const endlessBigZombies = endless({
+  enemy: 'big_zombie',
+  fromWave: 7,
+  everyWaves: 2,
+  baseCount: 2,
+  countPerWave: 0.5,
+  intervalTicks: 200,
+  intervalDropPerWave: 3,
+  minIntervalTicks: 70,
+  delayTicks: 500,
+});
+
+const endlessOgres = endless({
+  enemy: 'ogre',
+  fromWave: 11,
+  everyWaves: 2,
+  baseCount: 1,
+  countPerWave: 0.3,
+  intervalTicks: 360,
+  intervalDropPerWave: 4,
+  minIntervalTicks: 150,
+  delayTicks: 300,
+});
+
 /** What the fortress adds: the same, and the big zombie and the ogre. */
-export const fortressEndless: readonly EndlessGroup[] = [
-  ...swampEndless,
-  endless({
-    enemy: 'big_zombie',
-    fromWave: 7,
-    everyWaves: 2,
-    baseCount: 2,
-    countPerWave: 0.5,
-    intervalTicks: 200,
-    intervalDropPerWave: 3,
-    minIntervalTicks: 70,
-    delayTicks: 500,
-  }),
-  endless({
-    enemy: 'ogre',
-    fromWave: 11,
-    everyWaves: 2,
-    baseCount: 1,
-    countPerWave: 0.3,
-    intervalTicks: 360,
-    intervalDropPerWave: 4,
-    minIntervalTicks: 150,
-    delayTicks: 300,
-  }),
-];
+export const fortressEndless: readonly EndlessGroup[] = [...swampEndless, endlessBigZombies, endlessOgres];
 
 /**
- * What the frozen pass adds: a crowd of its own that keeps growing, with every
- * newer enemy, its ghosts and berserkers, and bosses of its own between the
- * shared ones. It grows a little slower than the fortress's, so a strong defense
- * lasts longer here.
+ * What the frozen pass adds: the fortress's crowd and its own ghosts and
+ * berserkers, with bosses of its own between the shared ones.
+ *
+ * The shared groups are deliberately lighter here, they start a wave later and
+ * grow slower, and there are no armored: with ghosts and berserkers on top, the
+ * fortress's numbers ended a strong defense around wave 40, and this map aims
+ * at waves 42 to 48 (see `npm run balance`).
  */
 export const frozenPassEndless: readonly EndlessGroup[] = [
-  endless({
-    enemy: 'skeleton',
-    fromWave: 5,
-    baseCount: 3,
-    countPerWave: 1,
-    intervalTicks: 60,
-    intervalDropPerWave: 1,
-    minIntervalTicks: 20,
-    delayTicks: 360,
-  }),
+  { ...endlessSkeletons, fromWave: 5, countPerWave: 1, minIntervalTicks: 20 },
   endlessShamans,
-  endless({
-    enemy: 'big_zombie',
-    fromWave: 8,
-    everyWaves: 2,
-    baseCount: 2,
-    countPerWave: 0.4,
-    intervalTicks: 200,
-    intervalDropPerWave: 3,
-    minIntervalTicks: 80,
-    delayTicks: 500,
-  }),
-  endless({
-    enemy: 'ogre',
-    fromWave: 12,
-    everyWaves: 2,
-    baseCount: 1,
-    countPerWave: 0.25,
-    intervalTicks: 360,
-    intervalDropPerWave: 4,
-    minIntervalTicks: 160,
-    delayTicks: 300,
-  }),
+  { ...endlessBigZombies, fromWave: 8, countPerWave: 0.4, minIntervalTicks: 80 },
+  { ...endlessOgres, fromWave: 12, countPerWave: 0.25, minIntervalTicks: 160 },
   endless({
     enemy: 'ghost',
     fromWave: 4,
@@ -434,14 +408,5 @@ export const frozenPassEndless: readonly EndlessGroup[] = [
     delayTicks: 400,
   }),
   // From wave 27, every fifth wave: between the shared bosses on waves 25, 30, 35...
-  endless({
-    enemy: 'boss',
-    fromWave: 26,
-    everyWaves: 5,
-    baseCount: 1,
-    countPerWave: 0.12,
-    intervalTicks: 600,
-    minIntervalTicks: 600,
-    delayTicks: 900,
-  }),
+  { ...endlessBosses, fromWave: 26, baseCount: 1, countPerWave: 0.12, intervalTicks: 600, minIntervalTicks: 600, delayTicks: 900 },
 ];
