@@ -3,7 +3,7 @@ import { clickMap } from './game';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// The map picker holds five maps but shows three at a time, at full size. The
+// The map picker holds six maps but shows three at a time, at full size. The
 // player moves along with the arrow buttons, a swipe or drag, or the arrow keys.
 
 const PROGRESS_KEY = 'tower-defense-heroes.progress';
@@ -99,42 +99,41 @@ function isGameOn(page: Page, mapId: string): Promise<boolean> {
 }
 
 test.describe('the map carousel on a desktop', () => {
-  test('shows the first three of five maps, full size, with a way to the others', async ({ page }) => {
+  test('shows the first three of six maps, full size, with a way to the others', async ({ page }) => {
     await openMenu(page);
     const all = await cards(page);
-    expect(all.map((card) => card.mapId)).toEqual(['meadow', 'canyon', 'crossroads', 'swamp', 'fortress']);
-    expect(all.map((card) => card.unlocked)).toEqual([true, false, false, false, false]);
+    expect(all.map((card) => card.mapId)).toEqual(['meadow', 'canyon', 'crossroads', 'swamp', 'fortress', 'frozen_pass']);
+    expect(all.map((card) => card.unlocked)).toEqual([true, false, false, false, false, false]);
     expect(await visibleIds(page)).toEqual(['meadow', 'canyon', 'crossroads']);
     const state = await carousel(page);
-    expect(state).toMatchObject({ first: 0, shown: 3, total: 5, dots: [true, true, true, false, false] });
+    expect(state).toMatchObject({ first: 0, shown: 3, total: 6, dots: [true, true, true, false, false, false] });
     expect(state.prev.enabled).toBe(false);
     expect(state.next.enabled).toBe(true);
   });
 
   test('the arrow buttons move one map at a time and stop at the ends', async ({ page }) => {
     await openMenu(page);
-    for (const first of [1, 2]) {
+    for (const first of [1, 2, 3]) {
       await clickMap(page, (await carousel(page)).next.x, (await carousel(page)).next.y);
       await settledOn(page, first);
     }
-    expect(await visibleIds(page)).toEqual(['crossroads', 'swamp', 'fortress']);
+    expect(await visibleIds(page)).toEqual(['swamp', 'fortress', 'frozen_pass']);
     expect((await carousel(page)).next.enabled).toBe(false);
-    expect((await carousel(page)).dots).toEqual([false, false, true, true, true]);
+    expect((await carousel(page)).dots).toEqual([false, false, false, true, true, true]);
 
     await clickMap(page, (await carousel(page)).prev.x, (await carousel(page)).prev.y);
-    await settledOn(page, 1);
-    expect(await visibleIds(page)).toEqual(['canyon', 'crossroads', 'swamp']);
+    await settledOn(page, 2);
+    expect(await visibleIds(page)).toEqual(['crossroads', 'swamp', 'fortress']);
   });
 
   test('the arrow keys move it too', async ({ page }) => {
     await openMenu(page);
     await page.keyboard.press('ArrowRight');
     await settledOn(page, 1);
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowRight');
-    await settledOn(page, 2);
+    for (let press = 0; press < 3; press++) await page.keyboard.press('ArrowRight');
+    await settledOn(page, 3);
     await page.keyboard.press('ArrowLeft');
-    await settledOn(page, 1);
+    await settledOn(page, 2);
   });
 
   test('a drag with the mouse moves it, and does not open the map under it', async ({ page }) => {
@@ -176,12 +175,37 @@ test.describe('the map carousel on a desktop', () => {
   test('number keys open a map directly, even one scrolled out of view', async ({ page }) => {
     await giveProgress(page, { meadow: 3, canyon: 2, crossroads: 1, swamp: 1 });
     await openMenu(page);
-    await page.keyboard.press('ArrowLeft');
-    await page.keyboard.press('ArrowLeft');
+    // It opens on the fortress, the newest map open, one card in from the edge.
+    await settledOn(page, 3);
+    for (let press = 0; press < 3; press++) await page.keyboard.press('ArrowLeft');
     await settledOn(page, 0);
     expect(await visibleIds(page)).not.toContain('fortress');
     await page.keyboard.press('5');
     await expect.poll(() => isGameOn(page, 'fortress')).toBe(true);
+  });
+
+  test('the sixth map is shown last, opens once the fortress is won, and key 6 starts it', async ({ page }) => {
+    await giveProgress(page, { meadow: 3, canyon: 2, crossroads: 1, swamp: 1, fortress: 2 });
+    await openMenu(page);
+    // Opened on the newest map: the last three are in view.
+    await settledOn(page, 3);
+    const pass = (await cards(page)).find((card) => card.mapId === 'frozen_pass')!;
+    expect(pass).toMatchObject({ unlocked: true, visible: true });
+    expect((await carousel(page)).dots).toEqual([false, false, false, true, true, true]);
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await settledOn(page, 0);
+    await page.keyboard.press('6');
+    await expect.poll(() => isGameOn(page, 'frozen_pass')).toBe(true);
+  });
+
+  test('key 6 does nothing while the fortress is not won', async ({ page }) => {
+    await giveProgress(page, { meadow: 3, canyon: 2, crossroads: 1, swamp: 1 });
+    await openMenu(page);
+    const before = await frame(page);
+    await page.keyboard.press('6');
+    await expectNothingOpened(page, before);
   });
 });
 

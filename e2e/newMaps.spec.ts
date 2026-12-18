@@ -3,8 +3,8 @@ import { branchesOf, clickMenuOption, clickSlot, giveGold, snapshot, towerOn } f
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// A light smoke test of the two maps built around the newer enemies, Pantano and
-// Fortaleza, in a real browser. Their wave schedules are checked in full by the
+// A light smoke test of the maps built around the newer enemies, Pantano,
+// Fortaleza and Paso Helado, in a real browser. Their wave schedules are checked in full by the
 // unit tests in src/data/maps.test.ts.
 
 /** Waiting on a busy build machine: game ticks can come slowly. */
@@ -85,6 +85,39 @@ test.describe('Fortaleza', () => {
     await openMap(page, 'fortress');
     await startWave(page, 6);
     await expectEnemy(page, 'big_zombie');
+  });
+});
+
+test.describe('Paso Helado', () => {
+  test('loads with its coiled road, its forty waves and its snow', async ({ page }) => {
+    await openMap(page, 'frozen_pass');
+    const shape = await page.evaluate(() => {
+      const scene: any = (window as any).__game.scene.getScene('game');
+      return { roads: scene.level.paths.length, waves: scene.level.waves.length, hud: scene.hud.text };
+    });
+    expect(shape).toMatchObject({ roads: 1, waves: 40 });
+    expect(shape.hud).toContain('/40');
+  });
+
+  test('ghosts show up on wave 5, faint while no tower can see them', async ({ page }) => {
+    await openMap(page, 'frozen_pass');
+    await startWave(page, 5);
+    await expectEnemy(page, 'ghost');
+    // Near the gate, far from the mage and with no arcane tower built: hidden from the towers.
+    const faintNearGate = () =>
+      page.evaluate(() => {
+        const scene: any = (window as any).__game.scene.getScene('game');
+        const ghost = scene.game_.enemies.find((e: any) => e.type === 'ghost' && e.distance < 400);
+        const alpha = ghost ? scene.enemyViews.get(ghost.id)?.sprite.alpha : undefined;
+        return alpha === undefined ? null : alpha < 0.5;
+      });
+    await expect.poll(faintNearGate, { ...SLOW, message: 'a faint ghost near the gate' }).toBe(true);
+  });
+
+  test('berserkers show up on wave 9', async ({ page }) => {
+    await openMap(page, 'frozen_pass');
+    await startWave(page, 9);
+    await expectEnemy(page, 'berserker');
   });
 });
 
