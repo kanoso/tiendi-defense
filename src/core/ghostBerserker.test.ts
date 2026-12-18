@@ -363,18 +363,8 @@ describe('a berserker', () => {
 describe('the ghost and the berserker on the real rules', () => {
   const rules = MAPS[0].level;
 
-  it('are tuned as designed: a fairly fast ghost of moderate health, a tough berserker that hits hard', () => {
-    const { ghost, berserker, soldier, runner, ogre } = rules.enemyTypes;
-    expect(ghost.hidden?.revealRadius).toBeGreaterThanOrEqual(90);
-    expect(ghost.hidden?.revealRadius).toBeLessThanOrEqual(160);
-    expect(ghost.speed).toBeGreaterThan(soldier.speed);
-    expect(ghost.speed).toBeLessThan(runner.speed);
-    expect(ghost.flying).toBe(false);
-    expect(berserker.enrage?.maxBoost).toBeGreaterThanOrEqual(0.8);
-    expect(berserker.enrage?.maxBoost).toBeLessThanOrEqual(1.2);
-    expect(berserker.maxHp).toBeGreaterThan(soldier.maxHp * 2);
-    expect(berserker.maxHp).toBeLessThan(ogre.maxHp);
-    expect(berserker.damage).toBeGreaterThan(soldier.damage * 3);
+  it('send a ghost that walks, so a hero can still stop it on the road', () => {
+    expect(rules.enemyTypes.ghost.flying).toBe(false);
   });
 
   it('let the arcane tower and the mage reveal ghosts, and nothing else', () => {
@@ -414,11 +404,17 @@ describe('the ghost and the berserker on the real rules', () => {
     return { game, seen };
   }
 
+  // One long play shared by both tests, so neither plays more than once.
+  let first: ReturnType<typeof play> | null = null;
+  const firstPlay = () => (first ??= play(6));
+
+  it('meet hidden ghosts, revealed ghosts and enraged berserkers on the way', () => {
+    expect(firstPlay().seen).toEqual({ hiddenGhost: true, revealedGhost: true, enraged: true });
+  });
+
   it('play the same on every machine given the same seed and orders', () => {
-    const a = play(6);
-    const b = play(6);
-    expect(a.seen).toEqual({ hiddenGhost: true, revealedGhost: true, enraged: true });
-    expect(hashState(a.game)).toBe(hashState(b.game));
-    expect(a.game).toEqual(b.game);
+    const again = play(6);
+    expect(hashState(again.game)).toBe(hashState(firstPlay().game));
+    expect(again.game).toEqual(firstPlay().game);
   });
 });

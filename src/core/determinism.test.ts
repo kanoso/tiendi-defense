@@ -158,13 +158,18 @@ describe('hashState', () => {
       return game;
     }
 
+    // One play shared by both tests, so neither plays more than twice.
+    let first: GameState | null = null;
+    const firstPass = () => (first ??= playPass(4));
+
     it('gives the same hash for the same seed and commands', () => {
-      expect(hashState(playPass(4))).toBe(hashState(playPass(4)));
-      expect(playPass(4)).toEqual(playPass(4));
+      const again = playPass(4);
+      expect(hashState(again)).toBe(hashState(firstPass()));
+      expect(again).toEqual(firstPass());
     });
 
     it('differs when the luck differs', () => {
-      expect(hashState(playPass(4))).not.toBe(hashState(playPass(5)));
+      expect(hashState(playPass(5))).not.toBe(hashState(firstPass()));
     });
   });
 
