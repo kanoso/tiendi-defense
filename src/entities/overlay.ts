@@ -93,9 +93,10 @@ export function drawOverlay(g: Graphics, view: OverlayView): void {
   drawEnemyMarks(g, view);
 }
 
-/** Faint rings where ghosts show to the towers, only while a ghost is on the road. */
+/** The color of the rings where ghosts show to the towers. */
 const REVEAL_COLOR = 0xc9a6ff;
 
+/** Faint rings where ghosts show to the towers, only while a ghost is on the road. */
 function drawRevealRings(g: Graphics, { game, level }: OverlayView): void {
   for (const ring of revealRings(game, level)) {
     g.fillStyle(REVEAL_COLOR, 0.05);
