@@ -8,6 +8,7 @@ import {
   rage,
   rageTint,
   RAGE_FLARE_AT,
+  RAGE_TINT_SHADES,
   rageFlared,
   revealRings,
 } from './enemyLooks';
@@ -94,6 +95,16 @@ describe('a berserker on screen', () => {
     expect(mild.fill).toBe(false);
     expect(red(wild.color)).toBe(0xff);
     expect(green(wild.color)).toBeLessThan(green(mild.color));
+  });
+
+  it('hands out one tint per shade of rage instead of a new one every frame', () => {
+    expect(rageTint(0.5)).toBe(rageTint(0.5));
+    expect(rageTint(0.5)).toBe(rageTint(0.501));
+    const shades = new Set(Array.from({ length: 1001 }, (_, i) => rageTint(i / 1000)));
+    shades.delete(null);
+    expect(shades.size).toBeLessThanOrEqual(RAGE_TINT_SHADES);
+    // Even the faintest rage shows.
+    expect(rageTint(0.001)).not.toBeNull();
   });
 
   it('flares once, when its rage first crosses the mark', () => {

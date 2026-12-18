@@ -52,13 +52,22 @@ export function rage(level: Level, enemy: Enemy): number {
   return clamp((enemyPace(level, enemy) - 1) / enrage.maxBoost, 0, 1);
 }
 
-/** From a faint flush to full red, as its rage grows. None while it is calm. */
-export function rageTint(amount: number): Tint | null {
-  if (amount <= 0) return null;
-  const t = clamp(amount, 0, 1);
+/** How many shades of red rage goes through: more would not show. */
+export const RAGE_TINT_SHADES = 32;
+
+/** One tint per shade, made once: berserkers ask for theirs every frame. */
+const RAGE_TINTS: readonly Tint[] = Array.from({ length: RAGE_TINT_SHADES }, (_, index) => {
+  const t = (index + 1) / RAGE_TINT_SHADES;
   // Green and blue fall together from a pale pink towards pure red.
   const fade = Math.round(0xd0 - (0xd0 - 0x30) * t);
   return { fill: false, color: (0xff << 16) | (fade << 8) | fade };
+});
+
+/** From a faint flush to full red, as its rage grows. None while it is calm. */
+export function rageTint(amount: number): Tint | null {
+  if (amount <= 0) return null;
+  const shade = Math.round(clamp(amount, 0, 1) * RAGE_TINT_SHADES);
+  return RAGE_TINTS[Math.max(1, shade) - 1];
 }
 
 /** Rage past which a berserker flares up with a burst of red. */

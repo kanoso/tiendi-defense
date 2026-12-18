@@ -1484,7 +1484,7 @@ export class GameScene extends Phaser.Scene {
         hitTint(sinceHit) ?? healTint(sinceHeal) ?? (this.frozenEnemies.has(enemy.id) ? FROZEN : own),
       );
       // A ghost is faint while the towers cannot see it.
-      if (type.hidden) view.sprite.setAlpha(ghostAlpha(isRevealed(game, level, enemy)));
+      if (type.hidden) setAlphaIfChanged(view.sprite, ghostAlpha(isRevealed(game, level, enemy)));
       // The shadow lies where the feet would stand.
       view.shadow?.setPosition(drawn.x, drawn.y + FOOT_DROP - 2);
       view.frozen = enemy.stunTicks > 0 && this.frozenEnemies.has(enemy.id);
@@ -2273,6 +2273,11 @@ export class GameScene extends Phaser.Scene {
  */
 function setDepthIfChanged(sprite: Phaser.GameObjects.Image, depth: number): void {
   if (sprite.depth !== depth) sprite.setDepth(depth);
+}
+
+/** Like the depth: a ghost's alpha only changes when it is revealed or hidden again. */
+function setAlphaIfChanged(sprite: Phaser.GameObjects.Image, alpha: number): void {
+  if (sprite.alpha !== alpha) sprite.setAlpha(alpha);
 }
 
 /** Where a text is drawn on screen. */
