@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { pointAt, type Point } from '../core/path';
 import { createRng, nextFloat } from '../core/rng';
 import type { Level } from '../core/simulation';
-import { GRASS_THEME, type BoardTheme, type DrawnShape, type SnowCover } from './boardTheme';
+import { GRASS_THEME, SNOWY_SCENERY, type BoardTheme, type DrawnShape, type SnowCover } from './boardTheme';
 import { GROUND_SCALE, PATH_WIDTH, SLOT_RADIUS } from './styles';
 
 /** Room kept clear at the top and bottom for the status bar and the hero cards. */
@@ -80,54 +80,63 @@ function scatterDecorations(scene: Phaser.Scene, level: Level, theme: BoardTheme
   }
 }
 
-const PINE_GREEN = 0x2e5a48;
-const PINE_SHADE = 0x22453a;
-const BARK = 0x5a3b26;
-const SNOW_WHITE = 0xf8fbff;
-const SNOW_SHADE = 0xc9d8e6;
-const ROCK = 0x7d8a96;
-const ROCK_LIGHT = 0x9aa7b3;
+/** Each bough of a pine, from the bottom up, in px at scale 1: how high its base sits, its half width and its height. */
+const PINE_BOUGHS: readonly { base: number; half: number; height: number }[] = [
+  { base: 6, half: 14, height: 16 },
+  { base: 15, half: 11, height: 14 },
+  { base: 24, half: 8, height: 13 },
+];
+/** How much of each bough, from its tip, is white with snow. */
+const PINE_SNOW_CAP = 0.45;
+/** The soft shadow on the snow under each piece of scenery, in px at scale 1. */
+const SHADOW = { width: 30, height: 9, alpha: 0.8 };
 
-/** Snowy scenery, standing on (`x`, `y`): a pine with snow on its boughs, a rock capped with snow, a drift. */
+/** Snowy scenery, standing on (`x`, `y`) at scale `s`, over a soft shadow. */
 function drawShape(g: Phaser.GameObjects.Graphics, shape: DrawnShape, x: number, y: number, s: number): void {
-  // A soft shadow on the snow under each.
-  g.fillStyle(SNOW_SHADE, 0.8);
-  g.fillEllipse(x, y, 30 * s, 9 * s);
-  if (shape === 'pine') {
-    g.fillStyle(BARK, 1);
-    g.fillRect(x - 2 * s, y - 7 * s, 4 * s, 7 * s);
-    // Three boughs, widest at the bottom, each white along its upper part.
-    for (const [base, half, height] of [
-      [6, 14, 16],
-      [15, 11, 14],
-      [24, 8, 13],
-    ]) {
-      const bottom = y - base * s;
-      const top = bottom - height * s;
-      g.fillStyle(PINE_SHADE, 1);
-      g.fillTriangle(x - half * s, bottom, x + half * s, bottom, x, top);
-      g.fillStyle(PINE_GREEN, 1);
-      g.fillTriangle(x - half * s, bottom, x + (half - 3) * s, bottom - 2 * s, x, top);
-      g.fillStyle(SNOW_WHITE, 1);
-      const capHeight = height * 0.45;
-      const capHalf = half * 0.45;
-      g.fillTriangle(x - capHalf * s, top + capHeight * s, x + capHalf * s, top + capHeight * s, x, top);
-    }
-    return;
+  g.fillStyle(SNOWY_SCENERY.snowShade, SHADOW.alpha);
+  g.fillEllipse(x, y, SHADOW.width * s, SHADOW.height * s);
+  if (shape === 'pine') drawPine(g, x, y, s);
+  else if (shape === 'rock') drawRock(g, x, y, s);
+  else drawDrift(g, x, y, s);
+}
+
+/** A pine with snow on its boughs: a trunk and three boughs, widest at the bottom. */
+function drawPine(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = SNOWY_SCENERY;
+  g.fillStyle(colors.bark, 1);
+  g.fillRect(x - 2 * s, y - 7 * s, 4 * s, 7 * s);
+  for (const { base, half, height } of PINE_BOUGHS) {
+    const bottom = y - base * s;
+    const top = bottom - height * s;
+    g.fillStyle(colors.pineShade, 1);
+    g.fillTriangle(x - half * s, bottom, x + half * s, bottom, x, top);
+    // The lit side, a little narrower, over the shade.
+    g.fillStyle(colors.pineGreen, 1);
+    g.fillTriangle(x - half * s, bottom, x + (half - 3) * s, bottom - 2 * s, x, top);
+    g.fillStyle(colors.snow, 1);
+    const capBottom = top + height * PINE_SNOW_CAP * s;
+    const capHalf = half * PINE_SNOW_CAP * s;
+    g.fillTriangle(x - capHalf, capBottom, x + capHalf, capBottom, x, top);
   }
-  if (shape === 'rock') {
-    g.fillStyle(ROCK, 1);
-    g.fillEllipse(x, y - 7 * s, 24 * s, 15 * s);
-    g.fillStyle(ROCK_LIGHT, 1);
-    g.fillEllipse(x - 3 * s, y - 8 * s, 12 * s, 8 * s);
-    g.fillStyle(SNOW_WHITE, 1);
-    g.fillEllipse(x, y - 12 * s, 18 * s, 6 * s);
-    return;
-  }
-  // A drift: a low mound of snow, shaded underneath.
-  g.fillStyle(SNOW_SHADE, 1);
+}
+
+/** A rock, lit on one side and capped with snow. */
+function drawRock(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = SNOWY_SCENERY;
+  g.fillStyle(colors.rock, 1);
+  g.fillEllipse(x, y - 7 * s, 24 * s, 15 * s);
+  g.fillStyle(colors.rockLight, 1);
+  g.fillEllipse(x - 3 * s, y - 8 * s, 12 * s, 8 * s);
+  g.fillStyle(colors.snow, 1);
+  g.fillEllipse(x, y - 12 * s, 18 * s, 6 * s);
+}
+
+/** A drift: a low mound of snow, shaded underneath. */
+function drawDrift(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = SNOWY_SCENERY;
+  g.fillStyle(colors.snowShade, 1);
   g.fillEllipse(x + 2 * s, y - 3 * s, 34 * s, 11 * s);
-  g.fillStyle(SNOW_WHITE, 1);
+  g.fillStyle(colors.snow, 1);
   g.fillEllipse(x, y - 5 * s, 30 * s, 9 * s);
 }
 

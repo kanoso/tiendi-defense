@@ -67,6 +67,17 @@ export const SNOW_THEME: BoardTheme = {
   },
 };
 
+/** The colors of the scenery `SNOW_THEME` draws with shapes. */
+export const SNOWY_SCENERY = {
+  pineGreen: 0x2e5a48,
+  pineShade: 0x22453a,
+  bark: 0x5a3b26,
+  snow: 0xf8fbff,
+  snowShade: 0xc9d8e6,
+  rock: 0x7d8a96,
+  rockLight: 0x9aa7b3,
+} as const;
+
 /** Map ids that do not use the green fields. */
 const THEMES: Readonly<Record<string, BoardTheme>> = {
   frozen_pass: SNOW_THEME,
