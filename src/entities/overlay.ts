@@ -4,6 +4,7 @@ import {
   heroMaxHp,
   isAlive,
   isMoving,
+  isTowerWorking,
   towerStats,
   type GameState,
   type Hero,
@@ -26,7 +27,7 @@ import {
 } from './styles';
 import { drawCastEffect, drawZone, type CastEffect } from './abilityEffects';
 import { drawEnemyEffect, type EnemyEffect } from './enemyEffects';
-import { revealRings } from './enemyLooks';
+import { revealRings, sabotageSparks } from './enemyLooks';
 import {
   chainLineAlpha,
   heroShotBolt,
@@ -84,13 +85,33 @@ export function drawOverlay(g: Graphics, view: OverlayView): void {
   drawAbilityCasts(g, view);
   // Bursts have their own layer, under the units (see `BURST_DEPTH`).
   for (const effect of view.enemyEffects) {
-    if (effect.kind === 'healPulse' || effect.kind === 'rageFlare') drawEnemyEffect(g, effect, view.game.tick);
+    if (effect.kind !== 'splitPuff') drawEnemyEffect(g, effect, view.game.tick);
   }
   drawRevealRings(g, view);
+  drawSabotagedTowers(g, view);
   drawTargeting(g, view);
   drawTowerMarks(g, view);
   drawHeroMarks(g, view);
   drawEnemyMarks(g, view);
+}
+
+/** How high over its slot a tower's roof is, roughly, where the sparks fly. */
+const TOWER_TOP_RISE = 34;
+const SPARK_COLOR = 0xffd86b;
+const SMOKE_COLOR = 0x3a3836;
+
+/** Smoke and sparks over every tower a saboteur put out of action. */
+function drawSabotagedTowers(g: Graphics, { game, level }: OverlayView): void {
+  for (const tower of game.towers) {
+    if (isTowerWorking(tower)) continue;
+    const slot = level.buildSlots[tower.slot];
+    const top = slot.y - TOWER_TOP_RISE;
+    const drift = (game.tick % 40) / 40;
+    g.fillStyle(SMOKE_COLOR, 0.45 * (1 - drift));
+    g.fillCircle(slot.x + 4, top - 6 - drift * 14, 7 + drift * 6);
+    g.fillStyle(SPARK_COLOR, 1);
+    for (const spark of sabotageSparks(game.tick, tower.id)) g.fillRect(slot.x + spark.dx - 1, top + spark.dy - 1, 3, 3);
+  }
 }
 
 /** The color of the rings where ghosts show to the towers. */

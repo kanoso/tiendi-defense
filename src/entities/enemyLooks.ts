@@ -77,3 +77,46 @@ export const RAGE_FLARE_AT = 0.5;
 export function rageFlared(before: number, now: number): boolean {
   return before < RAGE_FLARE_AT && now >= RAGE_FLARE_AT;
 }
+
+// The fallen citadel's enemies borrow other enemies' art in colours of their
+// own: a shaman in necromancer's purple, a skeleton with a sickly green glow and
+// a goblin blackened with soot.
+
+const OWN_TINTS: Readonly<Record<string, Tint>> = {
+  necromancer: { fill: false, color: 0xc49cff },
+  raised_skeleton: { fill: false, color: 0xa8ffa0 },
+  saboteur: { fill: false, color: 0x9c8c7c },
+};
+
+/** The colour an enemy is always drawn in when nothing else colours it, or null for its own art. */
+export function enemyTint(type: string): Tint | null {
+  return Object.hasOwn(OWN_TINTS, type) ? OWN_TINTS[type] : null;
+}
+
+/** A tower out of action is drawn grey and dark. */
+const DISABLED_TINT: Tint = { fill: false, color: 0x6c6c6c };
+
+export function disabledTint(disabled: boolean): Tint | null {
+  return disabled ? DISABLED_TINT : null;
+}
+
+/** Where the sparks over a tower out of action are this tick, from its top, in px. */
+export interface Spark {
+  dx: number;
+  dy: number;
+}
+
+/** Sparks change every few ticks, from game time alone: still in a pause, the same for every player. */
+const SPARK_TICKS = 4;
+const SPARK_PATTERNS: readonly (readonly Spark[])[] = [
+  [{ dx: -9, dy: -4 }, { dx: 6, dy: -12 }],
+  [{ dx: 3, dy: -2 }, { dx: -5, dy: -14 }, { dx: 12, dy: -7 }],
+  [{ dx: -13, dy: -10 }, { dx: 8, dy: -3 }],
+  [{ dx: 0, dy: -16 }, { dx: -7, dy: -6 }, { dx: 10, dy: -11 }],
+];
+
+/** The sparks over tower `towerId` on `tick`. Towers out of action together do not spark in step. */
+export function sabotageSparks(tick: number, towerId: number): readonly Spark[] {
+  const step = Math.floor(tick / SPARK_TICKS) + towerId;
+  return SPARK_PATTERNS[((step % SPARK_PATTERNS.length) + SPARK_PATTERNS.length) % SPARK_PATTERNS.length];
+}

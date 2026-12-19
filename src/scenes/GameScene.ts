@@ -11,6 +11,7 @@ import {
   isRevealed,
   isMoving,
   isOver,
+  isTowerWorking,
   step,
   STEP_MS,
   TICKS_PER_SECOND,
@@ -84,7 +85,7 @@ import {
   type TimedImpact,
 } from '../entities/impacts';
 import { drawOverlay, drawSplashRings, type Aim } from '../entities/overlay';
-import { ghostAlpha, GHOST_TINT, rage, rageFlared, rageTint } from '../entities/enemyLooks';
+import { disabledTint, enemyTint, ghostAlpha, GHOST_TINT, rage, rageFlared, rageTint } from '../entities/enemyLooks';
 import {
   activeEnemyEffects,
   addEnemyEffect,
@@ -92,6 +93,7 @@ import {
   healTint,
   popInScale,
   RAGE_FLARE_RADIUS,
+  RAISE_RADIUS,
   risePose,
   SPLIT_PUFF_MARGIN,
   trackCooldownRestart,
@@ -317,6 +319,8 @@ interface TowerView {
   branch: string | null;
   /** Colour of the branch badge under the level number, or null before it specializes. */
   badge: number | null;
+  /** Whether it was drawn out of action, dimmed, by a saboteur. */
+  disabled: boolean;
 }
 
 /**
@@ -1577,6 +1581,11 @@ export class GameScene extends Phaser.Scene {
         if (entry && isBossArrival(enemy.type, enemy.distance, entry)) {
           this.announceBoss(this.level.paths[enemy.path], entry, tick);
         }
+        // A skeleton a necromancer just raised comes up out of grave light.
+        if (type.summoned) {
+          const at = enemyPosition(level, enemy);
+          this.enemyEffects = addEnemyEffect(this.enemyEffects, { kind: 'raise', x: at.x, y: at.y, radius: RAISE_RADIUS, startTick: tick });
+        }
       }
       view.sprite.setScale(style.scale * popInScale(view.popTick === null ? null : tick - view.popTick));
       if (view.rising) {
@@ -1660,7 +1669,7 @@ export class GameScene extends Phaser.Scene {
         });
       }
       view.rage = fury;
-      const own = type.hidden ? GHOST_TINT : rageTint(fury);
+      const own = type.hidden ? GHOST_TINT : (rageTint(fury) ?? enemyTint(enemy.type));
       paintTint(
         view.sprite,
         hitTint(sinceHit) ?? healTint(sinceHeal) ?? (this.frozenEnemies.has(enemy.id) ? FROZEN : own),
@@ -1881,6 +1890,7 @@ export class GameScene extends Phaser.Scene {
           branch: tower.branch,
           badgeText: label?.text ?? null,
           badgeColor: label?.style.backgroundColor || null,
+          disabled: this.towerViews.get(tower.id)?.disabled ?? false,
         };
       }),
       frozen: [...this.frozenEnemies].map((id) => ({ id, tint: this.enemyViews.get(id)?.sprite.tintTopLeft ?? null })),
@@ -2102,7 +2112,7 @@ export class GameScene extends Phaser.Scene {
           .setOrigin(0.5)
           // Over the units, like the heroes' numbers: a unit in front never hides the level.
           .setDepth(3);
-        view = { base, banner, label, level: -1, branch: null, badge: null };
+        view = { base, banner, label, level: -1, branch: null, badge: null, disabled: false };
         this.towerViews.set(tower.id, view);
       }
       if (tower.level !== view.level || tower.branch !== view.branch) {
@@ -2114,6 +2124,13 @@ export class GameScene extends Phaser.Scene {
         view.base.setTexture(art.body);
         view.banner.setVisible(art.banner !== null);
         if (art.banner !== null) view.banner.setTexture(art.banner);
+      }
+      // Dimmed while a saboteur keeps it out of action; the overlay adds smoke and sparks.
+      const disabled = !isTowerWorking(tower);
+      if (disabled !== view.disabled) {
+        view.disabled = disabled;
+        paintTint(view.base, disabledTint(disabled));
+        paintTint(view.banner, disabledTint(disabled));
       }
       // The number is the tower's level; a specialized tower's sits on a badge
       // in the colour of its branch, the colour of its banner.

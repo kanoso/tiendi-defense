@@ -2,23 +2,35 @@ import Phaser from 'phaser';
 import { pointAt, type Point } from '../core/path';
 import { createRng, nextFloat } from '../core/rng';
 import type { Level } from '../core/simulation';
-import { GRASS_THEME, SNOWY_SCENERY, type BoardTheme, type DrawnShape, type SnowCover } from './boardTheme';
+import {
+  decorationAttempts,
+  fleckCount,
+  GRASS_THEME,
+  roadJunctions,
+  RUINED_SCENERY,
+  SNOWY_SCENERY,
+  type BoardTheme,
+  type DrawnShape,
+  type GroundCover,
+} from './boardTheme';
 import { GROUND_SCALE, PATH_WIDTH, SLOT_RADIUS } from './styles';
 
 /** Room kept clear at the top and bottom for the status bar and the hero cards. */
 const INTERFACE_TOP = 78;
 const INTERFACE_BOTTOM = 84;
 
-const DECORATION_ATTEMPTS = 150;
 /** A fixed seed: the map looks the same in every game. */
 const DECORATION_SEED = 20;
 
-/** Another fixed seed for the flecks on the snow. */
-const SNOW_SEED = 7;
+/** Another fixed seed for the flecks on the ground cover. */
+const COVER_SEED = 7;
+
+/** How far a plaza reaches round the spot where roads meet. */
+const PLAZA_RADIUS = 52;
 
 /**
  * Draws the parts of the map that never change: ground, scenery, road and build
- * slots, in the map's look (see `boardTheme`).
+ * slots, in the map's look (see `boardTheme`), over the whole world.
  */
 export function drawBoard(scene: Phaser.Scene, level: Level, theme: BoardTheme = GRASS_THEME): void {
   const ground = scene.add
@@ -26,10 +38,10 @@ export function drawBoard(scene: Phaser.Scene, level: Level, theme: BoardTheme =
     .setOrigin(0)
     .setTileScale(GROUND_SCALE)
     .setDepth(-3);
-  if (theme.snow) {
-    // The grass lies under the snow; the flecks give it some texture.
-    ground.setTintFill(theme.snow.color);
-    drawSnowFlecks(scene, level, theme.snow);
+  if (theme.cover) {
+    // The grass lies under the snow or the ash; the flecks give it some texture.
+    ground.setTintFill(theme.cover.color);
+    drawCoverFlecks(scene, level, theme.cover);
   }
   scatterDecorations(scene, level, theme);
   drawPath(scene, level, theme);
@@ -37,12 +49,12 @@ export function drawBoard(scene: Phaser.Scene, level: Level, theme: BoardTheme =
 }
 
 /** Pixel-sized flecks of shade and glitter, the same in every game. */
-function drawSnowFlecks(scene: Phaser.Scene, level: Level, snow: SnowCover): void {
-  const rng = createRng(SNOW_SEED);
+function drawCoverFlecks(scene: Phaser.Scene, level: Level, cover: GroundCover): void {
+  const rng = createRng(COVER_SEED);
   const graphics = scene.add.graphics().setDepth(-3);
-  for (const fleck of snow.flecks) {
+  for (const fleck of cover.flecks) {
     graphics.fillStyle(fleck.color, fleck.alpha);
-    for (let i = 0; i < fleck.count; i++) {
+    for (let i = 0, count = fleckCount(fleck.count, level); i < count; i++) {
       const x = Math.floor(nextFloat(rng) * level.width / GROUND_SCALE) * GROUND_SCALE;
       const y = Math.floor(nextFloat(rng) * level.height / GROUND_SCALE) * GROUND_SCALE;
       graphics.fillRect(x, y, GROUND_SCALE, GROUND_SCALE);
@@ -69,7 +81,7 @@ function scatterDecorations(scene: Phaser.Scene, level: Level, theme: BoardTheme
   const decorations = theme.decorations;
   const shapes = scene.add.graphics().setDepth(-1);
   const totalWeight = decorations.reduce((sum, decoration) => sum + decoration.weight, 0);
-  for (let attempt = 0; attempt < DECORATION_ATTEMPTS; attempt++) {
+  for (let attempt = 0, attempts = decorationAttempts(level); attempt < attempts; attempt++) {
     const x = Math.round(nextFloat(rng) * level.width);
     const y = Math.round(nextFloat(rng) * level.height);
     let roll = nextFloat(rng) * totalWeight;
@@ -91,13 +103,63 @@ const PINE_SNOW_CAP = 0.45;
 /** The soft shadow on the snow under each piece of scenery, in px at scale 1. */
 const SHADOW = { width: 30, height: 9, alpha: 0.8 };
 
-/** Snowy scenery, standing on (`x`, `y`) at scale `s`, over a soft shadow. */
+/** Scenery drawn with shapes, standing on (`x`, `y`) at scale `s`, over a soft shadow. */
 function drawShape(g: Phaser.GameObjects.Graphics, shape: DrawnShape, x: number, y: number, s: number): void {
-  g.fillStyle(SNOWY_SCENERY.snowShade, SHADOW.alpha);
+  const snowy = shape === 'pine' || shape === 'rock' || shape === 'drift';
+  g.fillStyle(snowy ? SNOWY_SCENERY.snowShade : RUINED_SCENERY.shadow, SHADOW.alpha);
   g.fillEllipse(x, y, SHADOW.width * s, SHADOW.height * s);
   if (shape === 'pine') drawPine(g, x, y, s);
   else if (shape === 'rock') drawRock(g, x, y, s);
-  else drawDrift(g, x, y, s);
+  else if (shape === 'drift') drawDrift(g, x, y, s);
+  else if (shape === 'pillar') drawPillar(g, x, y, s);
+  else if (shape === 'rubble') drawRubble(g, x, y, s);
+  else drawBrazier(g, x, y, s);
+}
+
+/** A broken pillar: a stub of fluted stone on its base, its top snapped off. */
+function drawPillar(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = RUINED_SCENERY;
+  g.fillStyle(colors.stoneDark, 1);
+  g.fillRect(x - 10 * s, y - 5 * s, 20 * s, 5 * s);
+  g.fillStyle(colors.stone, 1);
+  g.fillRect(x - 7 * s, y - 26 * s, 14 * s, 21 * s);
+  g.fillStyle(colors.stoneLight, 1);
+  g.fillRect(x - 7 * s, y - 26 * s, 4 * s, 21 * s);
+  g.fillStyle(colors.stoneDark, 1);
+  g.fillRect(x + 1 * s, y - 24 * s, 2 * s, 19 * s);
+  // The jagged break at the top.
+  g.fillStyle(colors.stone, 1);
+  g.fillTriangle(x - 7 * s, y - 26 * s, x + 7 * s, y - 26 * s, x - 2 * s, y - 32 * s);
+  g.fillTriangle(x + 1 * s, y - 26 * s, x + 7 * s, y - 26 * s, x + 5 * s, y - 30 * s);
+}
+
+/** A heap of fallen blocks. */
+function drawRubble(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = RUINED_SCENERY;
+  g.fillStyle(colors.stoneDark, 1);
+  g.fillRect(x - 13 * s, y - 7 * s, 11 * s, 7 * s);
+  g.fillRect(x + 2 * s, y - 6 * s, 10 * s, 6 * s);
+  g.fillStyle(colors.stone, 1);
+  g.fillRect(x - 6 * s, y - 13 * s, 12 * s, 8 * s);
+  g.fillStyle(colors.stoneLight, 1);
+  g.fillRect(x - 6 * s, y - 13 * s, 12 * s, 2 * s);
+  g.fillRect(x - 13 * s, y - 7 * s, 11 * s, 2 * s);
+}
+
+/** An iron brazier on three legs, still burning, its glow on the ash round it. */
+function drawBrazier(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = RUINED_SCENERY;
+  g.fillStyle(colors.glow, 0.16);
+  g.fillCircle(x, y - 12 * s, 26 * s);
+  g.fillStyle(colors.iron, 1);
+  g.fillRect(x - 7 * s, y - 9 * s, 2 * s, 9 * s);
+  g.fillRect(x + 5 * s, y - 9 * s, 2 * s, 9 * s);
+  g.fillRect(x - 1 * s, y - 9 * s, 2 * s, 9 * s);
+  g.fillEllipse(x, y - 11 * s, 18 * s, 7 * s);
+  g.fillStyle(colors.flame, 1);
+  g.fillTriangle(x - 6 * s, y - 13 * s, x + 6 * s, y - 13 * s, x, y - 27 * s);
+  g.fillStyle(colors.flameCore, 1);
+  g.fillTriangle(x - 3 * s, y - 13 * s, x + 3 * s, y - 13 * s, x, y - 21 * s);
 }
 
 /** A pine with snow on its boughs: a trunk and three boughs, widest at the bottom. */
@@ -145,9 +207,33 @@ function drawPath(scene: Phaser.Scene, level: Level, theme: BoardTheme): void {
     path.points.map((p) => new Phaser.Math.Vector2(p.x, p.y)),
   );
   const graphics = scene.add.graphics().setDepth(-2);
+  const plazas = theme.plazas ? roadJunctions(level.paths) : [];
   // Every border first, then every road on top, so roads that meet join cleanly.
   for (const points of roads) strokeRoad(graphics, points, PATH_WIDTH + 8, theme.roadEdgeColor);
+  for (const plaza of plazas) {
+    graphics.fillStyle(theme.roadEdgeColor, 1);
+    graphics.fillCircle(plaza.x, plaza.y, PLAZA_RADIUS + 4);
+  }
   for (const points of roads) strokeRoad(graphics, points, PATH_WIDTH, theme.roadColor);
+  for (const plaza of plazas) drawPlaza(graphics, plaza, theme);
+}
+
+/** A round plaza paved in rings of slabs, where roads meet. */
+function drawPlaza(graphics: Phaser.GameObjects.Graphics, center: Point, theme: BoardTheme): void {
+  graphics.fillStyle(theme.roadColor, 1);
+  graphics.fillCircle(center.x, center.y, PLAZA_RADIUS);
+  graphics.lineStyle(2, theme.roadEdgeColor, 0.55);
+  for (const radius of [PLAZA_RADIUS * 0.4, PLAZA_RADIUS * 0.75]) graphics.strokeCircle(center.x, center.y, radius);
+  // The joints between the slabs, like spokes.
+  for (let spoke = 0; spoke < 8; spoke++) {
+    const angle = (spoke * Math.PI) / 4 + Math.PI / 8;
+    graphics.lineBetween(
+      center.x + Math.cos(angle) * PLAZA_RADIUS * 0.4,
+      center.y + Math.sin(angle) * PLAZA_RADIUS * 0.4,
+      center.x + Math.cos(angle) * PLAZA_RADIUS,
+      center.y + Math.sin(angle) * PLAZA_RADIUS,
+    );
+  }
 }
 
 function strokeRoad(

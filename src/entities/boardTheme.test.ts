@@ -1,13 +1,14 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MAPS } from '../data/maps';
-import { boardTheme, GRASS_THEME, SNOW_THEME } from './boardTheme';
+import { findMap, MAPS } from '../data/maps';
+import { boardTheme, CITADEL_THEME, decorationAttempts, GRASS_THEME, roadJunctions, SNOW_THEME } from './boardTheme';
 
-// How each map's ground, road and scenery look. Only the frozen pass is snowy.
+// How each map's ground, road and scenery look. Only the frozen pass is snowy,
+// and only the fallen citadel is ash and ruins.
 
 describe('boardTheme', () => {
-  it('keeps the green fields for every map but the frozen pass', () => {
-    for (const map of MAPS.filter((candidate) => candidate.id !== 'frozen_pass')) {
+  it('keeps the green fields for every map but the frozen pass and the fallen citadel', () => {
+    for (const map of MAPS.filter((candidate) => !['frozen_pass', 'fallen_citadel'].includes(candidate.id))) {
       expect(boardTheme(map.id), map.id).toBe(GRASS_THEME);
     }
     expect(boardTheme('nowhere')).toBe(GRASS_THEME);
@@ -16,7 +17,8 @@ describe('boardTheme', () => {
   it('covers the frozen pass in snow, with an icy road and frosted scenery', () => {
     const theme = boardTheme('frozen_pass');
     expect(theme).toBe(SNOW_THEME);
-    expect(theme.snow).not.toBeNull();
+    expect(theme.cover).not.toBeNull();
+    expect(theme.plazas).toBe(false);
     expect(theme.roadColor).not.toBe(GRASS_THEME.roadColor);
     // Mostly snowy pines, rocks and drifts, drawn rather than taken from the grassy sprites.
     const shapes = new Set(theme.decorations.flatMap((decoration) => (decoration.kind === 'drawn' ? [decoration.shape] : [])));
@@ -26,8 +28,38 @@ describe('boardTheme', () => {
     for (const grassy of ['grass-flowers', 'mushrooms', 'grass-tuft', 'stones', 'bush']) expect(sprites).not.toContain(grassy);
   });
 
+  it('covers the fallen citadel in ash, with a road of old stone, plazas where roads meet, and ruins and braziers', () => {
+    const theme = boardTheme('fallen_citadel');
+    expect(theme).toBe(CITADEL_THEME);
+    expect(theme.cover).not.toBeNull();
+    expect(theme.cover?.color).not.toBe(SNOW_THEME.cover?.color);
+    expect(theme.roadColor).not.toBe(GRASS_THEME.roadColor);
+    expect(theme.roadColor).not.toBe(SNOW_THEME.roadColor);
+    expect(theme.plazas).toBe(true);
+    const shapes = new Set(theme.decorations.flatMap((decoration) => (decoration.kind === 'drawn' ? [decoration.shape] : [])));
+    for (const shape of ['pillar', 'rubble', 'brazier'] as const) expect(shapes.has(shape), shape).toBe(true);
+    // Nothing green grows in the ash.
+    const sprites = theme.decorations.flatMap((decoration) => (decoration.kind === 'sprite' ? [decoration.sprite] : []));
+    for (const green of ['grass-flowers', 'mushrooms', 'grass-tuft', 'bush', 'tree-round', 'tree-pine']) expect(sprites).not.toContain(green);
+  });
+
+  it('keeps plazas to the citadel: the other maps draw their roads as they always did', () => {
+    for (const map of MAPS.filter((candidate) => candidate.id !== 'fallen_citadel')) expect(boardTheme(map.id).plazas, map.id).toBe(false);
+  });
+
+  it('finds where roads meet: the first point each pair of roads shares', () => {
+    expect(roadJunctions(findMap('fallen_citadel').level.paths)).toEqual([{ x: 672, y: 300 }]);
+    expect(roadJunctions(findMap('crossroads').level.paths)).toEqual([{ x: 330, y: 320 }]);
+    expect(roadJunctions(findMap('meadow').level.paths)).toEqual([]);
+  });
+
+  it('scatters as much scenery for each part of a larger world as on a screen-sized one', () => {
+    expect(decorationAttempts({ width: 960, height: 540 })).toBe(150);
+    expect(decorationAttempts({ width: 1344, height: 756 })).toBe(Math.round(150 * 1.96));
+  });
+
   it('only scatters sprites the game has', () => {
-    for (const theme of [GRASS_THEME, SNOW_THEME]) {
+    for (const theme of [GRASS_THEME, SNOW_THEME, CITADEL_THEME]) {
       for (const decoration of theme.decorations) {
         if (decoration.kind !== 'sprite') continue;
         expect(existsSync(`public/assets/sprites/${decoration.sprite}.png`), decoration.sprite).toBe(true);
