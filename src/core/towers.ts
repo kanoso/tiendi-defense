@@ -3,6 +3,7 @@ import {
   branchCost,
   isRevealed,
   isSlotBlocked,
+  isTowerWorking,
   sellValue,
   slotClearCost,
   towerAt,
@@ -73,16 +74,27 @@ export function sellTower(game: GameState, level: Level, slot: number): void {
 export function tickTowerCooldowns(game: GameState): void {
   for (const tower of game.towers) {
     if (tower.cooldownTicks > 0) tower.cooldownTicks--;
+    if (tower.disabledTicks !== undefined && tower.disabledTicks > 0) tower.disabledTicks--;
   }
 }
 
-/** Towers only pick enemies they can see: hidden ones need something that reveals them near. */
+/** Every tower back in action, as a wave ends: nothing a saboteur did lasts into the break. */
+export function repairTowers(game: GameState): void {
+  for (const tower of game.towers) {
+    if (tower.disabledTicks !== undefined) tower.disabledTicks = 0;
+  }
+}
+
+/**
+ * Towers only pick enemies they can see: hidden ones need something that
+ * reveals them near. A tower put out of action by a saboteur does not fire.
+ */
 export function attackWithTowers(game: GameState, level: Level): void {
   // Who is hidden is settled once, before any tower fires this tick.
   const unseen = new Set<Enemy>(game.enemies.filter((enemy) => !isRevealed(game, level, enemy)));
   const canTarget = (enemy: Enemy) => !unseen.has(enemy);
   for (const tower of game.towers) {
-    if (tower.cooldownTicks > 0) continue;
+    if (tower.cooldownTicks > 0 || !isTowerWorking(tower)) continue;
 
     const stats = towerStats(level, tower);
     const shot = strike(game, level, level.buildSlots[tower.slot], stats, canTarget);

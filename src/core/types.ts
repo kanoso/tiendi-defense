@@ -42,6 +42,44 @@ export interface EnemyType {
   hidden?: Hidden;
   /** Walks faster the more health it has lost. */
   enrage?: Enrage;
+  /** When another enemy dies for good near it, raises a summoned one where it fell. */
+  raise?: Raise;
+  /** Puts the nearest tower in its reach out of action for a while. */
+  sabotage?: Sabotage;
+  /**
+   * Brought onto the road by another enemy rather than sent by a wave. Nothing
+   * is raised from its death. Missing means no.
+   */
+  summoned?: boolean;
+}
+
+/**
+ * When an enemy dies for good within `radius` of a living necromancer that is
+ * not stunned and whose spell is ready, the necromancer raises one `type`
+ * where it fell, on the same road, and waits `cooldownTicks` before it can
+ * again. Never from the kinds in `except`, from summoned enemies or from
+ * another raiser. With several ready in reach, the first on the road raises.
+ * Its wait is kept in `Enemy.healCooldownTicks`.
+ */
+export interface Raise {
+  radius: number;
+  /** Key into the level's enemy types: what it raises. */
+  type: string;
+  cooldownTicks: number;
+  /** Enemy types whose deaths it never raises from, such as bosses. */
+  except: readonly string[];
+}
+
+/**
+ * A saboteur that is neither stunned nor held by a hero, and whose tools are
+ * ready, puts the nearest working tower within `radius` out of action for
+ * `disableTicks` (the lower slot when two are as near), then waits
+ * `cooldownTicks`. Its wait is kept in `Enemy.healCooldownTicks`.
+ */
+export interface Sabotage {
+  radius: number;
+  disableTicks: number;
+  cooldownTicks: number;
 }
 
 export interface Hidden {
@@ -271,7 +309,10 @@ export interface Enemy {
   slowFactor: number;
   /** Ticks left unable to move or attack. */
   stunTicks: number;
-  /** Ticks until it can heal again. Only enemies with a heal aura use it. */
+  /**
+   * Ticks until its trait can act again: a heal aura's next heal, a
+   * necromancer's next raise, a saboteur's next sabotage. Unused by the others.
+   */
   healCooldownTicks: number;
   /** Whether it already got back up once: the next death is for good. */
   revived: boolean;
@@ -343,6 +384,12 @@ export interface Tower {
   /** Total gold spent on it, used to compute the sale price. */
   invested: number;
   cooldownTicks: number;
+  /**
+   * Ticks left out of action, put there by a saboteur: it does not fire. Zero
+   * or missing (towers built before saboteurs existed) while it works. Always
+   * zero between waves.
+   */
+  disabledTicks?: number;
   lastShot: Shot | null;
 }
 

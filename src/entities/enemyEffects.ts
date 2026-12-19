@@ -58,9 +58,12 @@ export function trackCooldownRestart(
   return { cooldown, eventTick: kept };
 }
 
-export type EnemyEffectKind = 'healPulse' | 'splitPuff' | 'rageFlare';
+export type EnemyEffectKind = 'healPulse' | 'splitPuff' | 'rageFlare' | 'raise';
 
-/** A moment drawn on the map: a shaman's heal, a zombie bursting or a berserker enraging. Drawn only. */
+/**
+ * A moment drawn on the map: a shaman's heal, a zombie bursting, a berserker
+ * enraging or a necromancer raising a skeleton. Drawn only.
+ */
 export interface EnemyEffect {
   kind: EnemyEffectKind;
   x: number;
@@ -69,7 +72,12 @@ export interface EnemyEffect {
   startTick: number;
 }
 
-export const ENEMY_EFFECT_TICKS: Record<EnemyEffectKind, number> = { healPulse: 30, splitPuff: 36, rageFlare: 24 };
+export const ENEMY_EFFECT_TICKS: Record<EnemyEffectKind, number> = { healPulse: 30, splitPuff: 36, rageFlare: 24, raise: 40 };
+
+/** A raised skeleton's grave light: how far it reaches, and its colours. */
+export const RAISE_RADIUS = 22;
+const RAISE_COLOR = 0xa070ff;
+const RAISE_GLOW = 0x9dff8a;
 
 /** A berserker's flare: how far its red ring reaches. */
 export const RAGE_FLARE_RADIUS = 30;
@@ -121,6 +129,21 @@ export function drawEnemyEffect(g: Phaser.GameObjects.Graphics, effect: EnemyEff
     g.fillCircle(effect.x, effect.y, radius);
     g.lineStyle(3, HEAL_COLOR, 0.85 * fade);
     g.strokeCircle(effect.x, effect.y, radius);
+    return;
+  }
+  if (effect.kind === 'raise') {
+    // A purple ring closes in on the spot while green wisps rise out of the ground.
+    const radius = effect.radius * (1.4 - 0.9 * t);
+    g.fillStyle(RAISE_COLOR, 0.2 * fade);
+    g.fillEllipse(effect.x, effect.y, radius * 2, radius);
+    g.lineStyle(2, RAISE_COLOR, 0.9 * fade);
+    g.strokeEllipse(effect.x, effect.y, radius * 2, radius);
+    g.fillStyle(RAISE_GLOW, 0.85 * fade);
+    for (let i = 0; i < 4; i++) {
+      const x = effect.x + (i - 1.5) * effect.radius * 0.45;
+      const y = effect.y - effect.radius * (0.3 + 1.6 * t) - (i % 2) * 6;
+      g.fillCircle(x, y, 3 * fade + 1);
+    }
     return;
   }
   if (effect.kind === 'rageFlare') {

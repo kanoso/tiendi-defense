@@ -10,6 +10,7 @@ import {
 } from '../core/simulation';
 import type { Aim } from '../entities/overlay';
 import { ABILITY_KEYS, FONT, HERO_STYLE, SELECTION_COLOR } from '../entities/styles';
+import { GAME_HEIGHT, GAME_WIDTH } from '../data/rules';
 import { setColorIfChanged } from './text';
 
 export const HERO_CARD_HEIGHT = 56;
@@ -54,8 +55,9 @@ export class HeroCards {
     onAbility: (heroId: number, ability: number) => void,
   ) {
     const total = heroes.length * CARD_WIDTH + (heroes.length - 1) * CARD_GAP;
-    const top = level.height - HERO_CARD_HEIGHT - 6;
-    let left = (level.width - total) / 2;
+    // Along the bottom of the screen, whatever the size of the world.
+    const top = GAME_HEIGHT - HERO_CARD_HEIGHT - 6;
+    let left = (GAME_WIDTH - total) / 2;
 
     this.bars = scene.add.graphics().setDepth(11);
     for (const hero of heroes) {

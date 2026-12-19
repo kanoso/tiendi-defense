@@ -1,4 +1,4 @@
-import type { EnemyType, HeroType, Level, TowerBranch, TowerLevel, TowerType } from '../core/simulation';
+import { TICKS_PER_SECOND, type EnemyType, type HeroType, type Level, type TowerBranch, type TowerLevel, type TowerType } from '../core/simulation';
 import type { Wave, WaveGroup } from '../core/waves';
 
 export const GAME_WIDTH = 960;
@@ -156,6 +156,47 @@ const enemyTypes: Record<string, EnemyType> = {
     xp: 12,
     armor: 0.15,
     enrage: { maxBoost: 1 },
+  },
+  // Nigromante: slow and frail, it walks behind the crowd. When an enemy dies
+  // for good near it, it raises a skeleton where it fell, at most once every
+  // five seconds, and never from a boss. Stunned, it raises nothing.
+  necromancer: {
+    ...plainEnemy,
+    maxHp: 340,
+    speed: 40,
+    bounty: 14,
+    livesCost: 2,
+    damage: 6,
+    attackIntervalTicks: 60,
+    xp: 10,
+    raise: { radius: 100, type: 'raised_skeleton', cooldownTicks: 5 * TICKS_PER_SECOND, except: ['boss'] },
+  },
+  // Esqueleto alzado: only a necromancer brings one. Weaker than a skeleton, it
+  // stays down when killed and pays nothing, so raising them is never a way to farm gold.
+  raised_skeleton: {
+    ...plainEnemy,
+    maxHp: 150,
+    speed: 60,
+    bounty: 0,
+    livesCost: 1,
+    damage: 6,
+    attackIntervalTicks: 55,
+    xp: 1,
+    summoned: true,
+  },
+  // Saboteador: quick and frail. Passing near a tower it puts the nearest one
+  // out of action for three seconds, then needs eight to do it again. Held by
+  // a hero, or stunned, it cannot.
+  saboteur: {
+    ...plainEnemy,
+    maxHp: 160,
+    speed: 105,
+    bounty: 9,
+    livesCost: 1,
+    damage: 5,
+    attackIntervalTicks: 45,
+    xp: 5,
+    sabotage: { radius: 70, disableTicks: 3 * TICKS_PER_SECOND, cooldownTicks: 8 * TICKS_PER_SECOND },
   },
 };
 

@@ -4,7 +4,18 @@ import { MAPS } from './maps';
 import { sharedRules, standardWaves } from './rules';
 
 const enemies = sharedRules.enemyTypes;
-const NEW_ENEMIES = ['shaman', 'skeleton', 'big_zombie', 'tiny_zombie', 'ogre', 'ghost', 'berserker'];
+const NEW_ENEMIES = [
+  'shaman',
+  'skeleton',
+  'big_zombie',
+  'tiny_zombie',
+  'ogre',
+  'ghost',
+  'berserker',
+  'necromancer',
+  'raised_skeleton',
+  'saboteur',
+];
 
 describe('the enemies with traits of their own', () => {
   it('are all known to the game and drawn', () => {

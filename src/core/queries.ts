@@ -126,6 +126,11 @@ export function slotClearCost(game: GameState, level: Level, slot: number): numb
   return cost;
 }
 
+/** Whether a tower can fire: not put out of action by a saboteur. */
+export function isTowerWorking(tower: Tower): boolean {
+  return (tower.disabledTicks ?? 0) <= 0;
+}
+
 export function towerAt(game: GameState, slot: number): Tower | undefined {
   return game.towers.find((tower) => tower.slot === slot);
 }

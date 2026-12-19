@@ -11,6 +11,9 @@ import {
   RAGE_TINT_SHADES,
   rageFlared,
   revealRings,
+  enemyTint,
+  disabledTint,
+  sabotageSparks,
 } from './enemyLooks';
 
 const level: Level = findMap('frozen_pass').level;
@@ -113,5 +116,38 @@ describe('a berserker on screen', () => {
     expect(rageFlared(RAGE_FLARE_AT, 0.9)).toBe(false);
     // Healed back below the mark and hurt again: it flares again.
     expect(rageFlared(0.2, 0.8)).toBe(true);
+  });
+});
+
+describe('the looks of the fallen citadel enemies', () => {
+  it('give the necromancer, the raised skeleton and the saboteur a colour of their own, and no other enemy one', () => {
+    const tints = ['necromancer', 'raised_skeleton', 'saboteur'].map((type) => enemyTint(type));
+    for (const tint of tints) expect(tint).not.toBeNull();
+    expect(new Set(tints.map((tint) => tint!.color)).size).toBe(3);
+    for (const type of ['soldier', 'skeleton', 'shaman', 'runner', 'ghost', 'berserker']) expect(enemyTint(type), type).toBeNull();
+  });
+
+  it('gives the same tint object every time, so drawing it every frame makes nothing new', () => {
+    expect(enemyTint('saboteur')).toBe(enemyTint('saboteur'));
+  });
+});
+
+describe('a tower out of action', () => {
+  it('is drawn dimmed while a saboteur keeps it out, and as it was otherwise', () => {
+    expect(disabledTint(true)).not.toBeNull();
+    expect(disabledTint(false)).toBeNull();
+  });
+
+  it('throws sparks that flicker with game time, the same for every player', () => {
+    const sparks = Array.from({ length: 12 }, (_, tick) => sabotageSparks(tick, 3));
+    for (const spark of sparks) {
+      expect(spark.length).toBeGreaterThanOrEqual(1);
+      for (const { dx, dy } of spark) {
+        expect(Math.abs(dx)).toBeLessThanOrEqual(16);
+        expect(dy).toBeLessThanOrEqual(0);
+      }
+    }
+    expect(sabotageSparks(5, 3)).toEqual(sabotageSparks(5, 3));
+    expect(JSON.stringify(sparks[0])).not.toBe(JSON.stringify(sparks[6]));
   });
 });

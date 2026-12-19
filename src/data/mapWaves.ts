@@ -3,7 +3,8 @@ import type { EndlessGroup, Wave, WaveGroup } from '../core/waves';
 // The scripted waves of the maps built around the newer enemies. The first three
 // maps play the standard waves in `rules.ts`; these are longer campaigns that
 // bring in the shaman, the skeleton, the big zombie and the ogre a few at a time,
-// and on the frozen pass the ghost and the berserker.
+// on the frozen pass the ghost and the berserker, and in the fallen citadel the
+// necromancer and the saboteur.
 
 /** `path` is the road the group walks: 0 for the only one, or the west gate. */
 function group(enemy: string, count: number, intervalTicks: number, delayTicks = 0, path = 0): WaveGroup {
@@ -406,6 +407,221 @@ export const frozenPassEndless: readonly EndlessGroup[] = [
     intervalDropPerWave: 3,
     minIntervalTicks: 90,
     delayTicks: 400,
+  }),
+  // From wave 27, every fifth wave: between the shared bosses on waves 25, 30, 35...
+  { ...endlessBosses, fromWave: 26, baseCount: 1, countPerWave: 0.12, intervalTicks: 600, minIntervalTicks: 600, delayTicks: 900 },
+];
+
+/** Groups through the fallen citadel's three gates: west, north and east. */
+const west = (enemy: string, count: number, intervalTicks: number, delayTicks = 0) =>
+  group(enemy, count, intervalTicks, delayTicks, 0);
+const north = (enemy: string, count: number, intervalTicks: number, delayTicks = 0) =>
+  group(enemy, count, intervalTicks, delayTicks, 1);
+const eastGate = (enemy: string, count: number, intervalTicks: number, delayTicks = 0) =>
+  group(enemy, count, intervalTicks, delayTicks, 2);
+
+/**
+ * Ciudadela Caída: three gates whose roads meet at the plaza and go on as one.
+ * Every enemy so far, the necromancer from wave 6 and the saboteur from wave
+ * 11, bosses every fifth wave and on wave 44, all three gates at once from
+ * wave 30, and a siege through all three to end it.
+ */
+export const fallenCitadelWaves: readonly Wave[] = [
+  [north('soldier', 6, 90)],
+  [west('soldier', 5, 75), eastGate('soldier', 3, 75, 300)],
+  [north('soldier', 5, 70), west('runner', 5, 40, 300), eastGate('skeleton', 3, 90, 500)],
+  [eastGate('soldier', 7, 60), north('flyer', 4, 60, 300), west('shaman', 2, 200, 400)],
+  [west('soldier', 8, 60), north('ghost', 3, 120, 300), eastGate('runner', 6, 40, 200)],
+  // 6: the first necromancer, behind soldiers whose deaths it turns into skeletons.
+  [north('soldier', 12, 50), north('necromancer', 1, 0, 250), west('skeleton', 6, 70, 200)],
+  [eastGate('big_zombie', 2, 240), west('armored', 3, 150, 200), north('soldier', 10, 45), north('necromancer', 1, 0, 200)],
+  [west('ghost', 6, 70), eastGate('soldier', 14, 40, 100), eastGate('necromancer', 2, 240, 200), north('flyer', 6, 50, 300)],
+  [north('soldier', 12, 45), west('berserker', 2, 240, 300), eastGate('ghost', 4, 80, 500), north('necromancer', 1, 0, 250)],
+  // 10: first boss.
+  [
+    north('boss', 1, 0, 300),
+    west('soldier', 16, 45),
+    eastGate('soldier', 12, 45),
+    west('necromancer', 2, 300, 200),
+    eastGate('berserker', 2, 240, 600),
+    west('flyer', 8, 40, 800),
+  ],
+  // 11: the first saboteurs, quick enough to reach the towers by the road.
+  [west('soldier', 12, 40), west('saboteur', 3, 120, 200), north('ogre', 1, 0, 200), eastGate('runner', 16, 28)],
+  [
+    eastGate('saboteur', 4, 100),
+    north('berserker', 3, 180),
+    west('armored', 6, 110, 200),
+    eastGate('flyer', 10, 40, 300),
+    west('necromancer', 2, 240, 300),
+  ],
+  [north('big_zombie', 4, 160), west('skeleton', 14, 40), eastGate('ghost', 8, 55, 300), west('necromancer', 2, 200, 300), north('saboteur', 4, 90, 200)],
+  [eastGate('ogre', 2, 240), west('shaman', 4, 150, 200), north('berserker', 4, 160, 400), west('runner', 16, 25, 500), eastGate('saboteur', 5, 80, 300)],
+  // 15: a boss through the west gate and another through the east.
+  [
+    west('boss', 1, 0, 200),
+    eastGate('boss', 1, 0, 600),
+    north('ghost', 10, 50, 100),
+    north('necromancer', 3, 180, 300),
+    eastGate('shaman', 4, 150, 300),
+    west('armored', 8, 100, 400),
+    north('saboteur', 4, 90, 500),
+  ],
+  [west('flyer', 20, 30), north('berserker', 6, 140), eastGate('ghost', 10, 45, 300), eastGate('saboteur', 6, 70, 200)],
+  [north('soldier', 30, 22), west('ogre', 3, 240), eastGate('shaman', 5, 120, 200), north('necromancer', 3, 160, 200), eastGate('soldier', 16, 30)],
+  [eastGate('skeleton', 24, 30), west('big_zombie', 4, 160, 300), north('ghost', 12, 40, 400), north('saboteur', 6, 70, 200)],
+  [west('armored', 10, 85), eastGate('berserker', 6, 130, 200), north('flyer', 14, 35, 300), west('shaman', 4, 130, 300), eastGate('necromancer', 3, 160, 400)],
+  // 20: two bosses from the north, necromancers behind them.
+  [
+    north('boss', 2, 700, 300),
+    west('berserker', 6, 150),
+    eastGate('ghost', 12, 45, 200),
+    west('ogre', 2, 300, 400),
+    eastGate('flyer', 14, 40, 600),
+    eastGate('necromancer', 3, 160, 300),
+    west('saboteur', 6, 70, 300),
+  ],
+  [eastGate('big_zombie', 8, 120), west('ghost', 16, 35), north('skeleton', 20, 30, 400), north('necromancer', 4, 140, 300)],
+  [north('ogre', 4, 200), west('soldier', 30, 22), eastGate('shaman', 6, 110, 300), eastGate('saboteur', 8, 60, 200)],
+  [west('berserker', 10, 100), eastGate('runner', 30, 20, 200), north('flyer', 20, 30, 400), west('saboteur', 8, 60, 300)],
+  [north('ghost', 20, 30), eastGate('armored', 14, 80), west('shaman', 8, 100, 300), west('necromancer', 4, 140, 400)],
+  // 25: bosses through the side gates.
+  [
+    west('boss', 1, 0),
+    eastGate('boss', 1, 0, 480),
+    north('berserker', 8, 120, 200),
+    west('ghost', 16, 35, 300),
+    eastGate('ogre', 4, 200, 400),
+    north('flyer', 16, 35, 700),
+    eastGate('necromancer', 4, 140, 500),
+    north('saboteur', 8, 60, 300),
+  ],
+  [eastGate('skeleton', 30, 25), north('big_zombie', 8, 120, 300), west('ghost', 16, 35, 500), eastGate('necromancer', 4, 140, 300), west('saboteur', 10, 50, 200)],
+  [west('berserker', 12, 90), north('armored', 18, 70), eastGate('shaman', 8, 100, 300), north('saboteur', 10, 50, 400)],
+  [north('ogre', 6, 160), eastGate('ghost', 20, 30, 200), west('flyer', 24, 28, 400), west('necromancer', 5, 120, 300)],
+  [eastGate('soldier', 40, 18), west('berserker', 12, 90, 300), north('shaman', 10, 90, 400), eastGate('saboteur', 12, 45, 300), north('necromancer', 4, 140, 500)],
+  // 30: three bosses from the north, and from now on every wave comes through all three gates.
+  [
+    north('boss', 3, 400),
+    west('ghost', 20, 30, 200),
+    eastGate('berserker', 10, 100, 300),
+    west('big_zombie', 8, 120, 450),
+    eastGate('flyer', 20, 30, 700),
+    west('necromancer', 5, 120, 300),
+    west('saboteur', 10, 50, 300),
+  ],
+  [west('skeleton', 40, 20), north('ogre', 5, 180), eastGate('ghost', 20, 30, 400), eastGate('necromancer', 5, 120, 300), north('saboteur', 10, 50, 200)],
+  [eastGate('berserker', 16, 75), west('armored', 20, 65), north('runner', 30, 20, 500), west('saboteur', 14, 40, 300), north('necromancer', 5, 120, 400)],
+  [north('ghost', 28, 25), eastGate('big_zombie', 10, 100), west('shaman', 10, 90, 300), west('necromancer', 6, 110, 400), eastGate('saboteur', 12, 45, 200)],
+  [west('ogre', 8, 140), north('berserker', 14, 80, 200), eastGate('flyer', 24, 28, 400), north('saboteur', 14, 40, 300), eastGate('necromancer', 5, 120, 500)],
+  // 35: a boss through each gate.
+  [
+    west('boss', 1, 0),
+    north('boss', 1, 0, 400),
+    eastGate('boss', 1, 0, 800),
+    north('ghost', 24, 28, 200),
+    west('berserker', 12, 90, 300),
+    eastGate('ogre', 4, 240, 400),
+    west('shaman', 8, 110, 500),
+    north('necromancer', 6, 110, 400),
+    eastGate('saboteur', 12, 45, 300),
+  ],
+  [eastGate('skeleton', 40, 20), west('ghost', 28, 25, 200), north('big_zombie', 10, 100, 400), west('necromancer', 6, 110, 300), eastGate('saboteur', 14, 40, 400)],
+  [north('berserker', 20, 65), eastGate('armored', 20, 65, 200), west('flyer', 28, 25, 400), west('saboteur', 16, 36, 300), eastGate('necromancer', 6, 110, 500)],
+  [
+    west('ogre', 8, 140),
+    north('ghost', 30, 22),
+    eastGate('shaman', 12, 80, 300),
+    eastGate('runner', 30, 20, 500),
+    north('necromancer', 6, 110, 400),
+    west('saboteur', 14, 40, 200),
+  ],
+  [
+    eastGate('berserker', 16, 75),
+    north('ghost', 24, 28, 300),
+    west('big_zombie', 10, 100, 400),
+    north('flyer', 24, 28, 700),
+    west('necromancer', 6, 110, 300),
+    eastGate('saboteur', 16, 36, 300),
+  ],
+  // 40: two bosses through each side gate.
+  [
+    west('boss', 2, 480),
+    eastGate('boss', 2, 480, 300),
+    north('ogre', 6, 200, 200),
+    west('berserker', 16, 75, 300),
+    eastGate('ghost', 30, 25, 400),
+    north('shaman', 10, 100, 300),
+    north('necromancer', 6, 110, 500),
+    west('saboteur', 14, 40, 300),
+  ],
+  [north('skeleton', 40, 20), eastGate('ogre', 8, 140), west('ghost', 30, 22, 300), eastGate('necromancer', 7, 100, 400), north('saboteur', 16, 36, 300)],
+  [west('berserker', 20, 65), north('armored', 22, 60, 200), eastGate('flyer', 30, 24, 400), west('necromancer', 7, 100, 400), eastGate('saboteur', 16, 36, 300)],
+  [
+    eastGate('big_zombie', 12, 90),
+    west('ghost', 32, 22),
+    north('shaman', 12, 80, 300),
+    north('ogre', 6, 160, 400),
+    west('saboteur', 18, 32, 200),
+    eastGate('necromancer', 6, 110, 500),
+  ],
+  // 44: three bosses from the north before the siege.
+  [
+    north('boss', 3, 420, 200),
+    west('ogre', 6, 200, 300),
+    eastGate('berserker', 18, 70, 300),
+    west('ghost', 28, 25, 400),
+    eastGate('saboteur', 16, 36, 300),
+    west('necromancer', 7, 100, 450),
+    west('flyer', 24, 28, 700),
+  ],
+  // 45: the siege. Two bosses through every gate, ogres and berserkers beside
+  // them, necromancers and saboteurs among them, and every other kind after.
+  [
+    west('boss', 2, 420, 300),
+    north('boss', 2, 420, 500),
+    eastGate('boss', 2, 420, 700),
+    west('ogre', 3, 240, 200),
+    eastGate('ogre', 3, 240, 400),
+    north('berserker', 14, 80, 300),
+    west('ghost', 20, 28, 400),
+    eastGate('ghost', 20, 28, 400),
+    north('necromancer', 7, 110, 500),
+    west('saboteur', 12, 44, 300),
+    eastGate('saboteur', 12, 44, 300),
+    north('shaman', 10, 100, 300),
+    eastGate('armored', 16, 80, 500),
+    west('flyer', 20, 30, 800),
+    north('skeleton', 30, 24, 900),
+  ],
+];
+
+/**
+ * What the fallen citadel adds to endless mode: the frozen pass's crowd, its
+ * own necromancers and saboteurs, and bosses of its own between the shared
+ * ones. Its groups take turns on the three roads like the shared ones.
+ */
+export const fallenCitadelEndless: readonly EndlessGroup[] = [
+  ...frozenPassEndless.filter((group) => group.enemy !== 'boss'),
+  endless({
+    enemy: 'necromancer',
+    fromWave: 7,
+    baseCount: 1,
+    countPerWave: 0.15,
+    intervalTicks: 220,
+    intervalDropPerWave: 3,
+    minIntervalTicks: 80,
+    delayTicks: 450,
+  }),
+  endless({
+    enemy: 'saboteur',
+    fromWave: 11,
+    baseCount: 2,
+    countPerWave: 0.25,
+    intervalTicks: 100,
+    intervalDropPerWave: 2,
+    minIntervalTicks: 32,
+    delayTicks: 300,
   }),
   // From wave 27, every fifth wave: between the shared bosses on waves 25, 30, 35...
   { ...endlessBosses, fromWave: 26, baseCount: 1, countPerWave: 0.12, intervalTicks: 600, minIntervalTicks: 600, delayTicks: 900 },

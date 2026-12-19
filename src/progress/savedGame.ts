@@ -207,6 +207,8 @@ function areTowersOf(towers: unknown, level: Level, cleared: readonly number[]):
       tower.invested >= 0 &&
       tower.invested <= mostInvested &&
       isTicks(tower.cooldownTicks) &&
+      // Between waves every tower works; saves from before saboteurs do not say.
+      (tower.disabledTicks === undefined || tower.disabledTicks === 0) &&
       isNullOr(tower.lastShot, isShot)
     );
   });

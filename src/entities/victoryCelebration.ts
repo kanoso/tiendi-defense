@@ -97,6 +97,7 @@ export class VictoryCelebration {
           strokeThickness: stroke,
         })
         .setOrigin(0.5)
+        .setScrollFactor(0)
         .setDepth(STAR_DEPTH);
       const popAtMs = isEarned && !reduced ? nowMs + popTimes[earnedIndex] : null;
       if (isEarned) earnedIndex++;
@@ -109,7 +110,7 @@ export class VictoryCelebration {
     if (reduced) return;
     this.running = true;
     this.endMs = nowMs + Math.max(celebrationEndMs(earned), fireworksEndMs());
-    this.sparks = this.scene.add.graphics().setDepth(BURST_DEPTH);
+    this.sparks = this.scene.add.graphics().setScrollFactor(0).setDepth(BURST_DEPTH);
     // A burst at each end of the title as it appears.
     const foot = title.y + title.height / 2 - stroke;
     this.addBurst(textLeft - 8, foot, nowMs);
@@ -189,6 +190,7 @@ export class VictoryCelebration {
         burst.image ??= this.scene.add
           .image(burst.x, burst.y, key, fxFrameName(burst.sheet, 0))
           .setOrigin(sheet.pivotX / sheet.frameWidth, sheet.pivotY / sheet.frameHeight)
+          .setScrollFactor(0)
           .setDepth(BURST_DEPTH);
         burst.image.setFrame(fxFrameName(burst.sheet, frame)).setVisible(true);
       } else if (this.sparks) {

@@ -99,41 +99,50 @@ function isGameOn(page: Page, mapId: string): Promise<boolean> {
 }
 
 test.describe('the map carousel on a desktop', () => {
-  test('shows the first three of six maps, full size, with a way to the others', async ({ page }) => {
+  test('shows the first three of seven maps, full size, with a way to the others', async ({ page }) => {
     await openMenu(page);
     const all = await cards(page);
-    expect(all.map((card) => card.mapId)).toEqual(['meadow', 'canyon', 'crossroads', 'swamp', 'fortress', 'frozen_pass']);
-    expect(all.map((card) => card.unlocked)).toEqual([true, false, false, false, false, false]);
+    expect(all.map((card) => card.mapId)).toEqual([
+      'meadow',
+      'canyon',
+      'crossroads',
+      'swamp',
+      'fortress',
+      'frozen_pass',
+      'fallen_citadel',
+    ]);
+    expect(all.map((card) => card.unlocked)).toEqual([true, false, false, false, false, false, false]);
     expect(await visibleIds(page)).toEqual(['meadow', 'canyon', 'crossroads']);
     const state = await carousel(page);
-    expect(state).toMatchObject({ first: 0, shown: 3, total: 6, dots: [true, true, true, false, false, false] });
+    expect(state).toMatchObject({ first: 0, shown: 3, total: 7, dots: [true, true, true, false, false, false, false] });
     expect(state.prev.enabled).toBe(false);
     expect(state.next.enabled).toBe(true);
   });
 
   test('the arrow buttons move one map at a time and stop at the ends', async ({ page }) => {
     await openMenu(page);
-    for (const first of [1, 2, 3]) {
+    for (const first of [1, 2, 3, 4]) {
       await clickMap(page, (await carousel(page)).next.x, (await carousel(page)).next.y);
       await settledOn(page, first);
     }
-    expect(await visibleIds(page)).toEqual(['swamp', 'fortress', 'frozen_pass']);
+    expect(await visibleIds(page)).toEqual(['fortress', 'frozen_pass', 'fallen_citadel']);
     expect((await carousel(page)).next.enabled).toBe(false);
-    expect((await carousel(page)).dots).toEqual([false, false, false, true, true, true]);
+    expect((await carousel(page)).dots).toEqual([false, false, false, false, true, true, true]);
 
     await clickMap(page, (await carousel(page)).prev.x, (await carousel(page)).prev.y);
-    await settledOn(page, 2);
-    expect(await visibleIds(page)).toEqual(['crossroads', 'swamp', 'fortress']);
+    await settledOn(page, 3);
+    expect(await visibleIds(page)).toEqual(['swamp', 'fortress', 'frozen_pass']);
   });
 
   test('the arrow keys move it too', async ({ page }) => {
     await openMenu(page);
     await page.keyboard.press('ArrowRight');
     await settledOn(page, 1);
-    for (let press = 0; press < 3; press++) await page.keyboard.press('ArrowRight');
-    await settledOn(page, 3);
+    // One press more than there is room for: it stops at the end.
+    for (let press = 0; press < 4; press++) await page.keyboard.press('ArrowRight');
+    await settledOn(page, 4);
     await page.keyboard.press('ArrowLeft');
-    await settledOn(page, 2);
+    await settledOn(page, 3);
   });
 
   test('a drag with the mouse moves it, and does not open the map under it', async ({ page }) => {
@@ -188,16 +197,32 @@ test.describe('the map carousel on a desktop', () => {
     await giveProgress(page, { meadow: 3, canyon: 2, crossroads: 1, swamp: 1, fortress: 2 });
     await openMenu(page);
     // Opened on the newest map: the last three are in view.
-    await settledOn(page, 3);
+    await settledOn(page, 4);
     const pass = (await cards(page)).find((card) => card.mapId === 'frozen_pass')!;
     expect(pass).toMatchObject({ unlocked: true, visible: true });
-    expect((await carousel(page)).dots).toEqual([false, false, false, true, true, true]);
-    await page.keyboard.press('ArrowLeft');
-    await page.keyboard.press('ArrowLeft');
-    await page.keyboard.press('ArrowLeft');
+    expect((await carousel(page)).dots).toEqual([false, false, false, false, true, true, true]);
+    for (let press = 0; press < 4; press++) await page.keyboard.press('ArrowLeft');
     await settledOn(page, 0);
     await page.keyboard.press('6');
     await expect.poll(() => isGameOn(page, 'frozen_pass')).toBe(true);
+  });
+
+  test('the seventh map opens once the frozen pass is won, and key 7 starts it', async ({ page }) => {
+    await giveProgress(page, { meadow: 3, canyon: 2, crossroads: 1, swamp: 1, fortress: 2, frozen_pass: 1 });
+    await openMenu(page);
+    await settledOn(page, 4);
+    const citadel = (await cards(page)).find((card) => card.mapId === 'fallen_citadel')!;
+    expect(citadel).toMatchObject({ unlocked: true, visible: true });
+    await page.keyboard.press('7');
+    await expect.poll(() => isGameOn(page, 'fallen_citadel')).toBe(true);
+  });
+
+  test('key 7 does nothing while the frozen pass is not won', async ({ page }) => {
+    await giveProgress(page, { meadow: 3, canyon: 2, crossroads: 1, swamp: 1, fortress: 2 });
+    await openMenu(page);
+    const before = await frame(page);
+    await page.keyboard.press('7');
+    await expectNothingOpened(page, before);
   });
 
   test('key 6 does nothing while the fortress is not won', async ({ page }) => {

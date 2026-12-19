@@ -1,9 +1,15 @@
+import type { Path, Point } from '../core/path';
+import { GAME_HEIGHT, GAME_WIDTH } from '../data/rules';
 import type { SpriteName } from './sprites';
 
 // How a map's ground, road and scenery look. Drawing only: the rules never read it.
 
-/** Scenery drawn with shapes rather than a sprite: the sprites all stand on grass. */
-export type DrawnShape = 'pine' | 'rock' | 'drift';
+/**
+ * Scenery drawn with shapes rather than a sprite: the sprites all stand on grass.
+ * Snowy pines, rocks and drifts for the frozen pass; broken pillars, rubble and
+ * braziers for the fallen citadel.
+ */
+export type DrawnShape = 'pine' | 'rock' | 'drift' | 'pillar' | 'rubble' | 'brazier';
 
 interface DecorationBase {
   /** How often it is picked, against the others' weights. */
@@ -15,10 +21,13 @@ export type Decoration =
   | (DecorationBase & { kind: 'sprite'; sprite: SpriteName })
   | (DecorationBase & { kind: 'drawn'; shape: DrawnShape });
 
-export interface SnowCover {
-  /** The snow itself, laid over the whole map. */
+/** Something laid over the grass of the whole map: snow, ash. */
+export interface GroundCover {
   color: number;
-  /** Small flecks of shade and glitter scattered over it, so it does not look flat. */
+  /**
+   * Small flecks scattered over it, so it does not look flat. `count` is for a
+   * map the size of the screen; a larger world gets as many for each part of it.
+   */
   flecks: readonly { color: number; alpha: number; count: number }[];
 }
 
@@ -27,8 +36,10 @@ export interface BoardTheme {
   roadEdgeColor: number;
   /** What is scattered off the road, the slots and the interface. */
   decorations: readonly Decoration[];
-  /** Snow over the grass, or null to leave the grass bare. */
-  snow: SnowCover | null;
+  /** What covers the grass, or null to leave it bare. */
+  cover: GroundCover | null;
+  /** Whether a paved plaza is drawn where roads meet, so they read as joining rather than tangling. */
+  plazas: boolean;
 }
 
 /** The green fields most maps are played on. */
@@ -44,7 +55,8 @@ export const GRASS_THEME: BoardTheme = {
     { kind: 'sprite', sprite: 'stones', weight: 6, scale: 2 },
     { kind: 'sprite', sprite: 'mushrooms', weight: 4, scale: 2 },
   ],
-  snow: null,
+  cover: null,
+  plazas: false,
 };
 
 /** A frozen mountain pass: snow, a road of packed ice, snowy pines, rocks and drifts. */
@@ -58,14 +70,54 @@ export const SNOW_THEME: BoardTheme = {
     { kind: 'drawn', shape: 'drift', weight: 24, scale: 1 },
     { kind: 'sprite', sprite: 'tree-round', weight: 8, scale: 2.5 },
   ],
-  snow: {
+  cover: {
     color: 0xe8f0f7,
     flecks: [
       { color: 0xc6d6e6, alpha: 0.7, count: 700 },
       { color: 0xffffff, alpha: 0.9, count: 500 },
     ],
   },
+  plazas: false,
 };
+
+/**
+ * A fallen citadel: ash over scorched earth, a road of old grey stone paved
+ * into plazas where the roads meet, broken pillars, rubble and braziers still
+ * burning.
+ */
+export const CITADEL_THEME: BoardTheme = {
+  roadColor: 0x8f8a80,
+  roadEdgeColor: 0x4a4540,
+  decorations: [
+    { kind: 'drawn', shape: 'rubble', weight: 34, scale: 1 },
+    { kind: 'drawn', shape: 'pillar', weight: 22, scale: 1 },
+    { kind: 'drawn', shape: 'pillar', weight: 8, scale: 1.3 },
+    { kind: 'drawn', shape: 'brazier', weight: 10, scale: 1 },
+    { kind: 'drawn', shape: 'rubble', weight: 12, scale: 0.7 },
+  ],
+  cover: {
+    color: 0x5d5853,
+    flecks: [
+      { color: 0x3e3a36, alpha: 0.8, count: 800 },
+      { color: 0x7d776f, alpha: 0.7, count: 600 },
+      // Embers still glowing in the ash.
+      { color: 0xd2692a, alpha: 0.9, count: 60 },
+    ],
+  },
+  plazas: true,
+};
+
+/** The colors of the ruins `CITADEL_THEME` draws with shapes. */
+export const RUINED_SCENERY = {
+  shadow: 0x2c2926,
+  stone: 0x9b958b,
+  stoneLight: 0xbdb7ab,
+  stoneDark: 0x66615a,
+  iron: 0x3a3634,
+  flame: 0xff9a3c,
+  flameCore: 0xffe08a,
+  glow: 0xff7a2a,
+} as const;
 
 /** The colors of the scenery `SNOW_THEME` draws with shapes. */
 export const SNOWY_SCENERY = {
@@ -81,8 +133,42 @@ export const SNOWY_SCENERY = {
 /** Map ids that do not use the green fields. */
 const THEMES: Readonly<Record<string, BoardTheme>> = {
   frozen_pass: SNOW_THEME,
+  fallen_citadel: CITADEL_THEME,
 };
 
 export function boardTheme(mapId: string): BoardTheme {
   return Object.hasOwn(THEMES, mapId) ? THEMES[mapId] : GRASS_THEME;
+}
+
+/** Scenery attempts on a map the size of the screen. */
+const SCREEN_DECORATION_ATTEMPTS = 150;
+
+/** How many times to try placing scenery: as many for each part of a larger world as on one screen. */
+export function decorationAttempts(world: { width: number; height: number }): number {
+  return Math.round(SCREEN_DECORATION_ATTEMPTS * screensIn(world));
+}
+
+/** How many of a cover's flecks a world of that size gets: as many for each part of it as one screen. */
+export function fleckCount(count: number, world: { width: number; height: number }): number {
+  return Math.round(count * screensIn(world));
+}
+
+/** How many screens' worth of area a world covers: 1 for a map the size of the screen. */
+function screensIn(world: { width: number; height: number }): number {
+  return (world.width * world.height) / (GAME_WIDTH * GAME_HEIGHT);
+}
+
+/**
+ * Where roads meet: for each pair of roads, the first point of one that the
+ * other also passes through. Each spot once, in the order the roads list them.
+ */
+export function roadJunctions(paths: readonly Path[]): Point[] {
+  const junctions: Point[] = [];
+  for (let a = 0; a < paths.length; a++) {
+    for (let b = a + 1; b < paths.length; b++) {
+      const shared = paths[a].points.find((p) => paths[b].points.some((q) => q.x === p.x && q.y === p.y));
+      if (shared && !junctions.some((j) => j.x === shared.x && j.y === shared.y)) junctions.push({ x: shared.x, y: shared.y });
+    }
+  }
+  return junctions;
 }

@@ -204,3 +204,13 @@ describe('telling who left the road', () => {
     expect([...escapedEnemies(vanished, { livesLost: 1, ticks: 1, outOfLives: false })]).toEqual([4]);
   });
 });
+
+describe('a skeleton raised by a necromancer', () => {
+  it('comes up out of a short burst of grave light, gone in under a second', () => {
+    expect(ENEMY_EFFECT_TICKS.raise).toBeGreaterThan(0);
+    expect(ENEMY_EFFECT_TICKS.raise).toBeLessThan(60);
+    const effect = { kind: 'raise' as const, x: 10, y: 10, radius: 20, startTick: 100 };
+    expect(activeEnemyEffects([effect], 100)).toHaveLength(1);
+    expect(activeEnemyEffects([effect], 100 + ENEMY_EFFECT_TICKS.raise)).toHaveLength(0);
+  });
+});

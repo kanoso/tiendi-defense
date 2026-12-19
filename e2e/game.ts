@@ -77,14 +77,33 @@ export function snapshot(page: Page): Promise<Snapshot> {
   });
 }
 
-/** Clicks a point given in map coordinates, wherever the canvas ended up on screen. */
-export async function clickMap(page: Page, x: number, y: number): Promise<void> {
+/**
+ * Where the view is over the world: the origin, except on a map larger than the
+ * screen, whose view pans (see `describeCameraForTests`).
+ */
+export function cameraView(page: Page): Promise<{ x: number; y: number }> {
+  return page.evaluate(() => {
+    const scene: Scene = (window as any).__game.scene.getScene('game');
+    return scene.view ? { x: Math.round(scene.view.x), y: Math.round(scene.view.y) } : { x: 0, y: 0 };
+  });
+}
+
+/** Where a point given in screen pixels of the game is on the page. */
+export async function pagePoint(page: Page, x: number, y: number): Promise<{ x: number; y: number }> {
   const box = await page.locator('canvas').boundingBox();
   if (!box) throw new Error('The game canvas is not on the page');
-  await page.mouse.click(
-    box.x + (x * box.width) / MAP_WIDTH,
-    box.y + (y * box.height) / MAP_HEIGHT,
-  );
+  return { x: box.x + (x * box.width) / MAP_WIDTH, y: box.y + (y * box.height) / MAP_HEIGHT };
+}
+
+/**
+ * Clicks a point given in map coordinates, wherever the canvas ended up on
+ * screen. On a map larger than the screen the point has to be in view: the
+ * click lands where the view shows it.
+ */
+export async function clickMap(page: Page, x: number, y: number): Promise<void> {
+  const view = await cameraView(page);
+  const at = await pagePoint(page, x - view.x, y - view.y);
+  await page.mouse.click(at.x, at.y);
 }
 
 /** Position of a build slot, read from the level the game is running. */

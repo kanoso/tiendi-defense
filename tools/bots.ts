@@ -46,8 +46,8 @@ export interface Result {
   goldLeft: number;
 }
 
-/** Longer than any campaign: the newest maps run close to half an hour. */
-const MAX_TICKS = 60 * 60 * 45;
+/** Longer than any campaign: the longest, on the fallen citadel, runs past half an hour. */
+const MAX_TICKS = 60 * 60 * 60;
 
 export function play(level: Level, bot: Bot, seed: number): Result {
   const game = createGame(level, seed);

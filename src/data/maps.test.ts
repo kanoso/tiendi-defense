@@ -7,14 +7,17 @@ import { playerLevel } from '../progress/savedGame';
 import { DIFFICULTY_IDS } from './difficulty';
 import { findMap, isKnownMap, MAP_IDS, MAPS } from './maps';
 import { emptyProgress, isUnlocked, recordVictory, totalStars } from '../progress/progress';
-import { standardWaves } from './rules';
+import { GAME_HEIGHT, GAME_WIDTH, standardWaves } from './rules';
 
-// The campaign: six maps played in order. The first three are the original
-// ones and stay as they were; the last three bring the new enemies and branches.
+// The campaign: seven maps played in order. The first three are the original
+// ones and stay as they were; the others bring the new enemies and branches,
+// and the last one is a world larger than the screen.
 
 const NEW_ENEMIES = ['shaman', 'skeleton', 'big_zombie', 'ogre'];
-/** The enemies only the frozen pass sends. */
+/** The enemies the frozen pass brings in. The fallen citadel sends them too. */
 const FROST_ENEMIES = ['ghost', 'berserker'];
+/** The enemies only the fallen citadel sends, and what its necromancers raise. */
+const CITADEL_ENEMIES = ['necromancer', 'saboteur'];
 
 const sentBy = (waves: readonly Wave[]): Set<string> =>
   new Set(waves.flatMap((wave) => wave.map((group) => group.enemy)));
@@ -24,8 +27,8 @@ const countsOf = (waves: readonly Wave[], enemy: string): number[] =>
   waves.map((wave) => wave.filter((group) => group.enemy === enemy).reduce((sum, group) => sum + group.count, 0));
 
 describe('the campaign', () => {
-  it('plays six maps in a fixed order', () => {
-    expect(MAP_IDS).toEqual(['meadow', 'canyon', 'crossroads', 'swamp', 'fortress', 'frozen_pass']);
+  it('plays seven maps in a fixed order', () => {
+    expect(MAP_IDS).toEqual(['meadow', 'canyon', 'crossroads', 'swamp', 'fortress', 'frozen_pass', 'fallen_citadel']);
   });
 
   it('opens each map once the one before it is won', () => {
@@ -38,18 +41,19 @@ describe('the campaign', () => {
     }
   });
 
-  it('holds 54 stars: three per map and difficulty', () => {
+  it('holds 63 stars: three per map and difficulty', () => {
     let progress = emptyProgress();
     for (const id of MAP_IDS) {
       for (const difficulty of DIFFICULTY_IDS) progress = recordVictory(progress, id, difficulty, 3);
     }
-    expect(totalStars(progress)).toBe(54);
+    expect(totalStars(progress)).toBe(63);
   });
 
   it('gives every map a Spanish name and a line for the picker', () => {
     expect(findMap('swamp').name).toBe('Pantano');
     expect(findMap('fortress').name).toBe('Fortaleza');
     expect(findMap('frozen_pass').name).toBe('Paso Helado');
+    expect(findMap('fallen_citadel').name).toBe('Ciudadela Caída');
     for (const map of MAPS) expect(map.blurb.length, map.id).toBeGreaterThan(10);
   });
 
@@ -99,6 +103,7 @@ describe('endless mode on the newest maps', () => {
     ['swamp', 1.5],
     ['fortress', 1.5],
     ['frozen_pass', 1.3],
+    ['fallen_citadel', 1.3],
   ] as const) {
     it(`${id}: weighs at least ${share} times the shared schedule from wave 25 on, and keeps growing`, () => {
       const map = findMap(id);
@@ -374,7 +379,7 @@ describe('the frozen pass', () => {
 
 describe('the ghost and the berserker', () => {
   it('stay out of the first five maps, in their campaigns and in endless mode', () => {
-    for (const id of MAP_IDS.filter((mapId) => mapId !== 'frozen_pass')) {
+    for (const id of MAP_IDS.filter((mapId) => mapId !== 'frozen_pass' && mapId !== 'fallen_citadel')) {
       const map = findMap(id);
       for (const enemy of FROST_ENEMIES) expect(sentBy(map.level.waves).has(enemy), `${id} ${enemy}`).toBe(false);
       const endless = playerLevel(id, 'normal', 'endless', {});
@@ -388,5 +393,207 @@ describe('the ghost and the berserker', () => {
 
   it('are not part of the shared endless schedule', () => {
     for (const group of endlessRules.groups) expect(FROST_ENEMIES.includes(group.enemy), group.enemy).toBe(false);
+  });
+});
+
+describe('the world each map is played on', () => {
+  const FIRST_SIX = ['meadow', 'canyon', 'crossroads', 'swamp', 'fortress', 'frozen_pass'];
+
+  it('is exactly the screen on the first six maps, so they never scroll', () => {
+    for (const id of FIRST_SIX) {
+      const { level } = findMap(id);
+      expect({ width: level.width, height: level.height }, id).toEqual({ width: GAME_WIDTH, height: GAME_HEIGHT });
+    }
+  });
+
+  it('starts and ends every road outside its own world, and keeps slots and heroes inside it', () => {
+    for (const map of MAPS) {
+      const { level } = map;
+      const outside = (p: { x: number; y: number }) => p.x < 0 || p.x > level.width || p.y < 0 || p.y > level.height;
+      const inside = (p: { x: number; y: number }) => !outside(p);
+      for (const [index, road] of level.paths.entries()) {
+        expect(outside(road.points[0]), `${map.id} road ${index} start`).toBe(true);
+        expect(outside(road.points[road.points.length - 1]), `${map.id} road ${index} end`).toBe(true);
+      }
+      for (const slot of level.buildSlots) expect(inside(slot), `${map.id} slot ${slot.x},${slot.y}`).toBe(true);
+      for (const hero of level.heroes) expect(inside(hero), `${map.id} hero ${hero.type}`).toBe(true);
+    }
+  });
+});
+
+describe('the fallen citadel', () => {
+  const citadel = findMap('fallen_citadel');
+  const { level } = citadel;
+  const { waves, paths } = level;
+  const firstOf = (enemy: string) => countsOf(waves, enemy).findIndex((count) => count > 0);
+  const roadsOf = (wave: Wave) => new Set(wave.map((group) => group.path ?? 0));
+
+  it('opens once the frozen pass is won, and not before', () => {
+    let progress = emptyProgress();
+    for (const id of ['meadow', 'canyon', 'crossroads', 'swamp', 'fortress']) progress = recordVictory(progress, id, 'easy', 1);
+    expect(isUnlocked(progress, MAP_IDS, 'fallen_citadel')).toBe(false);
+    progress = recordVictory(progress, 'frozen_pass', 'normal', 1);
+    expect(isUnlocked(progress, MAP_IDS, 'fallen_citadel')).toBe(true);
+  });
+
+  it('is played on a landscape world about twice the screen, larger in both directions', () => {
+    const area = (level.width * level.height) / (GAME_WIDTH * GAME_HEIGHT);
+    expect(area).toBeGreaterThanOrEqual(1.8);
+    expect(area).toBeLessThanOrEqual(2.05);
+    expect(level.width).toBeGreaterThan(GAME_WIDTH);
+    expect(level.height).toBeGreaterThan(GAME_HEIGHT);
+    expect(level.width).toBeGreaterThan(level.height);
+  });
+
+  it('has three gates, west, north and east, whose roads lead to one exit', () => {
+    expect(paths).toHaveLength(3);
+    const [west, north, east] = paths.map((path) => path.points[0]);
+    expect(west.x).toBeLessThan(0);
+    expect(north.y).toBeLessThan(0);
+    expect(east.x).toBeGreaterThan(level.width);
+    const exits = paths.map((path) => path.points[path.points.length - 1]);
+    for (const exit of exits) expect(exit).toEqual(exits[0]);
+  });
+
+  it('joins its roads at plazas instead of crossing them: apart from where they meet, they stay a road and its edges apart', () => {
+    const ROAD_AND_EDGES = 46 + 8;
+    const sample = (points: readonly { x: number; y: number }[]) =>
+      points.slice(1).flatMap((to, index) => {
+        const from = points[index];
+        const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 6);
+        return Array.from({ length: steps + 1 }, (_, t) => ({
+          x: from.x + ((to.x - from.x) * t) / steps,
+          y: from.y + ((to.y - from.y) * t) / steps,
+        }));
+      });
+    for (let a = 0; a < paths.length; a++) {
+      for (let b = a + 1; b < paths.length; b++) {
+        const one = paths[a].points;
+        const two = paths[b].points;
+        // Where the two meet: the first point of one that is also on the other.
+        const join = one.find((p) => two.some((q) => q.x === p.x && q.y === p.y))!;
+        expect(join, `roads ${a} and ${b} meet`).toBeDefined();
+        const before = (points: readonly { x: number; y: number }[]) =>
+          points.slice(0, points.findIndex((p) => p.x === join.x && p.y === join.y) + 1);
+        const own = sample(before(one));
+        const other = sample(before(two));
+        for (const p of own) {
+          if (Math.hypot(p.x - join.x, p.y - join.y) < 2 * ROAD_AND_EDGES) continue;
+          const nearest = Math.min(...other.map((q) => Math.hypot(p.x - q.x, p.y - q.y)));
+          expect(nearest, `road ${a} at ${Math.round(p.x)},${Math.round(p.y)} near road ${b}`).toBeGreaterThan(ROAD_AND_EDGES);
+        }
+      }
+    }
+  });
+
+  it('has more build slots than any other map: twelve open and six blocked, each blocked one dearer', () => {
+    const open = level.buildSlots.filter((slot) => slot.clearCost === undefined);
+    const blocked = level.buildSlots.flatMap((slot) => (slot.clearCost === undefined ? [] : [slot.clearCost]));
+    expect(open).toHaveLength(12);
+    expect(blocked).toHaveLength(6);
+    for (let index = 1; index < blocked.length; index++) expect(blocked[index]).toBeGreaterThan(blocked[index - 1]);
+    for (const map of MAPS.filter((candidate) => candidate !== citadel)) {
+      expect(level.buildSlots.length, map.id).toBeGreaterThan(map.level.buildSlots.length);
+    }
+  });
+
+  it('keeps every slot off its roads, and every hero clear of the slots', () => {
+    const road = paths.flatMap((path) => Array.from({ length: Math.ceil(path.length / 4) + 1 }, (_, i) => pointAt(path, i * 4)));
+    for (const [index, slot] of level.buildSlots.entries()) {
+      const nearest = Math.min(...road.map((p) => Math.hypot(p.x - slot.x, p.y - slot.y)));
+      expect(nearest, `slot ${index}`).toBeGreaterThanOrEqual(46 / 2 + 8 + 18);
+      for (const hero of level.heroes) {
+        expect(Math.hypot(hero.x - slot.x, hero.y - slot.y), `${hero.type} by slot ${index}`).toBeGreaterThan(50);
+      }
+    }
+  });
+
+  it('is forty-five waves long, with branches and a health growth of its own', () => {
+    expect(waves).toHaveLength(45);
+    expect(level.towerBranches).toBe(true);
+    for (const id of ['meadow', 'swamp', 'frozen_pass']) expect(level.waveHpGrowth, id).not.toBe(findMap(id).level.waveHpGrowth);
+  });
+
+  it('mixes every enemy before it, the ghost and the berserker included, with its own two', () => {
+    const sent = sentBy(waves);
+    for (const enemy of ['soldier', 'runner', 'armored', 'flyer', 'boss', ...NEW_ENEMIES, ...FROST_ENEMIES, ...CITADEL_ENEMIES]) {
+      expect(sent.has(enemy), enemy).toBe(true);
+    }
+    // Raised skeletons only come from necromancers.
+    expect(sent.has('raised_skeleton')).toBe(false);
+  });
+
+  it('brings in the necromancer on wave 6 and the saboteur on wave 11, a few at first and more later', () => {
+    expect(firstOf('necromancer') + 1).toBe(6);
+    expect(firstOf('saboteur') + 1).toBe(11);
+    for (const enemy of CITADEL_ENEMIES) {
+      const counts = countsOf(waves, enemy);
+      const first = firstOf(enemy);
+      expect(counts[first], enemy).toBeLessThanOrEqual(3);
+      expect(Math.max(...counts), enemy).toBeGreaterThanOrEqual(3 * counts[first]);
+      expect(waves[first].some((group) => !CITADEL_ENEMIES.includes(group.enemy)), enemy).toBe(true);
+    }
+  });
+
+  it('sends bosses on waves 10, 15, 20, 25, 30, 35, 40 and 44, and ends with a siege through all three gates', () => {
+    const bossWaves = countsOf(waves, 'boss').flatMap((count, index) => (count > 0 ? [index + 1] : []));
+    expect(bossWaves).toEqual([10, 15, 20, 25, 30, 35, 40, 44, 45]);
+    const finale = waves[waves.length - 1];
+    expect(countsOf([finale], 'boss')[0]).toBeGreaterThanOrEqual(6);
+    expect(roadsOf(finale)).toEqual(new Set([0, 1, 2]));
+    expect(roadsOf(finale.filter((group) => group.enemy === 'boss'))).toEqual(new Set([0, 1, 2]));
+    const escort = new Set(finale.filter((group) => group.enemy !== 'boss').map((group) => group.enemy));
+    for (const enemy of [...FROST_ENEMIES, ...CITADEL_ENEMIES]) expect(escort.has(enemy), enemy).toBe(true);
+  });
+
+  it('uses every gate over its waves, and all three at once in every late wave', () => {
+    expect(new Set(waves.flatMap((wave) => [...roadsOf(wave)]))).toEqual(new Set([0, 1, 2]));
+    for (let index = 29; index < waves.length; index++) expect(roadsOf(waves[index]), `wave ${index + 1}`).toEqual(new Set([0, 1, 2]));
+  });
+
+  it('adds its own crowd to endless mode: its two enemies, the frozen pass ones, every other new one and bosses of its own', () => {
+    const added = new Set((citadel.endlessExtras ?? []).map((group) => group.enemy));
+    for (const enemy of [...CITADEL_ENEMIES, ...FROST_ENEMIES, ...NEW_ENEMIES, 'boss']) expect(added.has(enemy), enemy).toBe(true);
+    expect(citadel.endlessHpGrowth).toBeGreaterThan(level.waveHpGrowth);
+  });
+
+  it('sends necromancers and saboteurs in its endless mode through every gate, more as the waves go by', () => {
+    const endless = playerLevel('fallen_citadel', 'normal', 'endless', {});
+    const countAt = (enemy: string, index: number) =>
+      waveAt(endless, index)
+        .filter((group) => group.enemy === enemy)
+        .reduce((sum, group) => sum + group.count, 0);
+    const roads = new Set<number>();
+    for (const enemy of CITADEL_ENEMIES) {
+      const early = Array.from({ length: 15 }, (_, i) => countAt(enemy, i)).reduce((a, b) => a + b, 0);
+      const late = Array.from({ length: 15 }, (_, i) => countAt(enemy, 30 + i)).reduce((a, b) => a + b, 0);
+      expect(late, enemy).toBeGreaterThan(early);
+    }
+    for (let index = 0; index < 30; index++) {
+      for (const group of waveAt(endless, index)) if (CITADEL_ENEMIES.includes(group.enemy)) roads.add(group.path ?? 0);
+    }
+    expect(roads).toEqual(new Set([0, 1, 2]));
+  });
+});
+
+describe('the necromancer and the saboteur', () => {
+  it('stay out of the first six maps, in their campaigns and in endless mode', () => {
+    for (const id of MAP_IDS.filter((mapId) => mapId !== 'fallen_citadel')) {
+      const map = findMap(id);
+      for (const enemy of [...CITADEL_ENEMIES, 'raised_skeleton']) expect(sentBy(map.level.waves).has(enemy), `${id} ${enemy}`).toBe(false);
+      const endless = playerLevel(id, 'normal', 'endless', {});
+      for (let index = 0; index < 80; index++) {
+        for (const group of waveAt(endless, index)) {
+          expect(CITADEL_ENEMIES.includes(group.enemy), `${id} endless wave ${index + 1}: ${group.enemy}`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('are not part of the shared endless schedule, and nothing ever sends a raised skeleton', () => {
+    for (const group of endlessRules.groups) expect(CITADEL_ENEMIES.includes(group.enemy), group.enemy).toBe(false);
+    for (const map of MAPS) {
+      for (const group of map.endlessExtras ?? []) expect(group.enemy, map.id).not.toBe('raised_skeleton');
+    }
   });
 });

@@ -45,6 +45,36 @@ describe('length', () => {
 });
 
 describe('hashState', () => {
+  // Players still on a version from before saboteurs share rooms with newer
+  // ones: while no tower is out of action, the hash must be the very number
+  // the older version computes, or every turn would look like a desync.
+  it('gives a state with no tower out of action the same hash as before saboteurs', () => {
+    const level = findMap('meadow').level;
+    const game = createGame(level, 7);
+    game.gold = 2000;
+    step(game, level, [
+      { type: 'buildTower', slot: 0, tower: 'archery' },
+      { type: 'buildTower', slot: 1, tower: 'cannon' },
+      { type: 'startWave' },
+    ]);
+    for (let tick = 0; tick < 900; tick++) step(game, level);
+    expect(game.towers).toHaveLength(2);
+    // Worked out by the hash as it was on main before this branch.
+    expect(hashState(game)).toBe(1064018586);
+    for (const tower of game.towers) tower.disabledTicks = 0;
+    expect(hashState(game)).toBe(1064018586);
+  });
+
+  it('tells a tower out of action from a working one', () => {
+    const level = findMap('meadow').level;
+    const game = createGame(level, 7);
+    game.gold = 2000;
+    step(game, level, [{ type: 'buildTower', slot: 0, tower: 'archery' }]);
+    const working = hashState(game);
+    game.towers[0].disabledTicks = 30;
+    expect(hashState(game)).not.toBe(working);
+  });
+
   const level: Level = MAPS[0].level;
 
   /** Plays a fixed script: starts every wave, builds a tower, moves and casts. */
@@ -170,6 +200,51 @@ describe('hashState', () => {
 
     it('differs when the luck differs', () => {
       expect(hashState(playPass(5))).not.toBe(hashState(firstPass()));
+    });
+  });
+
+  describe('on the fallen citadel, with necromancers raising skeletons and saboteurs stopping towers', () => {
+    const citadel: Level = { ...findMap('fallen_citadel').level, startingGold: 5000 };
+
+    function playCitadel(seed: number): { game: GameState; raised: number; sabotaged: number } {
+      const game = createGame(citadel, seed);
+      // The twelfth wave brings both of its enemies.
+      game.waveIndex = 11;
+      const raised = new Set<number>();
+      let sabotaged = 0;
+      for (let tick = 0; tick < 3600; tick++) {
+        const commands: Command[] = [];
+        if (game.phase === 'preparing') commands.push({ type: 'startWave' });
+        if (tick === 5) {
+          // The four corners of the plaza, where saboteurs pass close by.
+          for (const slot of [0, 3, 4, 7]) commands.push({ type: 'buildTower', slot, tower: 'archery' });
+          commands.push({ type: 'buildTower', slot: 2, tower: 'cannon' });
+        }
+        if (tick === 6 || tick === 7) for (const slot of [0, 2, 3, 4, 7]) commands.push({ type: 'upgradeTower', slot });
+        if (tick === 600) commands.push({ type: 'moveHero', heroId: 1, x: 900, y: 300 });
+        step(game, citadel, commands);
+        for (const enemy of game.enemies) if (enemy.type === 'raised_skeleton') raised.add(enemy.id);
+        if (game.towers.some((tower) => (tower.disabledTicks ?? 0) > 0)) sabotaged++;
+      }
+      return { game, raised: raised.size, sabotaged };
+    }
+
+    let first: ReturnType<typeof playCitadel> | null = null;
+    const firstCitadel = () => (first ??= playCitadel(4));
+
+    it('raises skeletons and stops towers along the way', () => {
+      expect(firstCitadel().raised).toBeGreaterThan(0);
+      expect(firstCitadel().sabotaged).toBeGreaterThan(0);
+    });
+
+    it('gives the same hash for the same seed and commands', () => {
+      const again = playCitadel(4);
+      expect(hashState(again.game)).toBe(hashState(firstCitadel().game));
+      expect(again.game).toEqual(firstCitadel().game);
+    });
+
+    it('differs when the luck differs', () => {
+      expect(hashState(playCitadel(5).game)).not.toBe(hashState(firstCitadel().game));
     });
   });
 
