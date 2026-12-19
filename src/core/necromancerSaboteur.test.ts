@@ -352,6 +352,66 @@ describe('a saboteur', () => {
     expect(held.towers[0].disabledTicks ?? 0).toBe(0);
   });
 
+  it('keeps its time counting down while stunned or held, so it sabotages as soon as it is free', () => {
+    const game = fighting(level);
+    const saboteur = place(game, level, 300, 'saboteur', { healCooldownTicks: 100, stunTicks: 150 });
+    run(game, level, 1, [build(0, 'post')]);
+    run(game, level, 99);
+    expect(saboteur.healCooldownTicks).toBe(0);
+    expect(game.towers[0].disabledTicks ?? 0).toBe(0);
+    // Still stunned for a while: nothing until the stun wears off, then at once.
+    run(game, level, 49);
+    expect(game.towers[0].disabledTicks ?? 0).toBe(0);
+    run(game, level, 2);
+    expect(game.towers[0].disabledTicks).toBeGreaterThan(0);
+  });
+
+  it('leaves a tower out of action for its whole time even when killed straight after', () => {
+    const game = fighting(level);
+    const saboteur = place(game, level, 300, 'saboteur');
+    run(game, level, 1, [build(0, 'post')]);
+    kill(saboteur);
+    run(game, level, 10);
+    expect(game.enemies).not.toContain(saboteur);
+    expect(game.towers[0].disabledTicks).toBe(DISABLE_TICKS - 10);
+    run(game, level, DISABLE_TICKS - 10);
+    expect(isTowerWorking(game.towers[0])).toBe(true);
+  });
+
+  describe('against what the player does to the tower', () => {
+    const rich = makeLevel({ towerTypes: sharedRules.towerTypes, towerBranches: true, startingGold: 100_000 });
+
+    function sabotagedArchery(): GameState {
+      const game = fighting(rich);
+      const saboteur = place(game, rich, 300, 'saboteur');
+      run(game, rich, 1, [build(0, 'archery')]);
+      // Out of reach of every slot, so it cannot sabotage again.
+      saboteur.distance = 0;
+      expect(isTowerWorking(game.towers[0])).toBe(false);
+      return game;
+    }
+
+    it('stays out of action when upgraded or specialized: it is the same tower', () => {
+      const game = sabotagedArchery();
+      const tower = game.towers[0];
+      run(game, rich, 1, [{ type: 'upgradeTower', slot: 0 }]);
+      run(game, rich, 1, [{ type: 'upgradeTower', slot: 0 }]);
+      run(game, rich, 1, [{ type: 'specializeTower', slot: 0, branch: 'lluvia' }]);
+      expect(game.towers).toEqual([tower]);
+      expect(tower.branch).toBe('lluvia');
+      expect(tower.disabledTicks).toBe(DISABLE_TICKS - 3);
+    });
+
+    // The counterplay, at the price of what selling loses: a new tower works at once.
+    it('gives a working tower when sold and built again', () => {
+      const game = sabotagedArchery();
+      run(game, rich, 1, [{ type: 'sellTower', slot: 0 }]);
+      run(game, rich, 1, [build(0, 'archery')]);
+      expect(game.towers).toHaveLength(1);
+      expect(isTowerWorking(game.towers[0])).toBe(true);
+    });
+  });
+
   it('leaves every tower working once the wave is over, so a game saved between waves needs nothing of it', () => {
     const game = fighting(level);
     game.spawnQueue = [];
