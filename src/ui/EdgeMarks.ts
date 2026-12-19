@@ -3,6 +3,7 @@ import type { Point } from '../core/path';
 import type { Enemy } from '../core/simulation';
 import type { Size, View } from './camera';
 import { edgeArrow, type EdgeArrow } from './edgeIndicators';
+import { VIEW_AID_BOSS_COLOR, VIEW_AID_ENEMY_COLOR, VIEW_AID_PANEL_COLOR } from '../entities/styles';
 
 /** Over the map and the minimap, under the menus and notices. */
 const EDGE_DEPTH = 12.5;
@@ -12,8 +13,8 @@ export type EdgeMarkKind = 'gate' | 'enemy' | 'boss' | 'help' | 'going';
 
 const STYLE: Record<EdgeMarkKind, { color: number; size: number }> = {
   gate: { color: 0xffa040, size: 11 },
-  enemy: { color: 0xff5040, size: 10 },
-  boss: { color: 0xd06bff, size: 15 },
+  enemy: { color: VIEW_AID_ENEMY_COLOR, size: 10 },
+  boss: { color: VIEW_AID_BOSS_COLOR, size: 15 },
   help: { color: 0xff6b5b, size: 13 },
   going: { color: 0x7dff9b, size: 13 },
 };
@@ -105,7 +106,7 @@ export class EdgeMarks {
       // A triangle pointing along `angle`, its tip at the arrow's spot.
       const backX = x - cos * size * 1.6;
       const backY = y - sin * size * 1.6;
-      g.fillStyle(0x10140d, 0.75);
+      g.fillStyle(VIEW_AID_PANEL_COLOR, 0.75);
       g.fillCircle(backX + cos * size * 0.5, backY + sin * size * 0.5, size * 1.05);
       g.fillStyle(color, 1);
       g.fillTriangle(

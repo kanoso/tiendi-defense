@@ -1,4 +1,4 @@
-import type { EnemyType, HeroType, Level, TowerBranch, TowerLevel, TowerType } from '../core/simulation';
+import { TICKS_PER_SECOND, type EnemyType, type HeroType, type Level, type TowerBranch, type TowerLevel, type TowerType } from '../core/simulation';
 import type { Wave, WaveGroup } from '../core/waves';
 
 export const GAME_WIDTH = 960;
@@ -169,7 +169,7 @@ const enemyTypes: Record<string, EnemyType> = {
     damage: 6,
     attackIntervalTicks: 60,
     xp: 10,
-    raise: { radius: 100, type: 'raised_skeleton', cooldownTicks: 5 * 60, except: ['boss'] },
+    raise: { radius: 100, type: 'raised_skeleton', cooldownTicks: 5 * TICKS_PER_SECOND, except: ['boss'] },
   },
   // Esqueleto alzado: only a necromancer brings one. Weaker than a skeleton, it
   // stays down when killed and pays nothing, so raising them is never a way to farm gold.
@@ -196,7 +196,7 @@ const enemyTypes: Record<string, EnemyType> = {
     damage: 5,
     attackIntervalTicks: 45,
     xp: 5,
-    sabotage: { radius: 70, disableTicks: 3 * 60, cooldownTicks: 8 * 60 },
+    sabotage: { radius: 70, disableTicks: 3 * TICKS_PER_SECOND, cooldownTicks: 8 * TICKS_PER_SECOND },
   },
 };
 

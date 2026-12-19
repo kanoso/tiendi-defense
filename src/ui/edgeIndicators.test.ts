@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { edgeArrow, EDGE_INSETS, type EdgeArrow } from './edgeIndicators';
+import { edgeArrow, EDGE_INSETS, GATE_MARK_TICKS, showsGateMarks, type EdgeArrow } from './edgeIndicators';
 
 const SCREEN = { width: 960, height: 540 };
 const view = { x: 200, y: 100 };
@@ -50,5 +50,19 @@ describe('arrows at the edge of the screen', () => {
     expect(edgeArrow({ x: 5000, y: 370 }, view, SCREEN, out)).toBe(true);
     expect(out.x).toBe(SCREEN.width - EDGE_INSETS.right);
     expect(edgeArrow({ x: 600, y: 300 }, view, SCREEN, out)).toBe(false);
+  });
+});
+
+describe('when the gates get arrows', () => {
+  it('points at the gates while the next wave is prepared and through its first seconds', () => {
+    expect(showsGateMarks('preparing', 0)).toBe(true);
+    expect(showsGateMarks('wave', 0)).toBe(true);
+    expect(showsGateMarks('wave', GATE_MARK_TICKS - 1)).toBe(true);
+  });
+
+  it('stops once the wave is under way, and once the game is over', () => {
+    expect(showsGateMarks('wave', GATE_MARK_TICKS)).toBe(false);
+    expect(showsGateMarks('won', 0)).toBe(false);
+    expect(showsGateMarks('lost', 0)).toBe(false);
   });
 });

@@ -125,6 +125,11 @@ export const HERO_STYLE: Record<string, HeroStyle> = {
 
 /** Lightning that jumps from one enemy to the next. */
 export const LIGHTNING_COLOR = 0xd9c2ff;
+
+/** What helps find the way on a map larger than the screen: the minimap and the arrows at its edge. */
+export const VIEW_AID_PANEL_COLOR = 0x10140d;
+export const VIEW_AID_ENEMY_COLOR = 0xff5040;
+export const VIEW_AID_BOSS_COLOR = 0xd06bff;
 /** How an enemy frozen by an ice tower is coloured. */
 export const FROZEN_TINT = 0x7fd4ff;
 

@@ -1,4 +1,5 @@
 import type { Path, Point } from '../core/path';
+import { GAME_HEIGHT, GAME_WIDTH } from '../data/rules';
 import type { SpriteName } from './sprites';
 
 // How a map's ground, road and scenery look. Drawing only: the rules never read it.
@@ -141,16 +142,20 @@ export function boardTheme(mapId: string): BoardTheme {
 
 /** Scenery attempts on a map the size of the screen. */
 const SCREEN_DECORATION_ATTEMPTS = 150;
-const SCREEN_AREA = 960 * 540;
 
 /** How many times to try placing scenery: as many for each part of a larger world as on one screen. */
 export function decorationAttempts(world: { width: number; height: number }): number {
-  return Math.round((SCREEN_DECORATION_ATTEMPTS * world.width * world.height) / SCREEN_AREA);
+  return Math.round(SCREEN_DECORATION_ATTEMPTS * screensIn(world));
 }
 
 /** How many of a cover's flecks a world of that size gets: as many for each part of it as one screen. */
 export function fleckCount(count: number, world: { width: number; height: number }): number {
-  return Math.round((count * world.width * world.height) / SCREEN_AREA);
+  return Math.round(count * screensIn(world));
+}
+
+/** How many screens' worth of area a world covers: 1 for a map the size of the screen. */
+function screensIn(world: { width: number; height: number }): number {
+  return (world.width * world.height) / (GAME_WIDTH * GAME_HEIGHT);
 }
 
 /**

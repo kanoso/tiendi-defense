@@ -183,6 +183,7 @@ import {
 } from '../ui/camera';
 import { EdgeMarks } from '../ui/EdgeMarks';
 import { MinimapView } from '../ui/MinimapView';
+import { showsGateMarks } from '../ui/edgeIndicators';
 import { ViewAidRedraws } from '../ui/minimap';
 import { GAME_HEIGHT, GAME_WIDTH } from '../data/rules';
 import { volumeLabel } from '../ui/volume';
@@ -191,9 +192,6 @@ const HERO_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR'];
 
 /** The screen, in game pixels: the whole map on most maps, a window over a larger world on some. */
 const SCREEN: Size = { width: GAME_WIDTH, height: GAME_HEIGHT };
-
-/** How long after a wave starts the arrows at the edge still point at its gates. */
-const GATE_MARK_TICKS = 5 * TICKS_PER_SECOND;
 
 /** How long a first ask to leave a shared game waits for the second. */
 const LEAVE_CONFIRM_MS = 3000;
@@ -775,7 +773,7 @@ export class GameScene extends Phaser.Scene {
     for (const mark of this.signalMarks.marks) marks.add(mark, mark.kind);
     const game = this.game_;
     // The gates the coming wave uses, before it and as it starts.
-    if (game.phase === 'preparing' || (game.phase === 'wave' && game.waveTick < GATE_MARK_TICKS)) {
+    if (showsGateMarks(game.phase, game.waveTick)) {
       for (const road of this.roadsOfWave(game.waveIndex)) {
         const entry = this.entries[road];
         if (entry) marks.add(entry, 'gate');

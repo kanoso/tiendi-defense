@@ -1,19 +1,27 @@
 import type Phaser from 'phaser';
 import type { Point } from '../core/path';
 import { isAlive, type GameState, type Level } from '../core/simulation';
-import { HERO_STYLE } from '../entities/styles';
+import {
+  HERO_STYLE,
+  PATH_WIDTH,
+  VIEW_AID_BOSS_COLOR,
+  VIEW_AID_ENEMY_COLOR,
+  VIEW_AID_PANEL_COLOR,
+} from '../entities/styles';
 import type { Size, View } from './camera';
 import { fromMinimap, insideMinimap, minimapLayout, minimapViewRect, toMinimap, type MinimapLayout } from './minimap';
 
 /** Over the map and its marks, under the menus and notices. */
 const MINIMAP_DEPTH = 12;
-const PANEL_COLOR = 0x10140d;
+const PANEL_COLOR = VIEW_AID_PANEL_COLOR;
 const ROAD_COLOR = 0xc9a77a;
 const SLOT_COLOR = 0x8c9a7e;
 const TOWER_COLOR = 0xf4f1e8;
-const ENEMY_COLOR = 0xff5040;
-const BOSS_COLOR = 0xd06bff;
+const ENEMY_COLOR = VIEW_AID_ENEMY_COLOR;
+const BOSS_COLOR = VIEW_AID_BOSS_COLOR;
 const VIEW_COLOR = 0xffe066;
+/** Roads stay at least this thick on the minimap, however small it draws the world. */
+const MIN_ROAD_WIDTH = 2;
 
 /**
  * The whole world in small, fixed to the bottom left corner of the screen, on a
@@ -37,7 +45,7 @@ export class MinimapView {
     board.fillRect(left - 2, top - 2, width + 4, height + 4);
     board.lineStyle(1, 0xf4f1e8, 0.5);
     board.strokeRect(left - 2, top - 2, width + 4, height + 4);
-    board.lineStyle(Math.max(2, 46 * scale), ROAD_COLOR, 0.9);
+    board.lineStyle(Math.max(MIN_ROAD_WIDTH, PATH_WIDTH * scale), ROAD_COLOR, 0.9);
     for (const road of level.paths) {
       board.beginPath();
       road.points.forEach((point, index) => {

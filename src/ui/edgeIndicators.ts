@@ -1,4 +1,5 @@
 import type { Point } from '../core/path';
+import { TICKS_PER_SECOND, type GameState } from '../core/simulation';
 import type { Size, View } from './camera';
 
 // Arrows at the edge of the screen pointing at what is happening off it, on a
@@ -42,4 +43,12 @@ export function edgeArrow(target: Point, view: View, screen: Size, out: EdgeArro
   out.y = Math.min(bottom, Math.max(top, cy + dy * t));
   out.angle = Math.atan2(dy, dx);
   return true;
+}
+
+/** How long into a wave its gates keep their arrows, in game ticks. */
+export const GATE_MARK_TICKS = 5 * TICKS_PER_SECOND;
+
+/** Whether the gates of the coming wave get arrows: while it is prepared and through its first seconds. */
+export function showsGateMarks(phase: GameState['phase'], waveTick: number): boolean {
+  return phase === 'preparing' || (phase === 'wave' && waveTick < GATE_MARK_TICKS);
 }

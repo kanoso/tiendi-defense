@@ -78,9 +78,10 @@ export function rageFlared(before: number, now: number): boolean {
   return before < RAGE_FLARE_AT && now >= RAGE_FLARE_AT;
 }
 
-// The fallen citadel's enemies borrow other enemies' art in colours of their
-// own: a shaman in necromancer's purple, a skeleton with a sickly green glow and
-// a goblin blackened with soot.
+// The fallen citadel's enemies reuse other enemies' sprites (see `ENEMY_STYLE`),
+// tinted so they read as their own: the necromancer is the shaman in purple,
+// the raised skeleton is the skeleton with a green glow, and the saboteur is
+// the runner blackened with soot.
 
 const OWN_TINTS: Readonly<Record<string, Tint>> = {
   necromancer: { fill: false, color: 0xc49cff },
