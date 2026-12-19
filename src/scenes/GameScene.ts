@@ -946,8 +946,9 @@ export class GameScene extends Phaser.Scene {
       const press = this.pan.release(pointer.id);
       // Released on a button, it was meant for the button.
       if (press?.kind !== 'tap' || over.length > 0 || isOver(this.game_)) return;
-      // From the view, not the camera: a shake must not move where a tap lands.
-      this.handleMapClick(pointer.x + Math.round(this.view.x), pointer.y + Math.round(this.view.y));
+      // Where it came down, in the view as it was then: neither a shake nor
+      // the arrow keys panning meanwhile move where a tap lands.
+      this.handleMapClick(press.x, press.y);
     });
     this.input.on('pointerupoutside', (pointer: Phaser.Input.Pointer) => this.pan.release(pointer.id));
     // A press whose end may never come is dropped: the pointer left the game,
