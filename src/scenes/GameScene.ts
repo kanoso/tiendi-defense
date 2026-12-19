@@ -729,9 +729,9 @@ export class GameScene extends Phaser.Scene {
 
   /** The world point under the pointer now, wherever the camera has moved since it last moved. */
   private pointerInWorld(): Point {
+    // From the view, not the camera: a shake must not move a signal or an aim.
     const pointer = this.input.activePointer;
-    const camera = this.cameras.main;
-    return { x: pointer.x + camera.scrollX, y: pointer.y + camera.scrollY };
+    return { x: pointer.x + Math.round(this.view.x), y: pointer.y + Math.round(this.view.y) };
   }
 
   // --- the camera over a larger world ----------------------------------------
