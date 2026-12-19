@@ -376,14 +376,14 @@ const fallenCitadel: GameMap = {
   name: 'Ciudadela Caída',
   blurb: 'Tres puertas sobre una ciudadela en ruinas: nigromantes que alzan a los caídos y saboteadores que apagan las torres.',
   endlessExtras: fallenCitadelEndless,
-  endlessHpGrowth: 0.04,
+  endlessHpGrowth: 0.035,
   level: {
     ...sharedRules,
     ...CITADEL_WORLD,
     towerBranches: true,
     // Three gates to cover from the first waves.
     startingGold: 180,
-    waveHpGrowth: 0.036,
+    waveHpGrowth: 0.034,
     waves: fallenCitadelWaves,
     paths: [
       // West gate.
@@ -401,30 +401,30 @@ const fallenCitadel: GameMap = {
     ],
     buildSlots: [
       // In the corners of the plaza, reaching every road that meets there, and
-      // close enough to it for a saboteur passing by to reach them.
+      // close enough to it for a saboteur passing by to reach them; and inside
+      // the bends of the lower city, over its long stretches, which every enemy
+      // walks whatever gate it came in by.
       { x: 610, y: 362 },
-      { x: 734, y: 362 },
-      // Inside the bend of the lower city, over its two long stretches.
+      { x: 650, y: 555 },
       { x: 480, y: 555 },
       { x: 734, y: 238 },
       { x: 610, y: 238 },
       { x: 820, y: 555 },
-      // By the west and east gates.
-      { x: 160, y: 240 },
-      { x: 1184, y: 240 },
+      { x: 380, y: 555 },
+      { x: 734, y: 362 },
       // Further out: between the west road and the lower city, the east end of
-      // the lower city, the north gate and the exit.
+      // the lower city, the east gate and the exit.
       { x: 400, y: 380 },
       { x: 944, y: 555 },
-      { x: 440, y: 90 },
+      { x: 1184, y: 240 },
       { x: 1120, y: 710 },
       // Blocked by rubble until the player pays to clear it, dearer each time.
       { x: 380, y: 230, clearCost: 150 },
       { x: 964, y: 230, clearCost: 200 },
-      { x: 580, y: 555, clearCost: 250 },
-      { x: 380, y: 705, clearCost: 300 },
-      { x: 220, y: 555, clearCost: 350 },
-      { x: 900, y: 705, clearCost: 400 },
+      { x: 380, y: 705, clearCost: 250 },
+      { x: 900, y: 705, clearCost: 300 },
+      { x: 160, y: 240, clearCost: 350 },
+      { x: 440, y: 90, clearCost: 400 },
     ],
   },
 };

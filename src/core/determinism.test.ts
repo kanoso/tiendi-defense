@@ -187,10 +187,10 @@ describe('hashState', () => {
         if (game.phase === 'preparing') commands.push({ type: 'startWave' });
         if (tick === 5) {
           // The four corners of the plaza, where saboteurs pass close by.
-          for (const slot of [0, 1, 3, 4]) commands.push({ type: 'buildTower', slot, tower: 'archery' });
+          for (const slot of [0, 3, 4, 7]) commands.push({ type: 'buildTower', slot, tower: 'archery' });
           commands.push({ type: 'buildTower', slot: 2, tower: 'cannon' });
         }
-        if (tick === 6 || tick === 7) for (const slot of [0, 1, 2, 3, 4]) commands.push({ type: 'upgradeTower', slot });
+        if (tick === 6 || tick === 7) for (const slot of [0, 2, 3, 4, 7]) commands.push({ type: 'upgradeTower', slot });
         if (tick === 600) commands.push({ type: 'moveHero', heroId: 1, x: 900, y: 300 });
         step(game, citadel, commands);
         for (const enemy of game.enemies) if (enemy.type === 'raised_skeleton') raised.add(enemy.id);

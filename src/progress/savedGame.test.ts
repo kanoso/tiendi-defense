@@ -118,7 +118,7 @@ describe('a saved game on the newest maps', () => {
     // As if the first eleven waves had been played, with lives to spare: the twelfth brings both of its enemies.
     game.waveIndex = 11;
     game.lives = 200;
-    const towers = [0, 1, 2, 3, 4];
+    const towers = [0, 2, 3, 4, 7];
     step(game, level, towers.map((slot) => ({ type: 'buildTower' as const, slot, tower: slot === 2 ? 'cannon' : 'archery' })));
     for (let upgrade = 0; upgrade < 2; upgrade++) step(game, level, towers.map((slot) => ({ type: 'upgradeTower' as const, slot })));
     step(game, level, [{ type: 'startWave' }]);

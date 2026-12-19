@@ -41,6 +41,9 @@ const EXTRA_SPOTS = [
   { slot: 11, tower: 'arcane' },
 ];
 
+/** What goes on the spots past the first twelve, on the maps larger than the screen. */
+const MORE_SPOT_TOWERS = ['archery', 'cannon', 'arcane', 'ice'];
+
 const BOTS: Bot[] = [
   { name: 'does nothing', build: [], usesAbilities: false },
   { name: 'abilities only', build: [], usesAbilities: true },
@@ -61,9 +64,13 @@ const BOTS: Bot[] = [
 
 const SEEDS = [3, 5, 11];
 
+// `BALANCE_MAP=fallen_citadel npm run balance` reports on that map alone.
+const ONLY = process.env.BALANCE_MAP;
+const REPORTED = ONLY ? MAPS.filter((map) => map.id === ONLY) : MAPS;
+
 it('prints how far each scripted player gets on each map', () => {
   const lines: string[] = [];
-  for (const map of MAPS) {
+  for (const map of REPORTED) {
     lines.push('', `=== ${map.name} · ${map.level.waves.length} waves · seeds ${SEEDS.join(', ')}`);
     for (const bot of BOTS) lines.push(...report(map.level, bot));
   }
@@ -74,7 +81,9 @@ it('prints how far each scripted player gets on each map', () => {
   const maxRanks = Object.fromEntries(
     Object.keys(MAPS[0].level.heroTypes).map((type) => [type, MAX_HERO_RANK]),
   );
-  const measured = [MAPS[0], ...MAPS.filter((map) => map.level.towerBranches === true)];
+  const measured = [MAPS[0], ...MAPS.filter((map) => map.level.towerBranches === true)].filter((map) =>
+    REPORTED.includes(map),
+  );
   for (const map of measured) {
     for (const difficulty of DIFFICULTIES) {
       const level = applyDifficulty(map.level, difficulty.id);
@@ -84,7 +93,7 @@ it('prints how far each scripted player gets on each map', () => {
     }
   }
   // Endless mode has no victory: what matters is how long the best player lasts.
-  for (const map of MAPS) {
+  for (const map of REPORTED) {
     lines.push('', `=== ${map.name} · endless · ${onLevel(map.level, best).name}`);
     for (const [label, level] of [
       ['heroes without ranks', asEndless(map.level, map.endlessExtras, map.endlessHpGrowth)],
@@ -102,10 +111,21 @@ it('prints how far each scripted player gets on each map', () => {
   console.log(lines.join('\n'));
 });
 
-/** The bot as it plays that level: one that would specialize only takes spots where the map has no branches. */
-function onLevel(level: Level, bot: Bot): Bot {
+/**
+ * The bot as it plays that level: one that would specialize only takes spots
+ * where the map has no branches, and one that takes spots takes every spot the
+ * map has past the first twelve too, in order.
+ */
+function onLevel(level: Level, given: Bot): Bot {
+  const bot = given.extraSpots ? { ...given, extraSpots: [...given.extraSpots, ...moreSpots(level)] } : given;
   if (level.towerBranches === true || !bot.branches) return bot;
   return { ...bot, name: bot.name.replace('branches', 'spots'), branches: undefined };
+}
+
+function moreSpots(level: Level): { slot: number; tower: string }[] {
+  return level.buildSlots
+    .slice(12)
+    .map((_, index) => ({ slot: 12 + index, tower: MORE_SPOT_TOWERS[index % MORE_SPOT_TOWERS.length] }));
 }
 
 function report(level: Level, given: Bot): string[] {
