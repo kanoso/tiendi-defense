@@ -1,10 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
-import { branchesOf, clickMenuOption, clickSlot, giveGold, snapshot, towerOn } from './game';
+import {
+  branchesOf,
+  cameraView,
+  clickMap,
+  clickMenuOption,
+  clickSlot,
+  giveGold,
+  pagePoint,
+  slotPosition,
+  snapshot,
+  towerOn,
+} from './game';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 // A light smoke test of the maps built around the newer enemies, Pantano,
-// Fortaleza and Paso Helado, in a real browser. Their wave schedules are checked in full by the
+// Fortaleza, Paso Helado and Ciudadela Caída, in a real browser. Their wave schedules are checked in full by the
 // unit tests in src/data/maps.test.ts.
 
 /** Waiting on a busy build machine: game ticks can come slowly. */
@@ -118,6 +129,163 @@ test.describe('Paso Helado', () => {
     await openMap(page, 'frozen_pass');
     await startWave(page, 9);
     await expectEnemy(page, 'berserker');
+  });
+});
+
+/** Where a hero stands, in world coordinates. */
+function heroSpot(page: Page, id: number): Promise<{ x: number; y: number }> {
+  return page.evaluate((wanted) => {
+    const hero = (window as any).__game.scene.getScene('game').game_.heroes.find((h: any) => h.id === wanted);
+    return { x: hero.x, y: hero.y };
+  }, id);
+}
+
+test.describe('Ciudadela Caída', () => {
+  /** The camera's description, from the scene. */
+  function camera(page: Page): Promise<any> {
+    return page.evaluate(() => (window as any).__game.scene.getScene('game').describeCameraForTests());
+  }
+
+  /** A mouse drag across the screen, from one point to another in screen game pixels. */
+  async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
+    const start = await pagePoint(page, from.x, from.y);
+    const end = await pagePoint(page, to.x, to.y);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 10 });
+    await page.mouse.up();
+  }
+
+  test('loads its world, twice the screen, with three gates, forty-five waves and the view on the heroes', async ({ page }) => {
+    await openMap(page, 'fallen_citadel');
+    const shape = await page.evaluate(() => {
+      const scene: any = (window as any).__game.scene.getScene('game');
+      return { roads: scene.level.paths.length, waves: scene.level.waves.length, hud: scene.hud.text };
+    });
+    expect(shape).toMatchObject({ roads: 3, waves: 45 });
+    expect(shape.hud).toContain('/45');
+    const view = await camera(page);
+    expect(view).toMatchObject({ scrolls: true, world: { width: 1344, height: 756 }, screen: { width: 960, height: 540 } });
+    // Every hero starts in view.
+    for (const id of [1, 2, 3, 4]) {
+      const hero = await heroSpot(page, id);
+      expect(hero.x).toBeGreaterThan(view.view.x);
+      expect(hero.x).toBeLessThan(view.view.x + 960);
+      expect(hero.y).toBeGreaterThan(view.view.y);
+      expect(hero.y).toBeLessThan(view.view.y + 540);
+    }
+  });
+
+  test('a drag pans the view, and does not move or pick a hero', async ({ page }) => {
+    await openMap(page, 'fallen_citadel');
+    const before = await cameraView(page);
+    const heroes = (await snapshot(page)).heroes.map((hero: any) => [hero.targetX, hero.targetY]);
+    const selected = (await snapshot(page)).selectedHeroId;
+    // Up and to the left drags the world with it: the view moves right and down.
+    await drag(page, { x: 480, y: 300 }, { x: 380, y: 280 });
+    await expect.poll(async () => Math.abs((await cameraView(page)).x - (before.x + 100))).toBeLessThanOrEqual(2);
+    expect(Math.abs((await cameraView(page)).y - Math.min(216, before.y + 20))).toBeLessThanOrEqual(2);
+    const after = await snapshot(page);
+    expect(after.heroes.map((hero: any) => [hero.targetX, hero.targetY])).toEqual(heroes);
+    expect(after.selectedHeroId).toBe(selected);
+  });
+
+  test('the view stops at the edge of the world', async ({ page }) => {
+    await openMap(page, 'fallen_citadel');
+    await drag(page, { x: 800, y: 400 }, { x: 100, y: 100 });
+    await expect.poll(() => cameraView(page)).toEqual({ x: 1344 - 960, y: 756 - 540 });
+  });
+
+  test('a click still picks a hero and sends it where the next click lands, after panning', async ({ page }) => {
+    await openMap(page, 'fallen_citadel');
+    await drag(page, { x: 480, y: 300 }, { x: 440, y: 280 });
+    const archer = await heroSpot(page, 2);
+    await clickMap(page, archer.x, archer.y);
+    await expect.poll(async () => (await snapshot(page)).selectedHeroId).toBe(2);
+    await clickMap(page, 900, 450);
+    await expect
+      .poll(async () => {
+        const hero = (await snapshot(page)).heroes.find((candidate: any) => candidate.id === 2);
+        return Math.hypot(hero.targetX - 900, hero.targetY - 450);
+      })
+      .toBeLessThan(3);
+  });
+
+  test('a click on the minimap moves the view there', async ({ page }) => {
+    await openMap(page, 'fallen_citadel');
+    const { minimap } = await camera(page);
+    // The world's far corner, by the exit.
+    const at = await pagePoint(page, minimap.left + 1200 * minimap.scale, minimap.top + 650 * minimap.scale);
+    await page.mouse.click(at.x, at.y);
+    await expect.poll(() => cameraView(page)).toEqual({ x: 1344 - 960, y: 756 - 540 });
+  });
+
+  test('a tower is built on a spot out of view once the view is panned to it', async ({ page }) => {
+    await openMap(page, 'fallen_citadel');
+    await giveGold(page, 1000);
+    // The spot by the east gate starts past the right edge of the view.
+    const spot = await slotPosition(page, 10);
+    expect(spot.x).toBeGreaterThan((await cameraView(page)).x + 960);
+    await drag(page, { x: 800, y: 300 }, { x: 400, y: 300 });
+    await expect.poll(async () => (await cameraView(page)).x + 960).toBeGreaterThan(spot.x + 40);
+    await clickSlot(page, 10);
+    await expect.poll(async () => (await snapshot(page)).menu.length, SLOW).toBeGreaterThan(0);
+    await clickMenuOption(page, 'Arquería');
+    await expect.poll(async () => (await towerOn(page, 10))?.type, SLOW).toBe('archery');
+  });
+
+  test('pressing a hero key twice centers the view on that hero', async ({ page }) => {
+    await openMap(page, 'fallen_citadel');
+    await drag(page, { x: 800, y: 400 }, { x: 100, y: 100 });
+    await expect.poll(() => cameraView(page)).toEqual({ x: 384, y: 216 });
+    await page.keyboard.press('2');
+    await page.keyboard.press('2');
+    const archer = await heroSpot(page, 2);
+    await expect.poll(() => cameraView(page)).toEqual({ x: Math.max(0, Math.round(archer.x - 480)), y: Math.round(archer.y - 270) });
+  });
+
+  test('necromancers show up on wave 6', async ({ page }) => {
+    await openMap(page, 'fallen_citadel');
+    await startWave(page, 6);
+    await expectEnemy(page, 'necromancer');
+  });
+
+  test('saboteurs show up on wave 11', async ({ page }) => {
+    await openMap(page, 'fallen_citadel');
+    await startWave(page, 11);
+    await expectEnemy(page, 'saboteur');
+  });
+
+  test('late waves come in by all three gates', async ({ page }) => {
+    await openMap(page, 'fallen_citadel');
+    await startWave(page, 30);
+    await expect.poll(() => roadsInUse(page), SLOW).toEqual([0, 1, 2]);
+  });
+});
+
+test.describe('Ciudadela Caída with a finger', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+
+  test('a swipe pans the view and a tap still picks a hero', async ({ page }) => {
+    await openMap(page, 'fallen_citadel');
+    const before = await cameraView(page);
+    const start = await pagePoint(page, 600, 300);
+    const end = await pagePoint(page, 450, 300);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+    for (let i = 1; i <= 8; i++) {
+      const x = start.x + ((end.x - start.x) * i) / 8;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: start.y }] });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    await expect.poll(async () => Math.abs((await cameraView(page)).x - (before.x + 150))).toBeLessThanOrEqual(2);
+
+    const view = await cameraView(page);
+    const mage = await heroSpot(page, 3);
+    const at = await pagePoint(page, mage.x - view.x, mage.y - view.y);
+    await page.touchscreen.tap(at.x, at.y);
+    await expect.poll(async () => (await snapshot(page)).selectedHeroId).toBe(3);
   });
 });
 
