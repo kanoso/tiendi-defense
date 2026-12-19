@@ -767,6 +767,8 @@ export class GameScene extends Phaser.Scene {
     const view = this.view;
     this.minimap.sync(this.game_, view, this.enemyPositions);
     marks.begin(view);
+    // The players' signals first: if there are more marks than room, they are kept.
+    for (const mark of this.signalMarks.marks) marks.add(mark, mark.kind);
     const game = this.game_;
     // The gates the coming wave uses, before it and as it starts.
     if (game.phase === 'preparing' || (game.phase === 'wave' && game.waveTick < GATE_MARK_TICKS)) {
@@ -776,7 +778,6 @@ export class GameScene extends Phaser.Scene {
       }
     }
     if (game.phase === 'wave') marks.addEnemies(game.enemies, this.enemyPositions, this.level.paths.length);
-    for (const mark of this.signalMarks.marks) marks.add(mark, mark.kind);
     marks.end();
   }
 
@@ -928,6 +929,10 @@ export class GameScene extends Phaser.Scene {
       this.centerOn(this.minimap.worldAt(pointer.x, pointer.y));
       return;
     }
+    // A press left behind by a pointer that is no longer down (a touch the
+    // browser cancelled, focus lost mid-drag) must not keep the map deaf.
+    const otherDown = this.input.manager.pointers.some((other) => other.id !== pointer.id && other.isDown);
+    if (this.pan.pressed && !otherDown) this.pan.cancel();
     this.pan.press(pointer.id, pointer.x, pointer.y, this.view, pointer.wasTouch);
   }
 
@@ -941,8 +946,8 @@ export class GameScene extends Phaser.Scene {
       const press = this.pan.release(pointer.id);
       // Released on a button, it was meant for the button.
       if (press !== 'tap' || over.length > 0 || isOver(this.game_)) return;
-      const camera = this.cameras.main;
-      this.handleMapClick(pointer.x + camera.scrollX, pointer.y + camera.scrollY);
+      // From the view, not the camera: a shake must not move where a tap lands.
+      this.handleMapClick(pointer.x + Math.round(this.view.x), pointer.y + Math.round(this.view.y));
     });
     this.input.on('pointerupoutside', (pointer: Phaser.Input.Pointer) => this.pan.release(pointer.id));
     const keyboard = this.input.keyboard;
@@ -2159,7 +2164,9 @@ export class GameScene extends Phaser.Scene {
 
   private createInterface(): void {
     const { width, height } = SCREEN;
-    // Everything made here stays fixed to the screen while the view pans (see `pinToScreen`).
+    // On a map that scrolls, everything made here stays fixed to the screen
+    // while the view pans (see `pinToScreen`). On one the size of the screen it
+    // is left as it always was, shaking with the board.
     const before = new Set(this.children.list);
 
     this.hud = this.add
@@ -2324,7 +2331,7 @@ export class GameScene extends Phaser.Scene {
       endMenu,
       motion,
     };
-    pinToScreen(this.children.list.filter((child) => !before.has(child)));
+    if (this.scrolls) pinToScreen(this.children.list.filter((child) => !before.has(child)));
   }
 
   /**

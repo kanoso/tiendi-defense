@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { findMap, MAPS } from '../data/maps';
-import { boardTheme, CITADEL_THEME, decorationAttempts, GRASS_THEME, roadJunctions, SNOW_THEME } from './boardTheme';
+import { boardTheme, CITADEL_THEME, decorationAttempts, fleckCount, GRASS_THEME, roadJunctions, SNOW_THEME } from './boardTheme';
 
 // How each map's ground, road and scenery look. Only the frozen pass is snowy,
 // and only the fallen citadel is ash and ruins.
@@ -56,6 +56,9 @@ describe('boardTheme', () => {
   it('scatters as much scenery for each part of a larger world as on a screen-sized one', () => {
     expect(decorationAttempts({ width: 960, height: 540 })).toBe(150);
     expect(decorationAttempts({ width: 1344, height: 756 })).toBe(Math.round(150 * 1.96));
+    // The snow's flecks stay exactly as many on a screen-sized map.
+    for (const fleck of SNOW_THEME.cover!.flecks) expect(fleckCount(fleck.count, { width: 960, height: 540 })).toBe(fleck.count);
+    expect(fleckCount(700, { width: 1344, height: 756 })).toBe(Math.round(700 * 1.96));
   });
 
   it('only scatters sprites the game has', () => {
