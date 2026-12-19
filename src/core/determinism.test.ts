@@ -45,6 +45,36 @@ describe('length', () => {
 });
 
 describe('hashState', () => {
+  // Players still on a version from before saboteurs share rooms with newer
+  // ones: while no tower is out of action, the hash must be the very number
+  // the older version computes, or every turn would look like a desync.
+  it('gives a state with no tower out of action the same hash as before saboteurs', () => {
+    const level = findMap('meadow').level;
+    const game = createGame(level, 7);
+    game.gold = 2000;
+    step(game, level, [
+      { type: 'buildTower', slot: 0, tower: 'archery' },
+      { type: 'buildTower', slot: 1, tower: 'cannon' },
+      { type: 'startWave' },
+    ]);
+    for (let tick = 0; tick < 900; tick++) step(game, level);
+    expect(game.towers).toHaveLength(2);
+    // Worked out by the hash as it was on main before this branch.
+    expect(hashState(game)).toBe(1064018586);
+    for (const tower of game.towers) tower.disabledTicks = 0;
+    expect(hashState(game)).toBe(1064018586);
+  });
+
+  it('tells a tower out of action from a working one', () => {
+    const level = findMap('meadow').level;
+    const game = createGame(level, 7);
+    game.gold = 2000;
+    step(game, level, [{ type: 'buildTower', slot: 0, tower: 'archery' }]);
+    const working = hashState(game);
+    game.towers[0].disabledTicks = 30;
+    expect(hashState(game)).not.toBe(working);
+  });
+
   const level: Level = MAPS[0].level;
 
   /** Plays a fixed script: starts every wave, builds a tower, moves and casts. */

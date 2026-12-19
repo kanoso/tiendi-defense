@@ -64,7 +64,11 @@ export function hashState(game: GameState): number {
     hash.text(tower.type);
     // No branch hashes apart from every real one: ids are never empty.
     hash.text(tower.branch ?? '');
-    hash.numbers(tower.id, tower.slot, tower.level, tower.invested, tower.cooldownTicks, tower.disabledTicks ?? 0);
+    hash.numbers(tower.id, tower.slot, tower.level, tower.invested, tower.cooldownTicks);
+    // Only a tower out of action adds to the hash: with none, the number is the
+    // one versions from before saboteurs compute, so they can share a room.
+    const disabled = tower.disabledTicks ?? 0;
+    if (disabled > 0) hash.numbers(disabled);
   }
 
   hash.numbers(game.clearedSlots.length, ...game.clearedSlots);
