@@ -56,3 +56,32 @@ export function minimapViewRect(view: View, screen: Size, layout: MinimapLayout)
     bottom: layout.top + (view.y + screen.height) * layout.scale,
   };
 }
+
+/** Game ticks between redraws of the minimap's dots and the edge marks while the game runs. */
+export const REDRAW_TICKS = 2;
+
+/**
+ * Whether the minimap's dots and the edge marks need drawing again this frame:
+ * every `REDRAW_TICKS` game ticks, whenever the view moves, and never in a
+ * pause with the view still. Nothing is made per call.
+ */
+export class ViewAidRedraws {
+  private tick = Number.NaN;
+  private viewX = Number.NaN;
+  private viewY = Number.NaN;
+
+  due(tick: number, view: View): boolean {
+    const moved = view.x !== this.viewX || view.y !== this.viewY;
+    const stale = !(tick >= this.tick && tick - this.tick < REDRAW_TICKS);
+    if (!moved && !stale) return false;
+    this.tick = tick;
+    this.viewX = view.x;
+    this.viewY = view.y;
+    return true;
+  }
+
+  /** Makes the next call redraw, whatever it is given. */
+  invalidate(): void {
+    this.tick = Number.NaN;
+  }
+}

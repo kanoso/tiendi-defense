@@ -183,6 +183,7 @@ import {
 } from '../ui/camera';
 import { EdgeMarks } from '../ui/EdgeMarks';
 import { MinimapView } from '../ui/MinimapView';
+import { ViewAidRedraws } from '../ui/minimap';
 import { GAME_HEIGHT, GAME_WIDTH } from '../data/rules';
 import { volumeLabel } from '../ui/volume';
 
@@ -490,6 +491,8 @@ export class GameScene extends Phaser.Scene {
   private minimap: MinimapView | null = null;
   /** Arrows at the edge pointing off screen, only on a map that scrolls. Also read by the browser tests. */
   private edgeMarks: EdgeMarks | null = null;
+  /** When the minimap and the edge marks are next drawn: not every frame. */
+  private readonly viewAidRedraws = new ViewAidRedraws();
   /** The roads each wave uses, by wave index, worked out once for the arrows to the gates. */
   private gateRoads = new Map<number, number[]>();
 
@@ -765,6 +768,7 @@ export class GameScene extends Phaser.Scene {
     const marks = this.edgeMarks;
     if (!this.minimap || !marks) return;
     const view = this.view;
+    if (!this.viewAidRedraws.due(this.game_.tick, view)) return;
     this.minimap.sync(this.game_, view, this.enemyPositions);
     marks.begin(view);
     // The players' signals first: if there are more marks than room, they are kept.
@@ -1240,7 +1244,10 @@ export class GameScene extends Phaser.Scene {
     const signals = coop.session.takeSignals();
     for (const signal of signals) this.signalMarks.show(signal, this.time.now);
     if (signals.length > 0) this.sounds.play('menu');
+    const before = this.signalMarks.marks.length;
     this.signalMarks.update(this.time.now);
+    // Signals come and go by the clock, in a pause too: their arrows follow.
+    if (signals.length > 0 || this.signalMarks.marks.length !== before) this.viewAidRedraws.invalidate();
   }
 
   private refuse(reason: string): void {

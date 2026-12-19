@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { fromMinimap, insideMinimap, minimapLayout, minimapViewRect, toMinimap, type MinimapLayout } from './minimap';
+import {
+  fromMinimap,
+  insideMinimap,
+  minimapLayout,
+  minimapViewRect,
+  REDRAW_TICKS,
+  toMinimap,
+  ViewAidRedraws,
+  type MinimapLayout,
+} from './minimap';
 
 const SCREEN = { width: 960, height: 540 };
 const BIG = { width: 1344, height: 756 };
@@ -61,5 +70,36 @@ describe('going between the world and the minimap', () => {
     expect(rect.top).toBeCloseTo(460 + 108 * layout.scale, 5);
     expect(rect.right - rect.left).toBeCloseTo(960 * layout.scale, 5);
     expect(rect.bottom - rect.top).toBeCloseTo(540 * layout.scale, 5);
+  });
+});
+
+describe('when the minimap and the edge marks are redrawn', () => {
+  it('redraws the first time, then every few game ticks', () => {
+    const redraws = new ViewAidRedraws();
+    expect(redraws.due(100, { x: 10, y: 20 })).toBe(true);
+    expect(redraws.due(100, { x: 10, y: 20 })).toBe(false);
+    expect(redraws.due(100 + REDRAW_TICKS - 1, { x: 10, y: 20 })).toBe(false);
+    expect(redraws.due(100 + REDRAW_TICKS, { x: 10, y: 20 })).toBe(true);
+  });
+
+  it('stays still in a pause, unless the view moves', () => {
+    const redraws = new ViewAidRedraws();
+    redraws.due(100, { x: 10, y: 20 });
+    for (let frame = 0; frame < 30; frame++) expect(redraws.due(100, { x: 10, y: 20 })).toBe(false);
+    expect(redraws.due(100, { x: 11, y: 20 })).toBe(true);
+    expect(redraws.due(100, { x: 11, y: 20 })).toBe(false);
+  });
+
+  it('redraws when the game went back in time, as after a shared game is rewound', () => {
+    const redraws = new ViewAidRedraws();
+    redraws.due(100, { x: 0, y: 0 });
+    expect(redraws.due(99, { x: 0, y: 0 })).toBe(true);
+  });
+
+  it('can be told to redraw on the next call, as when a signal is added', () => {
+    const redraws = new ViewAidRedraws();
+    redraws.due(100, { x: 0, y: 0 });
+    redraws.invalidate();
+    expect(redraws.due(100, { x: 0, y: 0 })).toBe(true);
   });
 });
