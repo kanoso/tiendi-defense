@@ -894,10 +894,11 @@ export class GameScene extends Phaser.Scene {
     keyboard.on('keydown-H', () => this.signalAtPointer('help'));
     keyboard.on('keydown-V', () => this.signalAtPointer('going'));
     HERO_KEYS.forEach((key, index) => {
-      keyboard.on(`keydown-${key}`, () => {
+      keyboard.on(`keydown-${key}`, (event: KeyboardEvent) => {
         this.selectHero(index + 1);
         // Pressed twice, it also brings the hero into view on a map that scrolls.
-        this.centerOnHeroIfPressedTwice(key, index + 1);
+        // A key held down repeats: that is one press, not two.
+        if (!event.repeat) this.centerOnHeroIfPressedTwice(key, index + 1);
       });
     });
     ABILITY_KEYS.forEach((key, index) => {
