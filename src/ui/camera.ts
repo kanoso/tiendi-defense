@@ -83,12 +83,30 @@ interface Press {
   view: View;
   touch: boolean;
   dragging: boolean;
+  /** When it was pressed, in ms. */
+  at: number;
+}
+
+/**
+ * A press held this long without dragging is no tap any more: a press from
+ * another pointer takes over from it, in case its release was lost.
+ */
+export const STALE_PRESS_MS = 1500;
+
+/** What a followed press turned out to be once released. */
+export interface PanRelease {
+  kind: 'tap' | 'drag';
+  /** Where in the world the pointer came down, in the view as it was then: where a tap lands. */
+  x: number;
+  y: number;
 }
 
 /**
  * One pointer pressed on the map, followed until it is released: a drag once it
  * travels past the threshold, a tap otherwise. Only the first pointer down is
- * followed; another finger meanwhile is ignored. Positions are screen pixels.
+ * followed; another finger meanwhile is ignored, unless the followed press is
+ * stale: its pointer no longer down (its release was lost) or held past
+ * `STALE_PRESS_MS` without dragging. Positions are screen pixels.
  */
 export class PointerPan {
   private current: Press | null = null;
@@ -103,9 +121,14 @@ export class PointerPan {
     return this.current?.dragging ?? false;
   }
 
-  press(id: number, x: number, y: number, view: View, touch: boolean): void {
-    if (this.current) return;
-    this.current = { id, x, y, view: { ...view }, touch, dragging: false };
+  /** `now` in ms; `isDown` tells whether a pointer, by id, is still down. */
+  press(id: number, x: number, y: number, view: View, touch: boolean, now: number, isDown: (id: number) => boolean): void {
+    const current = this.current;
+    if (current && current.id !== id && isDown(current.id)) {
+      const held = now - current.at;
+      if (current.dragging || held <= STALE_PRESS_MS) return;
+    }
+    this.current = { id, x, y, view: { x: view.x, y: view.y }, touch, dragging: false, at: now };
   }
 
   /** The view the drag asks for, or null while it is still a possible tap (or not this pointer). */
@@ -123,11 +146,15 @@ export class PointerPan {
   }
 
   /** What the press turned out to be, once released; null for a pointer it was not following. */
-  release(id: number): 'tap' | 'drag' | null {
+  release(id: number): PanRelease | null {
     const press = this.current;
     if (!press || press.id !== id) return null;
     this.current = null;
-    return press.dragging ? 'drag' : 'tap';
+    return {
+      kind: press.dragging ? 'drag' : 'tap',
+      x: press.x + Math.round(press.view.x),
+      y: press.y + Math.round(press.view.y),
+    };
   }
 
   /** Forgets the press, so its release does nothing. */

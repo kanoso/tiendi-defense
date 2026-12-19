@@ -930,10 +930,10 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     // A press left behind by a pointer that is no longer down (a touch the
-    // browser cancelled, focus lost mid-drag) must not keep the map deaf.
-    const otherDown = this.input.manager.pointers.some((other) => other.id !== pointer.id && other.isDown);
-    if (this.pan.pressed && !otherDown) this.pan.cancel();
-    this.pan.press(pointer.id, pointer.x, pointer.y, this.view, pointer.wasTouch);
+    // browser cancelled, focus lost mid-drag) gives way to this one.
+    const pointers = this.input.manager.pointers;
+    const isDown = (id: number) => pointers.some((other) => other.id === id && other.isDown);
+    this.pan.press(pointer.id, pointer.x, pointer.y, this.view, pointer.wasTouch, this.time.now, isDown);
   }
 
   private bindPanning(): void {
@@ -945,11 +945,28 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       const press = this.pan.release(pointer.id);
       // Released on a button, it was meant for the button.
-      if (press !== 'tap' || over.length > 0 || isOver(this.game_)) return;
+      if (press?.kind !== 'tap' || over.length > 0 || isOver(this.game_)) return;
       // From the view, not the camera: a shake must not move where a tap lands.
       this.handleMapClick(pointer.x + Math.round(this.view.x), pointer.y + Math.round(this.view.y));
     });
     this.input.on('pointerupoutside', (pointer: Phaser.Input.Pointer) => this.pan.release(pointer.id));
+    // A press whose end may never come is dropped: the pointer left the game,
+    // the browser cancelled the touch, or the page lost focus or was hidden.
+    const drop = () => this.pan.cancel();
+    this.input.on('gameout', drop);
+    const canvas = this.game.canvas;
+    canvas.addEventListener('pointercancel', drop);
+    canvas.addEventListener('touchcancel', drop);
+    document.addEventListener('visibilitychange', drop);
+    this.game.events.on(Phaser.Core.Events.BLUR, drop);
+    this.game.events.on(Phaser.Core.Events.HIDDEN, drop);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      canvas.removeEventListener('pointercancel', drop);
+      canvas.removeEventListener('touchcancel', drop);
+      document.removeEventListener('visibilitychange', drop);
+      this.game.events.off(Phaser.Core.Events.BLUR, drop);
+      this.game.events.off(Phaser.Core.Events.HIDDEN, drop);
+    });
     const keyboard = this.input.keyboard;
     if (!keyboard) return;
     const { UP, DOWN, LEFT, RIGHT } = Phaser.Input.Keyboard.KeyCodes;
