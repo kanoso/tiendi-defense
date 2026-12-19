@@ -9,7 +9,7 @@ import {
   swampEndless,
   swampWaves,
 } from './mapWaves';
-import { GAME_WIDTH, sharedRules, standardWaves } from './rules';
+import { GAME_HEIGHT, GAME_WIDTH, sharedRules, standardWaves } from './rules';
 
 export interface GameMap {
   /** Stable name used in saved progress and in the address bar. Never rename one. */
@@ -18,6 +18,10 @@ export interface GameMap {
   name: string;
   /** One line for the map picker. */
   blurb: string;
+  /**
+   * Its world is `level.width` by `level.height`: the screen's size unless the
+   * map says otherwise, and then the view scrolls over it.
+   */
   level: Level;
   /**
    * Groups this map adds to the shared endless schedule, such as enemies that
@@ -31,9 +35,18 @@ export interface GameMap {
   endlessHpGrowth?: number;
 }
 
-// Roads start and end 30 px outside the 960 x 540 map, so enemies walk in and out.
-const OFF_LEFT = -30;
-const OFF_RIGHT = GAME_WIDTH + 30;
+/** How far outside the world roads start and end, so enemies walk in and out of sight. */
+const OFFSCREEN = 30;
+
+/**
+ * Where roads start and end, just outside a world of that size. Most maps are
+ * played on a world the size of the screen; a larger one scrolls (see `ui/camera`).
+ */
+function offscreen(world: { width: number; height: number }) {
+  return { left: -OFFSCREEN, right: world.width + OFFSCREEN, top: -OFFSCREEN, bottom: world.height + OFFSCREEN };
+}
+
+const { left: OFF_LEFT, right: OFF_RIGHT } = offscreen({ width: GAME_WIDTH, height: GAME_HEIGHT });
 
 /** One winding road. The map the tutorial is played on. */
 const meadow: GameMap = {

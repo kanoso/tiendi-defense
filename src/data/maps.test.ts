@@ -7,7 +7,7 @@ import { playerLevel } from '../progress/savedGame';
 import { DIFFICULTY_IDS } from './difficulty';
 import { findMap, isKnownMap, MAP_IDS, MAPS } from './maps';
 import { emptyProgress, isUnlocked, recordVictory, totalStars } from '../progress/progress';
-import { standardWaves } from './rules';
+import { GAME_HEIGHT, GAME_WIDTH, standardWaves } from './rules';
 
 // The campaign: six maps played in order. The first three are the original
 // ones and stay as they were; the last three bring the new enemies and branches.
@@ -388,5 +388,30 @@ describe('the ghost and the berserker', () => {
 
   it('are not part of the shared endless schedule', () => {
     for (const group of endlessRules.groups) expect(FROST_ENEMIES.includes(group.enemy), group.enemy).toBe(false);
+  });
+});
+
+describe('the world each map is played on', () => {
+  const FIRST_SIX = ['meadow', 'canyon', 'crossroads', 'swamp', 'fortress', 'frozen_pass'];
+
+  it('is exactly the screen on the first six maps, so they never scroll', () => {
+    for (const id of FIRST_SIX) {
+      const { level } = findMap(id);
+      expect({ width: level.width, height: level.height }, id).toEqual({ width: GAME_WIDTH, height: GAME_HEIGHT });
+    }
+  });
+
+  it('starts and ends every road outside its own world, and keeps slots and heroes inside it', () => {
+    for (const map of MAPS) {
+      const { level } = map;
+      const outside = (p: { x: number; y: number }) => p.x < 0 || p.x > level.width || p.y < 0 || p.y > level.height;
+      const inside = (p: { x: number; y: number }) => !outside(p);
+      for (const [index, road] of level.paths.entries()) {
+        expect(outside(road.points[0]), `${map.id} road ${index} start`).toBe(true);
+        expect(outside(road.points[road.points.length - 1]), `${map.id} road ${index} end`).toBe(true);
+      }
+      for (const slot of level.buildSlots) expect(inside(slot), `${map.id} slot ${slot.x},${slot.y}`).toBe(true);
+      for (const hero of level.heroes) expect(inside(hero), `${map.id} hero ${hero.type}`).toBe(true);
+    }
   });
 });
