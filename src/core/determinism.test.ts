@@ -173,6 +173,51 @@ describe('hashState', () => {
     });
   });
 
+  describe('on the fallen citadel, with necromancers raising skeletons and saboteurs stopping towers', () => {
+    const citadel: Level = { ...findMap('fallen_citadel').level, startingGold: 5000 };
+
+    function playCitadel(seed: number): { game: GameState; raised: number; sabotaged: number } {
+      const game = createGame(citadel, seed);
+      // The twelfth wave brings both of its enemies.
+      game.waveIndex = 11;
+      const raised = new Set<number>();
+      let sabotaged = 0;
+      for (let tick = 0; tick < 3600; tick++) {
+        const commands: Command[] = [];
+        if (game.phase === 'preparing') commands.push({ type: 'startWave' });
+        if (tick === 5) {
+          // The four corners of the plaza, where saboteurs pass close by.
+          for (const slot of [0, 1, 3, 4]) commands.push({ type: 'buildTower', slot, tower: 'archery' });
+          commands.push({ type: 'buildTower', slot: 2, tower: 'cannon' });
+        }
+        if (tick === 6 || tick === 7) for (const slot of [0, 1, 2, 3, 4]) commands.push({ type: 'upgradeTower', slot });
+        if (tick === 600) commands.push({ type: 'moveHero', heroId: 1, x: 900, y: 300 });
+        step(game, citadel, commands);
+        for (const enemy of game.enemies) if (enemy.type === 'raised_skeleton') raised.add(enemy.id);
+        if (game.towers.some((tower) => (tower.disabledTicks ?? 0) > 0)) sabotaged++;
+      }
+      return { game, raised: raised.size, sabotaged };
+    }
+
+    let first: ReturnType<typeof playCitadel> | null = null;
+    const firstCitadel = () => (first ??= playCitadel(4));
+
+    it('raises skeletons and stops towers along the way', () => {
+      expect(firstCitadel().raised).toBeGreaterThan(0);
+      expect(firstCitadel().sabotaged).toBeGreaterThan(0);
+    });
+
+    it('gives the same hash for the same seed and commands', () => {
+      const again = playCitadel(4);
+      expect(hashState(again.game)).toBe(hashState(firstCitadel().game));
+      expect(again.game).toEqual(firstCitadel().game);
+    });
+
+    it('differs when the luck differs', () => {
+      expect(hashState(playCitadel(5).game)).not.toBe(hashState(firstCitadel().game));
+    });
+  });
+
   it('survives the state being sent as text and read back', () => {
     const game = play(5, 800);
     const copy = JSON.parse(JSON.stringify(game)) as GameState;

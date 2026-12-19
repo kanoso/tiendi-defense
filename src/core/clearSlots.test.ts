@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAPS } from '../data/maps';
+import { GAME_HEIGHT, GAME_WIDTH } from '../data/rules';
 import { pointAt } from './path';
 import {
   createGame,
@@ -137,15 +138,18 @@ describe('the blocked spots of every map', () => {
   for (const map of MAPS) {
     const slots = map.level.buildSlots;
     const blocked = slots.filter((slot) => slot.clearCost !== undefined);
+    // A map larger than the screen has room for more of both.
+    const scrolls = map.level.width > GAME_WIDTH || map.level.height > GAME_HEIGHT;
+    const [openCount, blockedCount] = scrolls ? [12, 6] : [8, 4];
 
-    it(`${map.name}: four spots to clear, after the eight open slots, dearer each time`, () => {
-      expect(slots).toHaveLength(12);
-      expect(slots.slice(0, 8).every((slot) => slot.clearCost === undefined)).toBe(true);
-      expect(blocked).toEqual(slots.slice(8));
+    it(`${map.name}: ${blockedCount} spots to clear, after the ${openCount} open slots, dearer each time`, () => {
+      expect(slots).toHaveLength(openCount + blockedCount);
+      expect(slots.slice(0, openCount).every((slot) => slot.clearCost === undefined)).toBe(true);
+      expect(blocked).toEqual(slots.slice(openCount));
       const costs = blocked.map((slot) => slot.clearCost!);
-      expect(costs).toEqual([...costs].sort((a, b) => a - b));
+      for (let index = 1; index < costs.length; index++) expect(costs[index]).toBeGreaterThan(costs[index - 1]);
       expect(costs[0]).toBeGreaterThanOrEqual(100);
-      expect(costs[3]).toBeLessThanOrEqual(350);
+      expect(costs[costs.length - 1]).toBeLessThanOrEqual(scrolls ? 400 : 350);
     });
 
     // The maps made with the spots in mind hold every slot to the same rules.
@@ -162,19 +166,21 @@ describe('the blocked spots of every map', () => {
         expect(Math.min(...road.map(near)), `road at ${where}`).toBeGreaterThanOrEqual(ROAD_CLEARANCE);
         expect(Math.min(...slots.filter((other) => other !== spot).map(near)), `slot at ${where}`).toBeGreaterThanOrEqual(64);
         expect(Math.min(...map.level.heroes.map(near)), `hero at ${where}`).toBeGreaterThanOrEqual(60);
-        expect(spot.y, where).toBeGreaterThanOrEqual(100);
-        expect(spot.y, where).toBeLessThanOrEqual(440);
+        // Clear of the status bar and the hero cards, on a map that does not scroll under them.
+        expect(spot.y, where).toBeGreaterThanOrEqual(scrolls ? 40 : 100);
+        expect(spot.y, where).toBeLessThanOrEqual(scrolls ? map.level.height - 40 : 440);
         expect(spot.x, where).toBeGreaterThanOrEqual(40);
         expect(spot.x, where).toBeLessThanOrEqual(map.level.width - 40);
       }
     });
   }
 
-  it('include the three maps built around them', () => {
+  it('include the four maps built around them', () => {
     expect(MAPS.filter((map) => map.level.towerBranches === true).map((map) => map.id)).toEqual([
       'swamp',
       'fortress',
       'frozen_pass',
+      'fallen_citadel',
     ]);
   });
 });

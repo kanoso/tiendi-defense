@@ -2,6 +2,8 @@ import { createPath } from '../core/path';
 import type { Level } from '../core/simulation';
 import type { EndlessGroup } from '../core/waves';
 import {
+  fallenCitadelEndless,
+  fallenCitadelWaves,
   fortressEndless,
   fortressWaves,
   frozenPassEndless,
@@ -348,8 +350,87 @@ const frozenPass: GameMap = {
   },
 };
 
+/** The fallen citadel's world: about twice the screen, the same shape. The view scrolls over it. */
+const CITADEL_WORLD = { width: 1344, height: 756 };
+const CITADEL_EDGE = offscreen(CITADEL_WORLD);
+
+// Where the citadel's three roads meet: the plaza at the foot of the old keep.
+// From there they go on as one, down and across the lower city to the exit.
+const CITADEL_PLAZA = { x: 672, y: 300 };
+const LOWER_CITY = [
+  CITADEL_PLAZA,
+  { x: 672, y: 470 },
+  { x: 300, y: 470 },
+  { x: 300, y: 640 },
+  { x: 1044, y: 640 },
+  { x: 1044, y: CITADEL_EDGE.bottom },
+];
+
+/**
+ * A ruined citadel on a world larger than the screen: three gates, west, north
+ * and east, whose roads meet at the plaza, and one long road from there through
+ * the lower city. More slots than any other map. Necromancers and saboteurs.
+ */
+const fallenCitadel: GameMap = {
+  id: 'fallen_citadel',
+  name: 'Ciudadela Caída',
+  blurb: 'Tres puertas sobre una ciudadela en ruinas: nigromantes que alzan a los caídos y saboteadores que apagan las torres.',
+  endlessExtras: fallenCitadelEndless,
+  endlessHpGrowth: 0.04,
+  level: {
+    ...sharedRules,
+    ...CITADEL_WORLD,
+    towerBranches: true,
+    // Three gates to cover from the first waves.
+    startingGold: 180,
+    waveHpGrowth: 0.036,
+    waves: fallenCitadelWaves,
+    paths: [
+      // West gate.
+      createPath([{ x: CITADEL_EDGE.left, y: 160 }, { x: 250, y: 160 }, { x: 250, y: 300 }, ...LOWER_CITY]),
+      // North gate.
+      createPath([{ x: 520, y: CITADEL_EDGE.top }, { x: 520, y: 150 }, { x: 672, y: 150 }, ...LOWER_CITY]),
+      // East gate.
+      createPath([{ x: CITADEL_EDGE.right, y: 160 }, { x: 1094, y: 160 }, { x: 1094, y: 300 }, ...LOWER_CITY]),
+    ],
+    heroes: [
+      { type: 'warrior', x: 672, y: 420 },
+      { type: 'archer', x: 500, y: 420 },
+      { type: 'mage', x: 840, y: 420 },
+      { type: 'support', x: 700, y: 520 },
+    ],
+    buildSlots: [
+      // In the corners of the plaza, reaching every road that meets there, and
+      // close enough to it for a saboteur passing by to reach them.
+      { x: 610, y: 362 },
+      { x: 734, y: 362 },
+      // Inside the bend of the lower city, over its two long stretches.
+      { x: 480, y: 555 },
+      { x: 734, y: 238 },
+      { x: 610, y: 238 },
+      { x: 820, y: 555 },
+      // By the west and east gates.
+      { x: 160, y: 240 },
+      { x: 1184, y: 240 },
+      // Further out: between the west road and the lower city, the east end of
+      // the lower city, the north gate and the exit.
+      { x: 400, y: 380 },
+      { x: 944, y: 555 },
+      { x: 440, y: 90 },
+      { x: 1120, y: 710 },
+      // Blocked by rubble until the player pays to clear it, dearer each time.
+      { x: 380, y: 230, clearCost: 150 },
+      { x: 964, y: 230, clearCost: 200 },
+      { x: 580, y: 555, clearCost: 250 },
+      { x: 380, y: 705, clearCost: 300 },
+      { x: 220, y: 555, clearCost: 350 },
+      { x: 900, y: 705, clearCost: 400 },
+    ],
+  },
+};
+
 /** In the order they are played: winning one opens the next. */
-export const MAPS: readonly GameMap[] = [meadow, canyon, crossroads, swamp, fortress, frozenPass];
+export const MAPS: readonly GameMap[] = [meadow, canyon, crossroads, swamp, fortress, frozenPass, fallenCitadel];
 
 export const MAP_IDS: readonly string[] = MAPS.map((map) => map.id);
 

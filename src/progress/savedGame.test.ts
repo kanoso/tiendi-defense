@@ -60,7 +60,7 @@ describe('a saved game', () => {
 });
 
 describe('a saved game on the newest maps', () => {
-  for (const mapId of ['swamp', 'fortress', 'frozen_pass']) {
+  for (const mapId of ['swamp', 'fortress', 'frozen_pass', 'fallen_citadel']) {
     for (const mode of ['campaign', 'endless'] as const) {
       it(`${mapId} ${mode}: reads back as saved, specialized towers and cleared spots included, and plays on the same`, () => {
         const level = playerLevel(mapId, 'hard', mode, {});
@@ -109,6 +109,42 @@ describe('a saved game on the newest maps', () => {
       state: createGame(pass, 1),
     });
     expect(describeSavedGame(onPass)).toBe('Paso Helado · Normal · oleada 1/40');
+  });
+
+  it('reads back a game saved on the fallen citadel after its necromancers and saboteurs, and plays on the same', () => {
+    const level = playerLevel('fallen_citadel', 'normal', 'campaign', {});
+    const game = createGame(level, 8);
+    game.gold = 5000;
+    // As if the first eleven waves had been played, with lives to spare: the twelfth brings both of its enemies.
+    game.waveIndex = 11;
+    game.lives = 200;
+    const towers = [0, 1, 2, 3, 4];
+    step(game, level, towers.map((slot) => ({ type: 'buildTower' as const, slot, tower: slot === 2 ? 'cannon' : 'archery' })));
+    for (let upgrade = 0; upgrade < 2; upgrade++) step(game, level, towers.map((slot) => ({ type: 'upgradeTower' as const, slot })));
+    step(game, level, [{ type: 'startWave' }]);
+    const seen = new Set<string>();
+    let sabotaged = false;
+    for (let tick = 0; tick < 60 * 300 && game.phase === 'wave'; tick++) {
+      step(game, level);
+      for (const enemy of game.enemies) seen.add(enemy.type);
+      sabotaged ||= game.towers.some((tower) => (tower.disabledTicks ?? 0) > 0);
+    }
+    expect(game.phase).toBe('preparing');
+    expect(seen.has('necromancer') && seen.has('saboteur')).toBe(true);
+    expect(sabotaged).toBe(true);
+    // Every tower works again by the break: the save holds nothing of the sabotage.
+    expect(game.towers.every((tower) => (tower.disabledTicks ?? 0) === 0)).toBe(true);
+
+    const saved = makeSavedGame({ gameId: 'citadel-12', mapId: 'fallen_citadel', difficulty: 'normal', mode: 'campaign', state: game });
+    expect(describeSavedGame(saved)).toBe('Ciudadela Caída · Normal · oleada 13/45');
+    const back = parseSavedGame(roundTrip(saved));
+    expect(back).toEqual(saved);
+    const resumed = back!.state;
+    for (const copy of [game, resumed]) {
+      step(copy, level, [{ type: 'startWave' }]);
+      for (let tick = 0; tick < 1200; tick++) step(copy, level);
+    }
+    expect(resumed).toEqual(game);
   });
 
   it('reads back a game saved on the frozen pass after its ghosts and berserkers, and plays on the same', () => {
