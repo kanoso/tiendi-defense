@@ -196,6 +196,22 @@ describe('reading a saved game that may be broken', () => {
     expect(parseSavedGame(nowhere)).toBeNull();
   });
 
+  it('takes towers that work, and refuses one still out of action: between waves every tower works', () => {
+    const working = valid();
+    working.state.towers = [
+      { id: 1, slot: 0, type: 'archery', level: 0, invested: 70, cooldownTicks: 0, disabledTicks: 0, lastShot: null },
+    ];
+    expect(parseSavedGame(working)).not.toBeNull();
+
+    for (const disabledTicks of [30, -1, Number.NaN, '0']) {
+      const broken = valid();
+      broken.state.towers = [
+        { id: 1, slot: 0, type: 'archery', level: 0, invested: 70, cooldownTicks: 0, disabledTicks, lastShot: null },
+      ];
+      expect(parseSavedGame(broken), String(disabledTicks)).toBeNull();
+    }
+  });
+
   it('refuses, without failing, names that are built into every object', () => {
     for (const name of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
       const tower = valid();

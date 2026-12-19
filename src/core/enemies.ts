@@ -1,6 +1,6 @@
 import { grantXp } from './heroes';
 import { length } from './path';
-import { distanceToExit, enemyPace, enemyPosition } from './queries';
+import { distanceToExit, enemyPace, enemyPosition, isTowerWorking } from './queries';
 import { nextFloat } from './rng';
 import { TICKS_PER_SECOND, type Enemy, type EnemyType, type GameState, type Level } from './types';
 
@@ -117,13 +117,53 @@ export function tickStuns(game: GameState): void {
 }
 
 /**
+ * Saboteurs put the nearest working tower in their reach out of action, in the
+ * order the enemies are listed, so a second saboteur beside the first picks
+ * another tower. One that is stunned, held by a hero or already dead does
+ * nothing, and one with no working tower in reach keeps its tools ready.
+ * Runs after enemies moved and attacked and before the stuns tick down and the
+ * towers fire.
+ */
+export function sabotageTowers(game: GameState, level: Level): void {
+  for (const saboteur of game.enemies) {
+    const sabotage = level.enemyTypes[saboteur.type].sabotage;
+    if (!sabotage) continue;
+    if (saboteur.healCooldownTicks > 0) saboteur.healCooldownTicks--;
+    if (saboteur.healCooldownTicks > 0 || saboteur.stunTicks > 0 || saboteur.blockedBy !== null || saboteur.hp <= 0) {
+      continue;
+    }
+    const at = enemyPosition(level, saboteur);
+    let target: GameState['towers'][number] | null = null;
+    let targetDistance = sabotage.radius;
+    for (const tower of game.towers) {
+      if (!isTowerWorking(tower)) continue;
+      const slot = level.buildSlots[tower.slot];
+      const distance = length(slot.x - at.x, slot.y - at.y);
+      if (distance > targetDistance) continue;
+      // Between two just as near, the lower slot: the same on every machine.
+      if (target && distance === targetDistance && tower.slot > target.slot) continue;
+      target = tower;
+      targetDistance = distance;
+    }
+    if (!target) continue;
+    target.disabledTicks = sabotage.disableTicks;
+    saboteur.healCooldownTicks = sabotage.cooldownTicks;
+  }
+}
+
+/**
  * Removes the enemies killed this tick. One that can still get back up lies
  * down to rise later and pays nothing yet; the others pay their bounty and
- * experience, and those that split leave their smaller ones on the road.
+ * experience, and those that split leave their smaller ones on the road. A
+ * death near a necromancer may raise a skeleton where it fell (see `Raise`).
  */
 export function collectBounties(game: GameState, level: Level): void {
   const survivors: Enemy[] = [];
   const born: Enemy[] = [];
+  // Necromancers' spells come back once a tick, before the dead are counted.
+  for (const enemy of game.enemies) {
+    if (level.enemyTypes[enemy.type].raise && enemy.healCooldownTicks > 0) enemy.healCooldownTicks--;
+  }
   for (const enemy of game.enemies) {
     if (enemy.hp > 0) {
       survivors.push(enemy);
@@ -140,8 +180,32 @@ export function collectBounties(game: GameState, level: Level): void {
     game.score += type.bounty;
     grantXp(game, level, enemyPosition(level, enemy), type.xp);
     if (type.splitInto) born.push(...splitApart(game, level, enemy, type));
+    const raised = raiseFrom(game, level, enemy);
+    if (raised) born.push(raised);
   }
   game.enemies = [...survivors, ...born];
+}
+
+/**
+ * The skeleton a necromancer raises where `dead` fell, or null when none can:
+ * the first necromancer on the road that is alive, not stunned, ready and
+ * close enough, unless the dead one is of a kind it never raises from.
+ */
+function raiseFrom(game: GameState, level: Level, dead: Enemy): Enemy | null {
+  const deadType = level.enemyTypes[dead.type];
+  if (deadType.summoned || deadType.raise) return null;
+  let at: { x: number; y: number } | null = null;
+  for (const necromancer of game.enemies) {
+    const raise = level.enemyTypes[necromancer.type].raise;
+    if (!raise || necromancer.hp <= 0 || necromancer.stunTicks > 0 || necromancer.healCooldownTicks > 0) continue;
+    if (raise.except.includes(dead.type)) continue;
+    at ??= enemyPosition(level, dead);
+    const from = enemyPosition(level, necromancer);
+    if (length(from.x - at.x, from.y - at.y) > raise.radius) continue;
+    necromancer.healCooldownTicks = raise.cooldownTicks;
+    return newEnemy(game, level, raise.type, dead.path, dead.distance, level.enemyTypes[raise.type].speed);
+  }
+  return null;
 }
 
 /**

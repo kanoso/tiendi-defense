@@ -64,7 +64,7 @@ export function hashState(game: GameState): number {
     hash.text(tower.type);
     // No branch hashes apart from every real one: ids are never empty.
     hash.text(tower.branch ?? '');
-    hash.numbers(tower.id, tower.slot, tower.level, tower.invested, tower.cooldownTicks);
+    hash.numbers(tower.id, tower.slot, tower.level, tower.invested, tower.cooldownTicks, tower.disabledTicks ?? 0);
   }
 
   hash.numbers(game.clearedSlots.length, ...game.clearedSlots);

@@ -1,6 +1,14 @@
 import { updateZones } from './abilities';
 import { applyCommand } from './commands';
-import { collectBounties, healWithEnemies, moveEnemies, raiseFallen, spawnDueEnemies, tickStuns } from './enemies';
+import {
+  collectBounties,
+  healWithEnemies,
+  moveEnemies,
+  raiseFallen,
+  sabotageTowers,
+  spawnDueEnemies,
+  tickStuns,
+} from './enemies';
 import {
   attackBlockers,
   attackWithHeroes,
@@ -11,7 +19,7 @@ import {
 } from './heroes';
 import { isLastWave, isOver, levelForXp, maxHpAt } from './queries';
 import { createRng } from './rng';
-import { attackWithTowers, tickTowerCooldowns } from './towers';
+import { attackWithTowers, repairTowers, tickTowerCooldowns } from './towers';
 import type { Command, GameState, Level } from './types';
 
 // The public face of the game logic: create a game, advance it one tick.
@@ -83,6 +91,7 @@ export function step(game: GameState, level: Level, commands: readonly Command[]
   }
   attackBlockers(game, level);
   healWithEnemies(game, level);
+  sabotageTowers(game, level);
   tickStuns(game);
   healWithHeroes(game, level);
   attackWithHeroes(game, level);
@@ -94,6 +103,7 @@ export function step(game: GameState, level: Level, commands: readonly Command[]
 function finishWaveIfCleared(game: GameState, level: Level): void {
   if (game.spawnQueue.length > 0 || game.enemies.length > 0 || game.rising.length > 0) return;
   restoreHeroes(game, level);
+  repairTowers(game);
   game.zones = [];
   game.score += level.scorePerWave;
   if (isLastWave(level, game.waveIndex)) {

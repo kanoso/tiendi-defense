@@ -52,6 +52,11 @@ export const ENEMY_STYLE: Record<string, { radius: number; sprite: UnitName; sca
   // A pale, see-through skeleton, and an orc warrior flushed red with rage: see `enemyLooks`.
   ghost: { radius: 12, sprite: 'enemy-skeleton', scale: 2 },
   berserker: { radius: 14, sprite: 'enemy-soldier', scale: 2 },
+  // A shaman in necromancer's purple, a skeleton with a sickly green glow and a
+  // goblin in soot-black: see `enemyLooks`.
+  necromancer: { radius: 13, sprite: 'enemy-shaman', scale: 2 },
+  raised_skeleton: { radius: 12, sprite: 'enemy-skeleton', scale: 2 },
+  saboteur: { radius: 10, sprite: 'enemy-runner', scale: 2 },
 };
 
 /** Keys that trigger a hero's abilities, in the order the hero type lists them. */
