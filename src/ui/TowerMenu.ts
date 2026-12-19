@@ -34,10 +34,20 @@ export class TowerMenu {
   /** What the slot offered when the menu was drawn, to notice it changing under the player. */
   private key = '';
 
+  /**
+   * `visibleArea` is the part of the world on screen when the menu opens: the
+   * menu stays inside it. The whole map, on a map that does not scroll.
+   */
   constructor(
     private scene: Phaser.Scene,
     private level: Level,
     private onCommand: (command: Command) => void,
+    private visibleArea: () => { x: number; y: number; width: number; height: number } = () => ({
+      x: 0,
+      y: 0,
+      width: level.width,
+      height: level.height,
+    }),
   ) {}
 
   open(game: GameState, slot: number): void {
@@ -50,12 +60,13 @@ export class TowerMenu {
     const width = hasBranches ? BRANCH_MENU_WIDTH : MENU_WIDTH;
     const heightOf = (option: TowerOption) => (option.detail === null ? ROW_HEIGHT : BRANCH_ROW_HEIGHT);
 
-    // Beside the slot, flipped or shifted when it would leave the map.
+    // Beside the slot, flipped or shifted when it would leave the screen.
     const point = this.level.buildSlots[slot];
+    const area = this.visibleArea();
     const height = options.reduce((sum, option) => sum + heightOf(option), 0);
-    const fitsRight = point.x + 30 + width <= this.level.width - 8;
+    const fitsRight = point.x + 30 + width <= area.x + area.width - 8;
     const left = fitsRight ? point.x + 30 : point.x - 30 - width;
-    const top = Phaser.Math.Clamp(point.y - height / 2, 8, this.level.height - height - 8);
+    const top = Phaser.Math.Clamp(point.y - height / 2, area.y + 8, area.y + area.height - height - 8);
 
     // A solid panel behind the rows, so the map does not show through the gaps.
     this.backing = this.scene.add.rectangle(left, top, width, height, 0x22281d).setOrigin(0).setDepth(14);

@@ -16,6 +16,7 @@ import {
   TICKS_PER_SECOND,
   topSpeed,
   towerStats,
+  waveAt,
   type Command,
   type Enemy,
   type GameState,
@@ -168,9 +169,28 @@ import { shiftClear, type Rect } from '../ui/hudLayout';
 import { motionLabel, motionReduced, nextMotion, type MotionChoice } from '../ui/motion';
 import { fitTextToWidth, setColorIfChanged } from '../ui/text';
 import { Tutorial } from '../ui/tutorial';
+import {
+  canScroll,
+  centerViewOn,
+  isDoublePress,
+  keyPan,
+  PointerPan,
+  startView,
+  type Size,
+  type View,
+} from '../ui/camera';
+import { EdgeMarks } from '../ui/EdgeMarks';
+import { MinimapView } from '../ui/MinimapView';
+import { GAME_HEIGHT, GAME_WIDTH } from '../data/rules';
 import { volumeLabel } from '../ui/volume';
 
 const HERO_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR'];
+
+/** The screen, in game pixels: the whole map on most maps, a window over a larger world on some. */
+const SCREEN: Size = { width: GAME_WIDTH, height: GAME_HEIGHT };
+
+/** How long after a wave starts the arrows at the edge still point at its gates. */
+const GATE_MARK_TICKS = 5 * TICKS_PER_SECOND;
 
 /** How long a first ask to leave a shared game waits for the second. */
 const LEAVE_CONFIRM_MS = 3000;
@@ -450,6 +470,25 @@ export class GameScene extends Phaser.Scene {
   /** The game as it was last frame, to tell which sounds this frame calls for. */
   private heard!: Heard;
 
+  // --- the camera, on maps whose world is larger than the screen -------------
+
+  /** Whether this map's world is larger than the screen, so the view pans over it. */
+  private scrolls = false;
+  /** Where the view is over the world, before any shake. Always the origin on a map that does not scroll. Also read by the browser tests. */
+  private view: View = { x: 0, y: 0 };
+  /** A press on the map being followed, to tell a drag that pans from a tap. */
+  private pan = new PointerPan();
+  /** The arrow keys, only on a map that scrolls. */
+  private panKeys: Record<'up' | 'down' | 'left' | 'right', Phaser.Input.Keyboard.Key> | null = null;
+  /** The last hero key or card pressed, to tell a quick second press that centers the view. */
+  private lastHeroPress: { key: string; at: number } | null = null;
+  /** Only on a map that scrolls. Also read by the browser tests. */
+  private minimap: MinimapView | null = null;
+  /** Arrows at the edge pointing off screen, only on a map that scrolls. Also read by the browser tests. */
+  private edgeMarks: EdgeMarks | null = null;
+  /** The roads each wave uses, by wave index, worked out once for the arrows to the gates. */
+  private gateRoads = new Map<number, number[]>();
+
   constructor() {
     super('game');
   }
@@ -536,7 +575,15 @@ export class GameScene extends Phaser.Scene {
     this.motion = loadMotion();
     this.playfieldTick = -1;
     this.entries = this.level.paths.map((road) => entryPoint(road, this.level));
-    this.portalRects = this.entries.map(portalRect);
+    this.scrolls = canScroll(this.level, SCREEN);
+    this.view = this.scrolls ? startView(this.startingHeroSpots(), this.level, SCREEN) : { x: 0, y: 0 };
+    this.cameras.main.setScroll(this.view.x, this.view.y);
+    this.pan = new PointerPan();
+    this.panKeys = null;
+    this.lastHeroPress = null;
+    this.gateRoads.clear();
+    // On screen as the game starts, which is where the interface keeps clear of them.
+    this.portalRects = this.entries.map((entry) => offsetRect(portalRect(entry), -this.view.x, -this.view.y));
     this.bossArrivalTick = null;
     this.bossNoticeWave = -1;
     this.fx = new FxSprites(this);
@@ -580,11 +627,19 @@ export class GameScene extends Phaser.Scene {
       .setAlpha(0)
       .setVisible(false);
     this.createInterface();
+    this.minimap = this.scrolls ? new MinimapView(this, this.level, SCREEN) : null;
+    this.edgeMarks = this.scrolls ? new EdgeMarks(this, SCREEN) : null;
     this.bindInput();
+  }
+
+  /** Where the heroes stand as the game starts: the view opens on them. */
+  private startingHeroSpots(): Point[] {
+    return this.game_.heroes.filter(isAlive).map((hero) => ({ x: hero.x, y: hero.y }));
   }
 
   update(_time: number, deltaMs: number): void {
     const alpha = this.coop ? this.advanceShared(this.coop, deltaMs) : this.advanceAlone(deltaMs);
+    this.panWithKeys(deltaMs);
 
     if (this.coop) this.showSignals(this.coop);
     for (const event of soundEventsSince(this.heard, this.game_)) this.sounds.play(event);
@@ -615,6 +670,7 @@ export class GameScene extends Phaser.Scene {
       this.playfieldTick = tick;
     }
     this.syncInterface();
+    this.syncViewAids();
   }
 
   /** Draws the units, effects and marks where the game has them now. */
@@ -639,7 +695,7 @@ export class GameScene extends Phaser.Scene {
       spriteTowerShots: this.spriteTowerShots,
       spriteHealTypes: this.spriteHealTypes,
       enemyEffects: this.enemyEffects,
-      pointer: { x: this.input.activePointer.worldX, y: this.input.activePointer.worldY },
+      pointer: this.pointerInWorld(),
       enemyPositions: this.enemyPositions,
     });
   }
@@ -655,11 +711,94 @@ export class GameScene extends Phaser.Scene {
     this.impacts = queueImpact(this.impacts, impact, tick + delayTicks);
   }
 
-  /** Moves the camera by the shake: the whole picture, by whole pixels. */
+  /**
+   * Points the camera at the view, moved by the shake: the whole picture, by
+   * whole pixels. The interface is fixed to the screen and never shakes.
+   */
   private shakeCamera(): void {
-    const { x, y } = shakeOffset(this.impacts, this.game_.tick);
+    const shake = shakeOffset(this.impacts, this.game_.tick);
+    const x = Math.round(this.view.x) + shake.x;
+    const y = Math.round(this.view.y) + shake.y;
     const camera = this.cameras.main;
     if (camera.scrollX !== x || camera.scrollY !== y) camera.setScroll(x, y);
+  }
+
+  /** The world point under the pointer now, wherever the camera has moved since it last moved. */
+  private pointerInWorld(): Point {
+    const pointer = this.input.activePointer;
+    const camera = this.cameras.main;
+    return { x: pointer.x + camera.scrollX, y: pointer.y + camera.scrollY };
+  }
+
+  // --- the camera over a larger world ----------------------------------------
+
+  /** The arrow keys pan the view while held, at the same speed in a pause or at double speed. */
+  private panWithKeys(deltaMs: number): void {
+    const keys = this.panKeys;
+    if (!keys) return;
+    const dirX = (keys.right.isDown ? 1 : 0) - (keys.left.isDown ? 1 : 0);
+    const dirY = (keys.down.isDown ? 1 : 0) - (keys.up.isDown ? 1 : 0);
+    if (dirX === 0 && dirY === 0) return;
+    this.view = keyPan(this.view, dirX, dirY, deltaMs, this.level, SCREEN);
+  }
+
+  /** Moves the view so `point` is in the middle of the screen, as near as the world allows. */
+  private centerOn(point: Point): void {
+    if (this.scrolls) this.view = centerViewOn(point, this.level, SCREEN);
+  }
+
+  /** A hero key or card pressed twice in a row, quickly, centers the view on that hero. */
+  private centerOnHeroIfPressedTwice(key: string, heroId: number): void {
+    const now = this.time.now;
+    const twice = isDoublePress(this.lastHeroPress, key, now);
+    this.lastHeroPress = twice ? null : { key, at: now };
+    const hero = this.game_.heroes.find((candidate) => candidate.id === heroId);
+    if (twice && hero) this.centerOn(hero);
+  }
+
+  /** The minimap and the arrows at the edge, on a map that scrolls. */
+  private syncViewAids(): void {
+    const marks = this.edgeMarks;
+    if (!this.minimap || !marks) return;
+    const view = this.view;
+    this.minimap.sync(this.game_, view, this.enemyPositions);
+    marks.begin(view);
+    const game = this.game_;
+    // The gates the coming wave uses, before it and as it starts.
+    if (game.phase === 'preparing' || (game.phase === 'wave' && game.waveTick < GATE_MARK_TICKS)) {
+      for (const road of this.roadsOfWave(game.waveIndex)) {
+        const entry = this.entries[road];
+        if (entry) marks.add(entry, 'gate');
+      }
+    }
+    if (game.phase === 'wave') marks.addEnemies(game.enemies, this.enemyPositions, this.level.paths.length);
+    for (const mark of this.signalMarks.marks) marks.add(mark, mark.kind);
+    marks.end();
+  }
+
+  /** The roads wave `index` sends enemies down, worked out once per wave. */
+  private roadsOfWave(index: number): number[] {
+    let roads = this.gateRoads.get(index);
+    if (!roads) {
+      roads = [...new Set(waveAt(this.level, index).map((group) => group.path ?? 0))].sort((a, b) => a - b);
+      this.gateRoads.set(index, roads);
+    }
+    return roads;
+  }
+
+  /**
+   * Where the camera is and what helps find the way on a map that scrolls, for
+   * the browser tests. Reads only.
+   */
+  describeCameraForTests() {
+    return {
+      scrolls: this.scrolls,
+      view: { x: Math.round(this.view.x), y: Math.round(this.view.y) },
+      world: { width: this.level.width, height: this.level.height },
+      screen: SCREEN,
+      minimap: this.minimap ? { ...this.minimap.layout } : null,
+      edgeMarks: this.edgeMarks?.describeForTests() ?? [],
+    };
   }
 
   /** A game on this machine only: the clock here decides how fast it goes. */
@@ -731,10 +870,12 @@ export class GameScene extends Phaser.Scene {
       (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
         this.usingTouch = pointer.wasTouch;
         if (over.length > 0) return; // An interface element handled the click.
+        if (this.scrolls) return this.pressOnScrollingMap(pointer);
         if (isOver(this.game_)) return; // Only the buttons on screen do anything now.
         this.handleMapClick(pointer.worldX, pointer.worldY);
       },
     );
+    if (this.scrolls) this.bindPanning();
 
     const keyboard = this.input.keyboard;
     if (!keyboard) return;
@@ -748,7 +889,11 @@ export class GameScene extends Phaser.Scene {
     keyboard.on('keydown-H', () => this.signalAtPointer('help'));
     keyboard.on('keydown-V', () => this.signalAtPointer('going'));
     HERO_KEYS.forEach((key, index) => {
-      keyboard.on(`keydown-${key}`, () => this.selectHero(index + 1));
+      keyboard.on(`keydown-${key}`, () => {
+        this.selectHero(index + 1);
+        // Pressed twice, it also brings the hero into view on a map that scrolls.
+        this.centerOnHeroIfPressedTwice(key, index + 1);
+      });
     });
     ABILITY_KEYS.forEach((key, index) => {
       keyboard.on(`keydown-${key}`, () => this.useSelectedAbility(index));
@@ -766,6 +911,43 @@ export class GameScene extends Phaser.Scene {
     keyboard.on('keydown-R', () => {
       if (isOver(this.game_) && !this.coop) this.scene.restart();
     });
+  }
+
+  /**
+   * On a map that scrolls a press on the map may be the start of a drag that
+   * pans it, so it only counts as a tap once released without travelling far
+   * (see `PointerPan`). A press on the minimap jumps the view there at once.
+   */
+  private pressOnScrollingMap(pointer: Phaser.Input.Pointer): void {
+    if (this.minimap?.contains(pointer.x, pointer.y)) {
+      this.pan.cancel();
+      this.centerOn(this.minimap.worldAt(pointer.x, pointer.y));
+      return;
+    }
+    this.pan.press(pointer.id, pointer.x, pointer.y, this.view, pointer.wasTouch);
+  }
+
+  private bindPanning(): void {
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (!pointer.isDown) return;
+      const next = this.pan.move(pointer.id, pointer.x, pointer.y, this.level, SCREEN);
+      if (next) this.view = next;
+    });
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      const press = this.pan.release(pointer.id);
+      // Released on a button, it was meant for the button.
+      if (press !== 'tap' || over.length > 0 || isOver(this.game_)) return;
+      const camera = this.cameras.main;
+      this.handleMapClick(pointer.x + camera.scrollX, pointer.y + camera.scrollY);
+    });
+    this.input.on('pointerupoutside', (pointer: Phaser.Input.Pointer) => this.pan.release(pointer.id));
+    const keyboard = this.input.keyboard;
+    if (!keyboard) return;
+    const { UP, DOWN, LEFT, RIGHT } = Phaser.Input.Keyboard.KeyCodes;
+    this.panKeys = keyboard.addKeys({ up: UP, down: DOWN, left: LEFT, right: RIGHT }) as Record<
+      'up' | 'down' | 'left' | 'right',
+      Phaser.Input.Keyboard.Key
+    >;
   }
 
   /**
@@ -1016,8 +1198,8 @@ export class GameScene extends Phaser.Scene {
 
   private signalAtPointer(kind: SignalKind): void {
     if (!this.coop || isOver(this.game_)) return;
-    const pointer = this.input.activePointer;
-    this.sendSignal(kind, pointer.worldX, pointer.worldY);
+    const at = this.pointerInWorld();
+    this.sendSignal(kind, at.x, at.y);
   }
 
   private sendSignal(kind: SignalKind, x: number, y: number): void {
@@ -1811,10 +1993,15 @@ export class GameScene extends Phaser.Scene {
     const text = hud.text;
     const label = 'Oro: ';
     const at = text.indexOf(label);
-    if (at < 0) return { x: hud.x + 40, y: hud.y + hud.height / 2 + COIN_BELOW };
+    // The bar is fixed to the screen and the coin flies over the world: where the bar is now, in the world.
+    const { x: viewX, y: viewY } = this.view;
+    if (at < 0) return { x: viewX + hud.x + 40, y: viewY + hud.y + hud.height / 2 + COIN_BELOW };
     hud.style.syncFont(hud.canvas, hud.context);
     const before = hud.context.measureText(text.slice(0, at + label.length)).width;
-    return { x: Math.round(hud.x + (hud.padding.left ?? 0) + before + 10), y: Math.round(hud.y + hud.height / 2) + COIN_BELOW };
+    return {
+      x: Math.round(viewX + hud.x + (hud.padding.left ?? 0) + before + 10),
+      y: Math.round(viewY + hud.y + hud.height / 2) + COIN_BELOW,
+    };
   }
 
   /**
@@ -1954,7 +2141,9 @@ export class GameScene extends Phaser.Scene {
   // --- interface ---------------------------------------------------------
 
   private createInterface(): void {
-    const { width, height } = this.level;
+    const { width, height } = SCREEN;
+    // Everything made here stays fixed to the screen while the view pans (see `pinToScreen`).
+    const before = new Set(this.children.list);
 
     this.hud = this.add
       .text(16, 12, '', {
@@ -2036,10 +2225,19 @@ export class GameScene extends Phaser.Scene {
       this,
       this.level,
       this.game_.heroes,
-      (heroId) => this.selectHero(heroId),
+      (heroId) => {
+        this.selectHero(heroId);
+        this.centerOnHeroIfPressedTwice(`card-${heroId}`, heroId);
+      },
       (heroId, ability) => this.tapAbility(heroId, ability),
     );
-    this.towerMenu = new TowerMenu(this, this.level, (command) => this.issue(command));
+    // The menu stands beside its slot, in the world, and opens inside the part of it on screen.
+    this.towerMenu = new TowerMenu(this, this.level, (command) => this.issue(command), () => ({
+      x: Math.round(this.view.x),
+      y: Math.round(this.view.y),
+      width: SCREEN.width,
+      height: SCREEN.height,
+    }));
 
     this.notice = this.add
       .text(width / 2, 100, '', {
@@ -2109,6 +2307,7 @@ export class GameScene extends Phaser.Scene {
       endMenu,
       motion,
     };
+    pinToScreen(this.children.list.filter((child) => !before.has(child)));
   }
 
   /**
@@ -2116,7 +2315,7 @@ export class GameScene extends Phaser.Scene {
    * it and the choices under the title as tall as the machine's fonts draw it.
    */
   private placeEndLine(ending: string): void {
-    const { width, height } = this.level;
+    const { width, height } = SCREEN;
     const line = this.endLine.setText(ending);
     fitTextToWidth(line, width - 2 * END_LINE_MARGIN, END_LINE_SIZE.largest, END_LINE_SIZE.smallest);
     const titleBottom = this.bigTitle.y + this.bigTitle.height / 2;
@@ -2278,6 +2477,19 @@ function setDepthIfChanged(sprite: Phaser.GameObjects.Image, depth: number): voi
 /** Like the depth: a ghost's alpha only changes when it is revealed or hidden again. */
 function setAlphaIfChanged(sprite: Phaser.GameObjects.Image, alpha: number): void {
   if (sprite.alpha !== alpha) sprite.setAlpha(alpha);
+}
+
+/** Keeps every object given fixed to the screen however the camera moves: the interface. */
+function pinToScreen(objects: readonly Phaser.GameObjects.GameObject[]): void {
+  for (const object of objects) {
+    const pinnable = object as Phaser.GameObjects.GameObject & Partial<Phaser.GameObjects.Components.ScrollFactor>;
+    pinnable.setScrollFactor?.(0);
+  }
+}
+
+/** A box moved by (`dx`, `dy`). */
+function offsetRect(rect: Rect, dx: number, dy: number): Rect {
+  return { left: rect.left + dx, top: rect.top + dy, right: rect.right + dx, bottom: rect.bottom + dy };
 }
 
 /** Where a text is drawn on screen. */
