@@ -71,6 +71,8 @@ function makeLevel(overrides: Partial<Level> = {}): Level {
       spider: { ...enemyBase, maxHp: 20, bounty: 1, summoned: true },
       necro: { ...enemyBase, raise: { radius: 200, type: 'raised', cooldownTicks: 60, except: [] } },
       raised: { ...enemyBase, maxHp: 50, bounty: 0, summoned: true },
+      bones: { ...enemyBase, revive: { hpFraction: 0.5, delayTicks: 60 } },
+      walker: { ...enemyBase, speed: 60 },
     },
     heroTypes: {
       knight: {
@@ -498,5 +500,71 @@ describe('the shield bearer, the brood mother and the Lord of the Portal on the 
     expect(lord.stunResist ?? 0).toBeGreaterThan(boss.stunResist ?? 0);
     expect(lord.livesCost).toBeGreaterThan(boss.livesCost);
     expect(enemyTypes.necromancer.raise!.except).toEqual(expect.arrayContaining(['boss', 'portal_lord']));
+  });
+});
+
+describe('shields at the edges', () => {
+  const level = makeLevel();
+
+  it('lets the whole rest of a hit through once it breaks, however much more that is', () => {
+    const game = fighting(level);
+    const shielded = place(game, level, 300, 'dummy', { shield: 50, shieldTicks: 200 });
+    dealDamage(level, shielded, 1000, 'physical');
+    expect(shielded.hp).toBe(100 - 950);
+    expect(shielded.shield).toBe(0);
+    expect(shielded.shieldTicks).toBe(0);
+  });
+
+  it('runs out on time while the bearer that gave it is stunned', () => {
+    const game = fighting(level);
+    const bearer = place(game, level, 300, 'bearer');
+    const near = place(game, level, 330, 'dummy');
+    step(game, level);
+    bearer.stunTicks = SHIELD_DURATION + 10;
+    run(game, level, SHIELD_DURATION);
+    expect(shieldOf(near)).toBe(0);
+    expect(near.shieldTicks ?? 0).toBe(0);
+  });
+
+  it('keeps nothing of a shield when an enemy that rises again goes down, whatever killed it', () => {
+    const game = fighting(level);
+    const bones = place(game, level, 300, 'bones', { shield: 30, shieldTicks: 200 });
+    // A hit big enough to break the shield and kill it.
+    dealDamage(level, bones, 500, 'magic');
+    step(game, level);
+    expect(game.rising).toHaveLength(1);
+    expect(game.rising[0].enemy).toMatchObject({ shield: 0, shieldTicks: 0 });
+  });
+
+  it('clears a shield left on an enemy that went down some other way, so it does not get back up shielded', () => {
+    const game = fighting(level);
+    const bones = place(game, level, 300, 'bones', { shield: 30, shieldTicks: 200 });
+    bones.hp = 0;
+    step(game, level);
+    expect(game.rising[0].enemy).toMatchObject({ shield: 0, shieldTicks: 0 });
+    run(game, level, 61);
+    const risen = game.enemies.find((enemy) => enemy.id === bones.id)!;
+    expect(risen.hp).toBeGreaterThan(0);
+    expect(shieldOf(risen)).toBe(0);
+  });
+
+  it('soaks damage without keeping off a slow or a hero holding it', () => {
+    const held = makeLevel({
+      heroes: [{ type: 'knight', x: 300, y: 0 }],
+      heroTypes: { knight: { ...makeLevel().heroTypes.knight, damage: 10 } },
+    });
+    const game = fighting(held);
+    const shielded = place(game, held, 300, 'walker', { shield: 1000, shieldTicks: 10_000 });
+    run(game, held, 40);
+    expect(shielded.blockedBy).not.toBeNull();
+    expect(shielded.hp).toBe(shielded.maxHp);
+    expect(shieldOf(shielded)).toBeLessThan(1000);
+
+    const free = fighting(level);
+    const slowShielded = place(free, level, 100, 'walker', { shield: 1000, shieldTicks: 10_000, slowTicks: 1000, slowFactor: 0.5 });
+    const slowBare = place(free, level, 100, 'walker', { slowTicks: 1000, slowFactor: 0.5 });
+    run(free, level, 60);
+    expect(slowShielded.distance).toBe(slowBare.distance);
+    expect(slowShielded.distance).toBeLessThan(100 + 60);
   });
 });

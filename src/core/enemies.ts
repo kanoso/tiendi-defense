@@ -239,6 +239,10 @@ export function collectBounties(game: GameState, level: Level): void {
     if (type.revive && !enemy.revived) {
       enemy.hp = 0;
       enemy.blockedBy = null;
+      // A hit that kills drains any shield first; this keeps one left by any
+      // other way down from getting back up with it. Absent stays absent.
+      if (enemy.shield !== undefined) enemy.shield = 0;
+      if (enemy.shieldTicks !== undefined) enemy.shieldTicks = 0;
       game.rising.push({ enemy, ticksLeft: type.revive.delayTicks });
       continue;
     }
