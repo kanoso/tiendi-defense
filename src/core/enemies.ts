@@ -263,7 +263,7 @@ export function collectBounties(game: GameState, level: Level): void {
  */
 function raiseFrom(game: GameState, level: Level, dead: Enemy): Enemy | null {
   const deadType = level.enemyTypes[dead.type];
-  if (deadType.summoned || deadType.raise) return null;
+  if (deadType.summoned || deadType.raise || deadType.bossLike) return null;
   let at: { x: number; y: number } | null = null;
   for (const necromancer of game.enemies) {
     const raise = level.enemyTypes[necromancer.type].raise;

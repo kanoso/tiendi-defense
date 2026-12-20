@@ -178,6 +178,17 @@ describe('the looks of the heart of the abyss enemies', () => {
     }
   });
 
+  it('walks the brood mother and her spiderlings on spider legs, and no other enemy', () => {
+    const legged = Object.entries(ENEMY_STYLE).flatMap(([type, style]) => (style.legs === 'spider' ? [type] : []));
+    expect(legged.sort()).toEqual(['brood_mother', 'spiderling']);
+  });
+
+  it('announces the Lord of the Portal with a line of his own, and every other boss with the usual one', () => {
+    const notices = Object.entries(ENEMY_STYLE).flatMap(([type, style]) => (style.notice ? [type] : []));
+    expect(notices).toEqual(['portal_lord']);
+    expect(ENEMY_STYLE.portal_lord.notice!.length).toBeLessThanOrEqual(70);
+  });
+
   it('treats the Lord of the Portal as a boss wherever bosses look different', () => {
     expect(isBossLike('boss')).toBe(true);
     expect(isBossLike('portal_lord')).toBe(true);

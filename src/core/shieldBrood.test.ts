@@ -73,6 +73,7 @@ function makeLevel(overrides: Partial<Level> = {}): Level {
       raised: { ...enemyBase, maxHp: 50, bounty: 0, summoned: true },
       bones: { ...enemyBase, revive: { hpFraction: 0.5, delayTicks: 60 } },
       walker: { ...enemyBase, speed: 60 },
+      lord: { ...enemyBase, bossLike: true },
     },
     heroTypes: {
       knight: {
@@ -407,6 +408,15 @@ describe('a brood mother', () => {
     expect(spidersOf(game).filter((spider) => spider.mother === second.id)).toHaveLength(1);
   });
 
+  it('leaves boss-like enemies to die for good: a necromancer never raises one, with nothing in its list', () => {
+    const game = fighting(level);
+    place(game, level, 300, 'necro');
+    const lord = place(game, level, 320, 'lord');
+    lord.hp = 0;
+    step(game, level);
+    expect(game.enemies.filter((enemy) => enemy.type === 'raised')).toHaveLength(0);
+  });
+
   it('lays spiderlings that are summoned: a necromancer raises nothing from them', () => {
     const game = fighting(level);
     place(game, level, 300, 'necro');
@@ -499,7 +509,10 @@ describe('the shield bearer, the brood mother and the Lord of the Portal on the 
     expect(lord.maxHp).toBeGreaterThanOrEqual(4 * boss.maxHp);
     expect(lord.stunResist ?? 0).toBeGreaterThan(boss.stunResist ?? 0);
     expect(lord.livesCost).toBeGreaterThan(boss.livesCost);
-    expect(enemyTypes.necromancer.raise!.except).toEqual(expect.arrayContaining(['boss', 'portal_lord']));
+    expect(lord.bossLike).toBe(true);
+    expect(boss.bossLike).toBe(true);
+    const bossLike = Object.entries(enemyTypes).flatMap(([name, type]) => (type.bossLike ? [name] : []));
+    expect(bossLike.sort()).toEqual(['boss', 'portal_lord']);
   });
 });
 

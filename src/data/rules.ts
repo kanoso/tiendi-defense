@@ -56,6 +56,7 @@ const enemyTypes: Record<string, EnemyType> = {
   },
   boss: {
     ...plainEnemy,
+    bossLike: true,
     maxHp: 3800,
     speed: 30,
     bounty: 100,
@@ -169,7 +170,7 @@ const enemyTypes: Record<string, EnemyType> = {
     damage: 6,
     attackIntervalTicks: 60,
     xp: 10,
-    raise: { radius: 100, type: 'raised_skeleton', cooldownTicks: 5 * TICKS_PER_SECOND, except: ['boss', 'portal_lord'] },
+    raise: { radius: 100, type: 'raised_skeleton', cooldownTicks: 5 * TICKS_PER_SECOND, except: [] },
   },
   // Esqueleto alzado: only a necromancer brings one. Weaker than a skeleton, it
   // stays down when killed and pays nothing, so raising them is never a way to farm gold.
@@ -247,6 +248,7 @@ const enemyTypes: Record<string, EnemyType> = {
   // quarter as long.
   portal_lord: {
     ...plainEnemy,
+    bossLike: true,
     maxHp: 15200,
     speed: 12,
     bounty: 500,

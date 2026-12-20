@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { APP_SHORT_NAME, BOSS_NOTICE, ENDING_LINE, endingLine, GAME_SUBTITLE, GAME_TITLE, LORD_NOTICE, SEALED_LINE } from './setting';
+import { MAPS } from '../data/maps';
+import { APP_SHORT_NAME, BOSS_NOTICE, ENDING_LINE, endingLine, GAME_SUBTITLE, GAME_TITLE } from './setting';
 
 describe('the setting', () => {
   it('names the game, with a short name a phone home screen does not cut', () => {
@@ -10,7 +11,8 @@ describe('the setting', () => {
   });
 
   it('keeps its story to single short lines', () => {
-    for (const line of [GAME_SUBTITLE, BOSS_NOTICE, LORD_NOTICE, SEALED_LINE, ...Object.values(ENDING_LINE)]) {
+    const mapLines = MAPS.flatMap((map) => (map.endingLine ? [map.endingLine] : []));
+    for (const line of [GAME_SUBTITLE, BOSS_NOTICE, ...mapLines, ...Object.values(ENDING_LINE)]) {
       expect(line).not.toContain('\n');
       expect(line.length).toBeLessThanOrEqual(70);
     }
@@ -18,11 +20,17 @@ describe('the setting', () => {
 });
 
 describe('the end of the story', () => {
-  it('closes the portal for good when the heart of the abyss is won, and ends every other game as before', () => {
-    expect(endingLine('won', false, 'abyss_heart')).toBe(SEALED_LINE);
-    expect(endingLine('won', false, 'fallen_citadel')).toBe(ENDING_LINE.won);
-    expect(endingLine('lost', false, 'abyss_heart')).toBe(ENDING_LINE.lost);
-    expect(endingLine('lost', true, 'abyss_heart')).toBe(ENDING_LINE.endless);
-    expect(LORD_NOTICE).not.toBe(BOSS_NOTICE);
+  it('ends a won game with the map\'s own line when it has one, and every other game as before', () => {
+    const sealed = 'El portal se cierra.';
+    expect(endingLine('won', false, sealed)).toBe(sealed);
+    expect(endingLine('won', false, undefined)).toBe(ENDING_LINE.won);
+    expect(endingLine('lost', false, sealed)).toBe(ENDING_LINE.lost);
+    expect(endingLine('lost', true, sealed)).toBe(ENDING_LINE.endless);
+  });
+
+  it('gives only the last map a line of its own: the portal closes for good', () => {
+    const withLine = MAPS.filter((map) => map.endingLine !== undefined).map((map) => map.id);
+    expect(withLine).toEqual(['abyss_heart']);
+    expect(MAPS.find((map) => map.id === 'abyss_heart')!.endingLine).toContain('portal');
   });
 });

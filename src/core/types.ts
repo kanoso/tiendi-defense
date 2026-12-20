@@ -55,14 +55,19 @@ export interface EnemyType {
    * is raised from its death. Missing means no.
    */
   summoned?: boolean;
+  /**
+   * A boss: necromancers never raise one, and it arrives, shows and dies as a
+   * boss does on screen. Missing means no.
+   */
+  bossLike?: boolean;
 }
 
 /**
  * When an enemy dies for good within `radius` of a living necromancer that is
  * not stunned and whose spell is ready, the necromancer raises one `type`
  * where it fell, on the same road, and waits `cooldownTicks` before it can
- * again. Never from the kinds in `except`, from summoned enemies or from
- * another raiser. With several ready in reach, the first on the road raises.
+ * again. Never from boss-like enemies, the kinds in `except`, summoned
+ * enemies or another raiser. With several ready in reach, the first on the road raises.
  * Its wait is kept in `Enemy.healCooldownTicks`.
  */
 /** The traits that keep their wait in `Enemy.healCooldownTicks`: an enemy type has at most one. */

@@ -181,7 +181,7 @@ import { dropSavedGame, keepSavedGame } from '../progress/savedGameSync';
 import { listen, soundEventsSince, type Heard } from '../ui/soundEvents';
 import { starRate, victoryTitle } from '../ui/victory';
 import { loadSoundsInBackground, SoundPlayer } from '../ui/SoundPlayer';
-import { BOSS_NOTICE, endingLine, LORD_NOTICE } from '../ui/setting';
+import { BOSS_NOTICE, endingLine } from '../ui/setting';
 import { shiftClear, type Rect } from '../ui/hudLayout';
 import { motionLabel, motionReduced, nextMotion, type MotionChoice } from '../ui/motion';
 import { fitTextToWidth, setColorIfChanged } from '../ui/text';
@@ -1825,7 +1825,7 @@ export class GameScene extends Phaser.Scene {
     this.bossArrivalTick = tick;
     if (this.bossNoticeWave !== this.game_.waveIndex) {
       this.bossNoticeWave = this.game_.waveIndex;
-      this.showNotice(enemyType === 'portal_lord' ? LORD_NOTICE : BOSS_NOTICE);
+      this.showNotice(ENEMY_STYLE[enemyType]?.notice ?? BOSS_NOTICE);
     }
   }
 
@@ -2132,7 +2132,7 @@ export class GameScene extends Phaser.Scene {
     }
     // Brood mothers and their spiderlings walk on spider's legs, under their bodies.
     for (const enemy of this.game_.enemies) {
-      if (enemy.type !== 'brood_mother' && enemy.type !== 'spiderling') continue;
+      if (ENEMY_STYLE[enemy.type]?.legs !== 'spider') continue;
       const at = this.enemyPositions.get(enemy.id);
       if (!at) continue;
       const moving = enemy.stunTicks === 0 && enemy.blockedBy === null;
@@ -2546,7 +2546,7 @@ export class GameScene extends Phaser.Scene {
       this.celebration.start(this.bigTitle, this.reducesMotion(), this.time.now);
     }
     this.celebration.update(this.time.now);
-    const ending = endingLine(game.phase === 'won' ? 'won' : 'lost', endless, this.map.id);
+    const ending = endingLine(game.phase === 'won' ? 'won' : 'lost', endless, this.map.endingLine);
     if (over && this.endLine.text !== ending) this.placeEndLine(ending);
     this.endLine.setVisible(over);
     this.controls.resume.setVisible(this.paused && !over);

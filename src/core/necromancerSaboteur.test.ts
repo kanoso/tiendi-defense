@@ -453,7 +453,7 @@ describe('the necromancer and the saboteur on the real rules', () => {
     expect(raise.radius).toBeGreaterThanOrEqual(90);
     expect(raise.radius).toBeLessThanOrEqual(110);
     expect(raise.cooldownTicks).toBeGreaterThan(0);
-    expect(raise.except).toContain('boss');
+    expect(enemyTypes.boss.bossLike).toBe(true);
     expect(enemyTypes.necromancer.flying).toBe(false);
     // Slow and fragile next to the crowd it follows.
     expect(enemyTypes.necromancer.speed).toBeLessThan(enemyTypes.soldier.speed);

@@ -37,6 +37,8 @@ export interface GameMap {
    * than the campaign's. Missing to keep the campaign's.
    */
   endlessHpGrowth?: number;
+  /** The line under the title when its campaign is won, instead of the usual one. Missing for that. */
+  endingLine?: string;
 }
 
 /** How far outside the world roads start and end, so enemies walk in and out of sight. */
@@ -459,6 +461,8 @@ const abyssHeart: GameMap = {
   name: 'Corazón del Abismo',
   blurb: 'El portal de la Horda: portaescudos que protegen a los suyos, arañas madre que llenan el camino y el Señor del Portal al final.',
   endlessExtras: abyssHeartEndless,
+  // The last map: winning it ends the story.
+  endingLine: 'El portal se cierra. La Horda del Abismo no volverá.',
   endlessHpGrowth: 0.021,
   level: {
     ...sharedRules,

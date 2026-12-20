@@ -1,4 +1,5 @@
 import { clamp, enemyPace, isAlive, type Enemy, type GameState, type Level } from '../core/simulation';
+import { sharedRules } from '../data/rules';
 import type { Tint } from './unitMotion';
 
 // How the frozen pass's enemies show what they do: a ghost is faint until
@@ -98,9 +99,9 @@ const OWN_TINTS: Readonly<Record<string, Tint>> = {
   portal_lord: { fill: false, color: 0xff5a6a },
 };
 
-/** Enemies that arrive, show up and die as bosses do: the boss, and the Lord of the Portal. */
+/** Enemies that arrive, show up and die as bosses do: those the rules mark boss-like (see `EnemyType.bossLike`). */
 export function isBossLike(type: string): boolean {
-  return type === 'boss' || type === 'portal_lord';
+  return sharedRules.enemyTypes[type]?.bossLike === true;
 }
 
 /** Whether enemies of this type are raised by a necromancer, rather than laid or split off. */
