@@ -308,24 +308,42 @@ test.describe('Corazón del Abismo', () => {
 
   test('shield bearers shield the enemies round them, and brood mothers lay spiderlings', async ({ page }) => {
     await openMap(page, 'abyss_heart');
-    // Test setup only: the heroes step off the road, so nothing holds the mother back.
-    await page.evaluate(() => {
-      const game = (window as any).__game.scene.getScene('game').game_;
-      for (const hero of game.heroes) {
-        hero.x = 1400;
-        hero.y = 100;
-        hero.targetX = 1400;
-        hero.targetY = 100;
-      }
-    });
-    await startWave(page, 13);
+    // Every hero is sent up past the fork, off every road, the way a player
+    // would order it, so nothing holds the brood mother back; then the wave
+    // waits until they are there, in game time.
+    const spots = [700, 740, 800, 840].map((x) => ({ x, y: 120 }));
+    await page.evaluate((targets) => {
+      const scene = (window as any).__game.scene.getScene('game');
+      scene.game_.heroes.forEach((hero: any, index: number) =>
+        scene.issue({ type: 'moveHero', heroId: hero.id, x: targets[index].x, y: targets[index].y }),
+      );
+    }, spots);
     await expect
       .poll(
-        () => page.evaluate(() => (window as any).__game.scene.getScene('game').game_.enemies.some((e: any) => (e.shield ?? 0) > 0)),
-        { ...SLOW, message: 'a shielded enemy' },
+        () =>
+          page.evaluate(
+            (targets) =>
+              (window as any).__game.scene
+                .getScene('game')
+                .game_.heroes.every((hero: any, index: number) => Math.hypot(hero.x - targets[index].x, hero.y - targets[index].y) < 4),
+            spots,
+          ),
+        { ...SLOW, message: 'the heroes up past the fork' },
       )
       .toBe(true);
-    await expectEnemy(page, 'spiderling');
+    await startWave(page, 13);
+    // Checked on every frame: a shield may be broken soon after it is given.
+    const shieldedOrSpider = (wanted: 'shield' | 'spiderling') =>
+      page.waitForFunction(
+        (kind) =>
+          (window as any).__game.scene
+            .getScene('game')
+            .game_.enemies.some((e: any) => (kind === 'shield' ? (e.shield ?? 0) > 0 : e.type === 'spiderling')),
+        wanted,
+        { polling: 'raf', timeout: SLOW.timeout },
+      );
+    await shieldedOrSpider('shield');
+    await shieldedOrSpider('spiderling');
   });
 
   test('the Lord of the Portal comes out on the last wave', async ({ page }) => {
