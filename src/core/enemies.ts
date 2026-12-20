@@ -129,18 +129,23 @@ export function shieldWithEnemies(game: GameState, level: Level): void {
     enemy.shieldTicks!--;
     if (enemy.shieldTicks === 0) enemy.shield = 0;
   }
-  for (const bearer of game.enemies) {
+  // Every enemy's spot, worked out once a tick and only if a bearer shields.
+  let positions: { x: number; y: number }[] | null = null;
+  for (let at = 0; at < game.enemies.length; at++) {
+    const bearer = game.enemies[at];
     const aura = level.enemyTypes[bearer.type].shield;
     if (!aura) continue;
     if (bearer.healCooldownTicks > 0) bearer.healCooldownTicks--;
     if (bearer.healCooldownTicks > 0 || bearer.stunTicks > 0 || bearer.hp <= 0) continue;
 
-    const center = enemyPosition(level, bearer);
+    positions ??= game.enemies.map((enemy) => enemyPosition(level, enemy));
+    const center = positions[at];
     const amount = Math.round(aura.amount * waveGrowth(game, level));
     let shielded = false;
-    for (const other of game.enemies) {
+    for (let index = 0; index < game.enemies.length; index++) {
+      const other = game.enemies[index];
       if (other === bearer || other.hp <= 0 || (other.shield ?? 0) > 0) continue;
-      const position = enemyPosition(level, other);
+      const position = positions[index];
       if (length(position.x - center.x, position.y - center.y) > aura.radius) continue;
       other.shield = amount;
       other.shieldTicks = aura.durationTicks;
@@ -159,20 +164,30 @@ export function shieldWithEnemies(game: GameState, level: Level): void {
  */
 export function layBroods(game: GameState, level: Level): void {
   const laid: Enemy[] = [];
+  // Each mother's living young, counted in one pass and only if one is ready to lay.
+  let young: Map<number, number> | null = null;
   for (const mother of game.enemies) {
     const brood = level.enemyTypes[mother.type].brood;
     if (!brood) continue;
     if (mother.healCooldownTicks > 0) mother.healCooldownTicks--;
     if (mother.healCooldownTicks > 0 || mother.stunTicks > 0 || mother.blockedBy !== null || mother.hp <= 0) continue;
-    let alive = 0;
-    for (const other of game.enemies) if (other.mother === mother.id && other.hp > 0) alive++;
-    if (alive >= brood.max) continue;
-    const young = newEnemy(game, level, brood.type, mother.path, Math.max(0, mother.distance - brood.behind), level.enemyTypes[brood.type].speed);
-    young.mother = mother.id;
-    laid.push(young);
+    young ??= countYoung(game.enemies);
+    if ((young.get(mother.id) ?? 0) >= brood.max) continue;
+    const egg = newEnemy(game, level, brood.type, mother.path, Math.max(0, mother.distance - brood.behind), level.enemyTypes[brood.type].speed);
+    egg.mother = mother.id;
+    laid.push(egg);
     mother.healCooldownTicks = brood.intervalTicks;
   }
   if (laid.length > 0) game.enemies.push(...laid);
+}
+
+/** How many living enemies each mother laid, by her id. */
+function countYoung(enemies: readonly Enemy[]): Map<number, number> {
+  const counts = new Map<number, number>();
+  for (const enemy of enemies) {
+    if (enemy.mother !== undefined && enemy.hp > 0) counts.set(enemy.mother, (counts.get(enemy.mother) ?? 0) + 1);
+  }
+  return counts;
 }
 
 /** Runs after enemies moved and attacked, so a stun covers whole ticks. */

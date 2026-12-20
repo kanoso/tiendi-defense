@@ -1,13 +1,22 @@
-import { it } from 'vitest';
+import { expect, it } from 'vitest';
 import { createGame, isOver, step, STEP_MS } from '../src/core/simulation';
 import { coopLevel } from '../src/net/coopLevel';
 import { MAX_PLAYERS, TURN_TICKS } from '../src/net/protocol';
 import { decide, type Bot } from './bots';
 
-// Not a test: a measurement. Run with `npm run balance` (or
+// A measurement with a generous ceiling, kept out of `npm test` because it
+// plays whole late waves. Run with `npm run balance` (or
 // `npx vitest run --config vitest.balance.config.ts tools/serverLoad.report.ts`)
 // to see what the heaviest campaign waves cost the co-op server, which runs
-// this same simulation in Node, TURN_TICKS ticks per 50 ms turn.
+// this same simulation in Node, TURN_TICKS ticks per 50 ms turn. It fails if
+// the worst turn takes more than WORST_TURN_CEILING_MS.
+
+/**
+ * The most a 3-tick turn may take, in ms, of the 50 ms it lasts: far above
+ * what a turn costs today (under 3 ms), so only a real slowdown trips it,
+ * not a busy machine.
+ */
+const WORST_TURN_CEILING_MS = 15;
 
 /** The heaviest late waves of the biggest maps: the most enemies at once. */
 const MEASURED = [
@@ -78,4 +87,5 @@ it.each(MEASURED)('prints what the late waves of $map cost the co-op server', ({
       `  per ${TURN_TICKS}-tick turn: worst ${worstTurn.toFixed(2)} ms of the 50 ms a turn lasts`,
     ].join('\n'),
   );
+  expect(worstTurn).toBeLessThan(WORST_TURN_CEILING_MS);
 });
