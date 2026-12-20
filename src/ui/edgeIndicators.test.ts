@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { edgeArrow, EDGE_INSETS, GATE_MARK_TICKS, showsGateMarks, type EdgeArrow } from './edgeIndicators';
+import { edgeArrow, EDGE_INSETS, GATE_MARK_TICKS, gateMarkSpots, showsGateMarks, type EdgeArrow } from './edgeIndicators';
 
 const SCREEN = { width: 960, height: 540 };
 const view = { x: 200, y: 100 };
@@ -64,5 +64,19 @@ describe('when the gates get arrows', () => {
     expect(showsGateMarks('wave', GATE_MARK_TICKS)).toBe(false);
     expect(showsGateMarks('won', 0)).toBe(false);
     expect(showsGateMarks('lost', 0)).toBe(false);
+  });
+});
+
+describe('gateMarkSpots', () => {
+  const portal = { x: 768, y: 400 };
+  const entries = [portal, { ...portal }, { x: 34, y: 700 }, { x: 1502, y: 700 }];
+
+  it('marks a gate several roads of the wave share once', () => {
+    expect(gateMarkSpots(entries, [0, 1, 2])).toEqual([portal, { x: 34, y: 700 }]);
+    expect(gateMarkSpots(entries, [1, 3])).toEqual([portal, { x: 1502, y: 700 }]);
+  });
+
+  it('skips roads with no gate', () => {
+    expect(gateMarkSpots(entries, [7])).toEqual([]);
   });
 });

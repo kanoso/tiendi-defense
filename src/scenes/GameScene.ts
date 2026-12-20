@@ -198,7 +198,7 @@ import {
 } from '../ui/camera';
 import { EdgeMarks } from '../ui/EdgeMarks';
 import { MinimapView } from '../ui/MinimapView';
-import { showsGateMarks } from '../ui/edgeIndicators';
+import { gateMarkSpots, showsGateMarks } from '../ui/edgeIndicators';
 import { ViewAidRedraws } from '../ui/minimap';
 import { GAME_HEIGHT, GAME_WIDTH } from '../data/rules';
 import { volumeLabel } from '../ui/volume';
@@ -791,10 +791,7 @@ export class GameScene extends Phaser.Scene {
     const game = this.game_;
     // The gates the coming wave uses, before it and as it starts.
     if (showsGateMarks(game.phase, game.waveTick)) {
-      for (const road of this.roadsOfWave(game.waveIndex)) {
-        const entry = this.entries[road];
-        if (entry) marks.add(entry, 'gate');
-      }
+      for (const spot of gateMarkSpots(this.entries, this.roadsOfWave(game.waveIndex))) marks.add(spot, 'gate');
     }
     if (game.phase === 'wave') marks.addEnemies(game.enemies, this.enemyPositions, this.level.paths.length);
     marks.end();
