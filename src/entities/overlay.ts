@@ -27,7 +27,7 @@ import {
 } from './styles';
 import { drawCastEffect, drawZone, type CastEffect } from './abilityEffects';
 import { drawEnemyEffect, SHIELD_BUBBLE_MARGIN, SHIELD_COLOR, type EnemyEffect } from './enemyEffects';
-import { revealRings, sabotageSparks } from './enemyLooks';
+import { isInView, revealRings, sabotageSparks } from './enemyLooks';
 import {
   chainLineAlpha,
   heroShotBolt,
@@ -73,6 +73,8 @@ export interface OverlayView {
   pointer: Point;
   /** Where the middle of each enemy's body is drawn this frame, by enemy id. */
   enemyPositions: ReadonlyMap<number, Point>;
+  /** The part of the world on screen: shield bubbles are only drawn there. */
+  worldView: { x: number; y: number; width: number; height: number };
 }
 
 /**
@@ -307,15 +309,15 @@ function drawHeroMarks(g: Graphics, { game, level, selectedHeroId, spriteShotTyp
   }
 }
 
-function drawEnemyMarks(g: Graphics, { game, enemyPositions }: OverlayView): void {
+function drawEnemyMarks(g: Graphics, { game, enemyPositions, worldView }: OverlayView): void {
   for (const enemy of game.enemies) {
     const position = enemyPositions.get(enemy.id);
     if (!position) continue;
     const style = ENEMY_STYLE[enemy.type];
     const radius = style.radius;
     // A faint gold bubble while a shield bearer's shield covers it.
-    if ((enemy.shield ?? 0) > 0) {
-      const bubble = radius + SHIELD_BUBBLE_MARGIN;
+    const bubble = radius + SHIELD_BUBBLE_MARGIN;
+    if ((enemy.shield ?? 0) > 0 && isInView(worldView, position.x, position.y, bubble)) {
       g.fillStyle(SHIELD_COLOR, 0.12);
       g.fillCircle(position.x, position.y, bubble);
       g.lineStyle(1.5, SHIELD_COLOR, 0.55);

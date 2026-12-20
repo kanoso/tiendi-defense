@@ -124,23 +124,55 @@ export function shieldBroke(before: ShieldMemory, now: number, elapsed: number):
   return before.shield > 0 && now <= 0 && before.ticks > elapsed;
 }
 
+/**
+ * Brings `memory` up to the shield seen now, in place so it makes nothing new
+ * every frame, and says whether a hit broke the one it remembered (see `shieldBroke`).
+ */
+export function trackShield(memory: ShieldMemory, shield: number, ticks: number, elapsed: number): boolean {
+  const broke = shieldBroke(memory, shield, elapsed);
+  memory.shield = shield;
+  memory.ticks = ticks;
+  return broke;
+}
+
+/** Whether (`x`, `y`) is within `margin` px of the part of the world in `view`. */
+export function isInView(
+  view: { x: number; y: number; width: number; height: number },
+  x: number,
+  y: number,
+  margin: number,
+): boolean {
+  return x >= view.x - margin && x <= view.x + view.width + margin && y >= view.y - margin && y <= view.y + view.height + margin;
+}
+
 /** How many legs a spider has on each side of its body. */
 export const SPIDER_LEGS_PER_SIDE = 4;
 /** How many ticks a spider's legs take to step back and forth. */
 const SPIDER_STEP_TICKS = 10;
 const SPIDER_LEG_SWING = 0.35;
+/**
+ * How many ticks apart in their step two spiders with ids one apart are: a
+ * third of a step, so a brood laid in a row does not scuttle in time.
+ */
+const SPIDER_STEP_OFFSET_TICKS = 3;
 
 /**
  * How far each of a spider's legs on one side swings from where it rests, in
  * radians, on `tick`: neighbouring legs step against each other while it walks,
- * still while it stands. From game time and its id alone, so it freezes in a pause.
+ * still while it stands. From game time and its id alone, so it freezes in a
+ * pause. Written into `out`, which a caller drawing every frame keeps, and returned.
  */
-export function spiderLegs(tick: number, enemyId: number, moving: boolean): number[] {
-  return Array.from({ length: SPIDER_LEGS_PER_SIDE }, (_, leg) => {
-    if (!moving) return 0;
-    const phase = ((tick + enemyId * 3) / SPIDER_STEP_TICKS) * Math.PI * 2 + (leg % 2) * Math.PI;
-    return Math.sin(phase) * SPIDER_LEG_SWING;
-  });
+export function spiderLegs(
+  tick: number,
+  enemyId: number,
+  moving: boolean,
+  out: number[] = new Array<number>(SPIDER_LEGS_PER_SIDE),
+): number[] {
+  const step = ((tick + enemyId * SPIDER_STEP_OFFSET_TICKS) / SPIDER_STEP_TICKS) * Math.PI * 2;
+  for (let leg = 0; leg < SPIDER_LEGS_PER_SIDE; leg++) {
+    out[leg] = moving ? Math.sin(step + (leg % 2) * Math.PI) * SPIDER_LEG_SWING : 0;
+  }
+  return out;
 }
 
 /** The colour an enemy is always drawn in when nothing else colours it, or null for its own art. */

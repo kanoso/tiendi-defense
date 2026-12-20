@@ -20,6 +20,7 @@ import {
   waveAt,
   type Command,
   type Enemy,
+  type EnemyType,
   type GameState,
   type Hero,
   type Level,
@@ -95,8 +96,9 @@ import {
   rage,
   rageFlared,
   rageTint,
-  shieldBroke,
+  isInView,
   spiderLegs,
+  trackShield,
   type ShieldMemory,
 } from '../entities/enemyLooks';
 import {
@@ -105,6 +107,7 @@ import {
   drawEnemyEffect,
   drawSpiderLegs,
   SHIELD_BUBBLE_MARGIN,
+  traitPulse,
   healTint,
   popInScale,
   RAGE_FLARE_RADIUS,
@@ -213,6 +216,8 @@ const LEAVE_CONFIRM_MS = 3000;
 
 /** The ring that marks an upgrade while the upgrade sheet has not arrived. */
 const UPGRADE_GLOW_TICKS = 30;
+/** How far a spider's legs reach out from its body, as a share of its radius. */
+const SPIDER_LEG_SPAN = 1.4;
 const UPGRADE_GLOW_COLOR = 0xffde5e;
 
 /** The line of story under the big title at the end of a game. */
@@ -378,6 +383,8 @@ export class GameScene extends Phaser.Scene {
   private towerViews = new Map<number, TowerView>();
   /** Upgrades celebrated by hand while the upgrade sheet has not arrived. */
   private upgradeGlows: { x: number; y: number; tick: number }[] = [];
+  /** Where each frame's spider leg swings are worked out, kept so drawing them makes nothing new. */
+  private readonly legSwings: number[] = [];
   /** The spots still blocked by rocks, and those cleared. Also read by the browser tests. */
   private blockedSpots!: BlockedSpots;
   /** Killed enemies still falling, drawn only. Also read by the browser tests. */
@@ -719,6 +726,7 @@ export class GameScene extends Phaser.Scene {
       enemyEffects: this.enemyEffects,
       pointer: this.pointerInWorld(),
       enemyPositions: this.enemyPositions,
+      worldView: this.cameras.main.worldView,
     });
   }
 
@@ -1641,46 +1649,8 @@ export class GameScene extends Phaser.Scene {
         view.sprite.setAngle(0);
       }
       view.heals = trackHeal(view.heals, enemy.hp, tick);
-      if (view.pulse && type.healAura) {
-        const before = view.pulse.eventTick;
-        view.pulse = trackCooldownRestart(view.pulse, enemy.healCooldownTicks, type.healAura.intervalTicks, tick);
-        if (view.pulse.eventTick !== null && view.pulse.eventTick !== before) {
-          const at = enemyPosition(level, enemy);
-          this.enemyEffects = addEnemyEffect(this.enemyEffects, {
-            kind: 'healPulse',
-            x: at.x,
-            y: at.y,
-            radius: type.healAura.radius,
-            startTick: view.pulse.eventTick,
-          });
-        }
-      }
-      if (view.pulse && type.shield) {
-        const before = view.pulse.eventTick;
-        view.pulse = trackCooldownRestart(view.pulse, enemy.healCooldownTicks, type.shield.intervalTicks, tick);
-        if (view.pulse.eventTick !== null && view.pulse.eventTick !== before) {
-          const at = enemyPosition(level, enemy);
-          this.enemyEffects = addEnemyEffect(this.enemyEffects, {
-            kind: 'shieldPulse',
-            x: at.x,
-            y: at.y,
-            radius: type.shield.radius,
-            startTick: view.pulse.eventTick,
-          });
-        }
-      }
-      const shield = enemy.shield ?? 0;
-      if (shieldBroke(view.shield, shield, tick - this.lastDrawn.tick)) {
-        const at = this.enemyPositions.get(enemy.id) ?? enemyPosition(level, enemy);
-        this.enemyEffects = addEnemyEffect(this.enemyEffects, {
-          kind: 'shieldBreak',
-          x: at.x,
-          y: at.y,
-          radius: style.radius + SHIELD_BUBBLE_MARGIN,
-          startTick: tick,
-        });
-      }
-      view.shield = { shield, ticks: enemy.shieldTicks ?? 0 };
+      this.trackTraitPulse(view, enemy, type, tick);
+      this.trackShieldBreak(view, enemy, style.radius, tick);
       if (enemy.hp < view.hits.hp) {
         // Pushed away from whatever hit it, when that can be told.
         strikes ??= this.strikesSince(this.lastDrawn.tick);
@@ -1829,6 +1799,36 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** A healer's heal or a shield bearer's shields, spotted from its cooldown starting over, play a pulse. */
+  private trackTraitPulse(view: EnemyView, enemy: Enemy, type: EnemyType, tick: number): void {
+    const pulse = traitPulse(type);
+    if (!view.pulse || !pulse) return;
+    const before = view.pulse.eventTick;
+    view.pulse = trackCooldownRestart(view.pulse, enemy.healCooldownTicks, pulse.intervalTicks, tick);
+    if (view.pulse.eventTick === null || view.pulse.eventTick === before) return;
+    const at = enemyPosition(this.level, enemy);
+    this.enemyEffects = addEnemyEffect(this.enemyEffects, {
+      kind: pulse.kind,
+      x: at.x,
+      y: at.y,
+      radius: pulse.radius,
+      startTick: view.pulse.eventTick,
+    });
+  }
+
+  /** A shield a hit broke since the last frame flashes as it goes. */
+  private trackShieldBreak(view: EnemyView, enemy: Enemy, radius: number, tick: number): void {
+    if (!trackShield(view.shield, enemy.shield ?? 0, enemy.shieldTicks ?? 0, tick - this.lastDrawn.tick)) return;
+    const at = this.enemyPositions.get(enemy.id) ?? enemyPosition(this.level, enemy);
+    this.enemyEffects = addEnemyEffect(this.enemyEffects, {
+      kind: 'shieldBreak',
+      x: at.x,
+      y: at.y,
+      radius: radius + SHIELD_BUBBLE_MARGIN,
+      startTick: tick,
+    });
+  }
+
   private createEnemyView(enemy: Enemy): EnemyView {
     const level = this.level;
     const style = ENEMY_STYLE[enemy.type];
@@ -1856,7 +1856,7 @@ export class GameScene extends Phaser.Scene {
       speed: topSpeed(level, enemy),
       livesCost: type.livesCost,
       heals: { hp: enemy.hp, healTick: null },
-      pulse: type.healAura || type.shield ? { cooldown: enemy.healCooldownTicks, eventTick: null } : null,
+      pulse: traitPulse(type) ? { cooldown: enemy.healCooldownTicks, eventTick: null } : null,
       shield: { shield: enemy.shield ?? 0, ticks: enemy.shieldTicks ?? 0 },
       rising: false,
       popTick: null,
@@ -2130,14 +2130,17 @@ export class GameScene extends Phaser.Scene {
     for (const effect of this.enemyEffects) {
       if (effect.kind === 'splitPuff') drawEnemyEffect(this.burstLayer, effect, this.game_.tick);
     }
-    // Brood mothers and their spiderlings walk on spider's legs, under their bodies.
+    // Brood mothers and their spiderlings walk on spider's legs, under their
+    // bodies; only those on screen, give or take their reach.
+    const seen = this.cameras.main.worldView;
     for (const enemy of this.game_.enemies) {
-      if (ENEMY_STYLE[enemy.type]?.legs !== 'spider') continue;
+      const style = ENEMY_STYLE[enemy.type];
+      if (style?.legs !== 'spider') continue;
       const at = this.enemyPositions.get(enemy.id);
-      if (!at) continue;
+      const span = style.radius * SPIDER_LEG_SPAN;
+      if (!at || !isInView(seen, at.x, at.y, span)) continue;
       const moving = enemy.stunTicks === 0 && enemy.blockedBy === null;
-      const span = ENEMY_STYLE[enemy.type].radius * 1.4;
-      drawSpiderLegs(this.burstLayer, at.x, at.y, span, spiderLegs(this.game_.tick, enemy.id, moving));
+      drawSpiderLegs(this.burstLayer, at.x, at.y, span, spiderLegs(this.game_.tick, enemy.id, moving, this.legSwings));
     }
     this.upgradeGlows = this.upgradeGlows.filter((glow) => this.game_.tick - glow.tick < UPGRADE_GLOW_TICKS);
     for (const glow of this.upgradeGlows) {

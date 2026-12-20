@@ -19,6 +19,8 @@ import {
   shieldBroke,
   spiderLegs,
   SPIDER_LEGS_PER_SIDE,
+  trackShield,
+  isInView,
 } from './enemyLooks';
 import { ENEMY_STYLE } from './styles';
 
@@ -221,5 +223,35 @@ describe('the looks of the heart of the abyss enemies', () => {
     expect(spiderLegs(3, 7, false)).toEqual(spiderLegs(9, 7, false));
     // Spiders side by side do not step in time.
     expect(spiderLegs(5, 7, true)).not.toEqual(spiderLegs(5, 8, true));
+  });
+});
+
+describe('drawing only what is on screen, without new garbage every frame', () => {
+  it('writes a spider\'s legs into the buffer it is given', () => {
+    const buffer = [9, 9, 9, 9];
+    expect(spiderLegs(5, 7, true, buffer)).toBe(buffer);
+    expect(buffer).toEqual(spiderLegs(5, 7, true));
+    spiderLegs(5, 7, false, buffer);
+    expect(buffer).toEqual([0, 0, 0, 0]);
+  });
+
+  it('remembers a shield in place, and says when a hit broke it', () => {
+    const memory = { shield: 30, ticks: 200 };
+    expect(trackShield(memory, 20, 199, 1)).toBe(false);
+    expect(memory).toEqual({ shield: 20, ticks: 199 });
+    expect(trackShield(memory, 0, 0, 1)).toBe(true);
+    expect(memory).toEqual({ shield: 0, ticks: 0 });
+    // Ran out on time: no flash.
+    const fading = { shield: 30, ticks: 1 };
+    expect(trackShield(fading, 0, 0, 1)).toBe(false);
+  });
+
+  it('tells what is in view, give or take a margin', () => {
+    const view = { x: 100, y: 50, width: 960, height: 540 };
+    expect(isInView(view, 500, 300, 40)).toBe(true);
+    expect(isInView(view, 70, 300, 40)).toBe(true);
+    expect(isInView(view, 50, 300, 40)).toBe(false);
+    expect(isInView(view, 500, 50 + 540 + 39, 40)).toBe(true);
+    expect(isInView(view, 500, 50 + 540 + 41, 40)).toBe(false);
   });
 });

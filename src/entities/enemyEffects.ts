@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { EnemyType } from '../core/simulation';
 import { HEAL_COLOR } from './styles';
 import { deathPose, type FallPose, type Tint } from './unitMotion';
 
@@ -90,6 +91,28 @@ export const SHIELD_BUBBLE_MARGIN = 6;
 export const SHIELD_BREAK_REACH = 14;
 const SHIELD_SHARDS = 6;
 
+/** The pulse an enemy's trait plays each time it acts: a healer's heal or a shield bearer's shields. */
+export interface TraitPulse {
+  kind: 'healPulse' | 'shieldPulse';
+  radius: number;
+  /** Ticks its cooldown starts over at, to date the pulse from what is left (see `trackCooldownRestart`). */
+  intervalTicks: number;
+}
+
+const traitPulses = new WeakMap<EnemyType, TraitPulse | null>();
+
+/** The pulse enemies of `type` play, or null for none. The same object every time for a type. */
+export function traitPulse(type: EnemyType): TraitPulse | null {
+  let pulse = traitPulses.get(type);
+  if (pulse === undefined) {
+    if (type.healAura) pulse = { kind: 'healPulse', radius: type.healAura.radius, intervalTicks: type.healAura.intervalTicks };
+    else if (type.shield) pulse = { kind: 'shieldPulse', radius: type.shield.radius, intervalTicks: type.shield.intervalTicks };
+    else pulse = null;
+    traitPulses.set(type, pulse);
+  }
+  return pulse;
+}
+
 /** A raised skeleton's grave light: how far it reaches, and its colours. */
 export const RAISE_RADIUS = 22;
 const RAISE_COLOR = 0xa070ff;
@@ -131,6 +154,18 @@ export function activeEnemyEffects(list: readonly EnemyEffect[], tick: number): 
 }
 
 const SPIDER_LEG_COLOR = 0x1e1426;
+// A leg's shape, as shares of how far it reaches (`span`): it rises from the
+// body to a knee part of the way out, then comes down to a foot below it.
+/** How wide each line of a leg is, and never thinner than the minimum, in px. */
+const LEG_WIDTH = 1 / 8;
+const LEG_MIN_WIDTH = 1.5;
+/** How far the legs on one side fan out, from the front one to the back one, in radians. */
+const LEG_FAN = 1.6;
+const KNEE_REACH = 0.6;
+const KNEE_RISE = 0.25;
+const KNEE_SWAY = 0.35;
+const FOOT_DROP_SHARE = 0.3;
+const FOOT_SWAY = 0.4;
 
 /**
  * A spider's legs, drawn under its body: `swings` (see `spiderLegs`) from
@@ -144,20 +179,22 @@ export function drawSpiderLegs(
   span: number,
   swings: readonly number[],
 ): void {
-  g.lineStyle(Math.max(1.5, span / 8), SPIDER_LEG_COLOR, 0.95);
+  g.lineStyle(Math.max(LEG_MIN_WIDTH, span * LEG_WIDTH), SPIDER_LEG_COLOR, 0.95);
   const count = swings.length;
-  for (const side of [-1, 1]) {
-    swings.forEach((swing, leg) => {
+  for (let side = -1; side <= 1; side += 2) {
+    for (let leg = 0; leg < count; leg++) {
       // Spread from pointing forward to pointing back, then bent down at the knee.
-      const rest = ((leg + 0.5) / count - 0.5) * 1.6;
-      const angle = rest + swing * side;
-      const kneeX = x + side * Math.cos(angle) * span * 0.6;
-      const kneeY = y - Math.abs(span * 0.25) + Math.sin(angle) * span * 0.35;
-      const footX = x + side * Math.cos(angle) * span;
-      const footY = y + span * 0.3 + Math.sin(angle) * span * 0.4;
+      const rest = ((leg + 0.5) / count - 0.5) * LEG_FAN;
+      const angle = rest + swings[leg] * side;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const kneeX = x + side * cos * span * KNEE_REACH;
+      const kneeY = y - span * KNEE_RISE + sin * span * KNEE_SWAY;
+      const footX = x + side * cos * span;
+      const footY = y + span * FOOT_DROP_SHARE + sin * span * FOOT_SWAY;
       g.lineBetween(x, y, kneeX, kneeY);
       g.lineBetween(kneeX, kneeY, footX, footY);
-    });
+    }
   }
 }
 
