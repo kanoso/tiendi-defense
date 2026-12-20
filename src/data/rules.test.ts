@@ -15,6 +15,10 @@ const NEW_ENEMIES = [
   'necromancer',
   'raised_skeleton',
   'saboteur',
+  'shield_bearer',
+  'brood_mother',
+  'spiderling',
+  'portal_lord',
 ];
 
 describe('the enemies with traits of their own', () => {

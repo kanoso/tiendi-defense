@@ -1,4 +1,5 @@
 import type { Shot } from '../core/simulation';
+import { isBossLike } from './enemyLooks';
 import { TOWER_FOOT } from './styles';
 import { FOOT_DROP } from './units';
 
@@ -503,7 +504,7 @@ export function towerUpgradeSpawns(spot: { x: number; y: number }): FxSpawn[] {
  * their kind does (a puff for most).
  */
 export function enemyDeathFx(enemyType: string, cause: DeathCause = null): readonly FxUse[] {
-  if (enemyType === 'boss') return BOSS_DEATH_FX;
+  if (isBossLike(enemyType)) return BOSS_DEATH_FX;
   if (cause === 'frozen') return SHATTER_DEATH_FX;
   if (cause === 'burn') return BURN_DEATH_FX;
   return ENEMY_KIND_DEATH_FX[enemyType] ?? ENEMY_DEATH_FX;

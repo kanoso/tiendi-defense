@@ -58,11 +58,12 @@ export function trackCooldownRestart(
   return { cooldown, eventTick: kept };
 }
 
-export type EnemyEffectKind = 'healPulse' | 'splitPuff' | 'rageFlare' | 'raise';
+export type EnemyEffectKind = 'healPulse' | 'splitPuff' | 'rageFlare' | 'raise' | 'shieldPulse' | 'shieldBreak';
 
 /**
  * A moment drawn on the map: a shaman's heal, a zombie bursting, a berserker
- * enraging or a necromancer raising a skeleton. Drawn only.
+ * enraging, a necromancer raising a skeleton, a shield bearer shielding those
+ * round him or a shield breaking. Drawn only.
  */
 export interface EnemyEffect {
   kind: EnemyEffectKind;
@@ -72,7 +73,22 @@ export interface EnemyEffect {
   startTick: number;
 }
 
-export const ENEMY_EFFECT_TICKS: Record<EnemyEffectKind, number> = { healPulse: 30, splitPuff: 36, rageFlare: 24, raise: 40 };
+export const ENEMY_EFFECT_TICKS: Record<EnemyEffectKind, number> = {
+  healPulse: 30,
+  splitPuff: 36,
+  rageFlare: 24,
+  raise: 40,
+  shieldPulse: 30,
+  shieldBreak: 16,
+};
+
+/** The gold of a shield bearer's shields: the bubble, his pulse and a shield breaking. */
+export const SHIELD_COLOR = 0xffd36b;
+/** How far a shield's bubble stands out from the body it covers. */
+export const SHIELD_BUBBLE_MARGIN = 6;
+/** How far a breaking shield's shards fly out past its bubble. */
+export const SHIELD_BREAK_REACH = 14;
+const SHIELD_SHARDS = 6;
 
 /** A raised skeleton's grave light: how far it reaches, and its colours. */
 export const RAISE_RADIUS = 22;
@@ -114,6 +130,37 @@ export function activeEnemyEffects(list: readonly EnemyEffect[], tick: number): 
   return list.filter((effect) => tick >= effect.startTick && tick - effect.startTick < ENEMY_EFFECT_TICKS[effect.kind]);
 }
 
+const SPIDER_LEG_COLOR = 0x1e1426;
+
+/**
+ * A spider's legs, drawn under its body: `swings` (see `spiderLegs`) from
+ * front to back on each side of the body centred on (`x`, `y`), reaching
+ * `span` px out to either side.
+ */
+export function drawSpiderLegs(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  span: number,
+  swings: readonly number[],
+): void {
+  g.lineStyle(Math.max(1.5, span / 8), SPIDER_LEG_COLOR, 0.95);
+  const count = swings.length;
+  for (const side of [-1, 1]) {
+    swings.forEach((swing, leg) => {
+      // Spread from pointing forward to pointing back, then bent down at the knee.
+      const rest = ((leg + 0.5) / count - 0.5) * 1.6;
+      const angle = rest + swing * side;
+      const kneeX = x + side * Math.cos(angle) * span * 0.6;
+      const kneeY = y - Math.abs(span * 0.25) + Math.sin(angle) * span * 0.35;
+      const footX = x + side * Math.cos(angle) * span;
+      const footY = y + span * 0.3 + Math.sin(angle) * span * 0.4;
+      g.lineBetween(x, y, kneeX, kneeY);
+      g.lineBetween(kneeX, kneeY, footX, footY);
+    });
+  }
+}
+
 const PUFF_COLOR = 0xd9e2c4;
 const PUFF_SHADE = 0x6f7a5a;
 const PUFF_BLOBS = 9;
@@ -143,6 +190,27 @@ export function drawEnemyEffect(g: Phaser.GameObjects.Graphics, effect: EnemyEff
       const x = effect.x + (i - 1.5) * effect.radius * 0.45;
       const y = effect.y - effect.radius * (0.3 + 1.6 * t) - (i % 2) * 6;
       g.fillCircle(x, y, 3 * fade + 1);
+    }
+    return;
+  }
+  if (effect.kind === 'shieldPulse') {
+    // A gold ring grows from the bearer out to the edge of his reach.
+    const radius = effect.radius * (0.25 + 0.75 * Math.sqrt(t));
+    g.fillStyle(SHIELD_COLOR, 0.1 * fade);
+    g.fillCircle(effect.x, effect.y, radius);
+    g.lineStyle(2, SHIELD_COLOR, 0.8 * fade);
+    g.strokeCircle(effect.x, effect.y, radius);
+    return;
+  }
+  if (effect.kind === 'shieldBreak') {
+    // The bubble flashes white and its shards fly off.
+    g.lineStyle(3, 0xffffff, 0.9 * fade);
+    g.strokeCircle(effect.x, effect.y, effect.radius * (1 + 0.3 * t));
+    g.fillStyle(SHIELD_COLOR, 0.95 * fade);
+    for (let i = 0; i < SHIELD_SHARDS; i++) {
+      const angle = (i / SHIELD_SHARDS) * Math.PI * 2 + 0.4;
+      const reach = effect.radius + SHIELD_BREAK_REACH * t;
+      g.fillRect(effect.x + Math.cos(angle) * reach - 2, effect.y + Math.sin(angle) * reach - 2, 4, 4);
     }
     return;
   }

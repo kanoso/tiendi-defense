@@ -83,11 +83,64 @@ export function rageFlared(before: number, now: number): boolean {
 // the raised skeleton is the skeleton with a green glow, and the saboteur is
 // the runner blackened with soot.
 
+// The heart of the abyss's in the same way: the shield bearer is the armored
+// warrior in gold, the brood mother the big zombie in dark violet, her
+// spiderlings tiny zombies in a paler violet, and the Lord of the Portal the
+// boss in crimson.
+
 const OWN_TINTS: Readonly<Record<string, Tint>> = {
   necromancer: { fill: false, color: 0xc49cff },
   raised_skeleton: { fill: false, color: 0xa8ffa0 },
   saboteur: { fill: false, color: 0x9c8c7c },
+  shield_bearer: { fill: false, color: 0xffd36b },
+  brood_mother: { fill: false, color: 0x8a5cc8 },
+  spiderling: { fill: false, color: 0xd2a8ff },
+  portal_lord: { fill: false, color: 0xff5a6a },
 };
+
+/** Enemies that arrive, show up and die as bosses do: the boss, and the Lord of the Portal. */
+export function isBossLike(type: string): boolean {
+  return type === 'boss' || type === 'portal_lord';
+}
+
+/** Whether enemies of this type are raised by a necromancer, rather than laid or split off. */
+export function isRaisedType(level: Level, type: string): boolean {
+  return Object.values(level.enemyTypes).some((other) => other.raise?.type === type);
+}
+
+/** What an enemy's view remembers of its shield last frame. */
+export interface ShieldMemory {
+  shield: number;
+  ticks: number;
+}
+
+/**
+ * Whether a shield seen last frame was broken by a hit since, `elapsed` ticks
+ * later: it is gone while it still had ticks left to last. One that ran out of
+ * time goes quietly.
+ */
+export function shieldBroke(before: ShieldMemory, now: number, elapsed: number): boolean {
+  return before.shield > 0 && now <= 0 && before.ticks > elapsed;
+}
+
+/** How many legs a spider has on each side of its body. */
+export const SPIDER_LEGS_PER_SIDE = 4;
+/** How many ticks a spider's legs take to step back and forth. */
+const SPIDER_STEP_TICKS = 10;
+const SPIDER_LEG_SWING = 0.35;
+
+/**
+ * How far each of a spider's legs on one side swings from where it rests, in
+ * radians, on `tick`: neighbouring legs step against each other while it walks,
+ * still while it stands. From game time and its id alone, so it freezes in a pause.
+ */
+export function spiderLegs(tick: number, enemyId: number, moving: boolean): number[] {
+  return Array.from({ length: SPIDER_LEGS_PER_SIDE }, (_, leg) => {
+    if (!moving) return 0;
+    const phase = ((tick + enemyId * 3) / SPIDER_STEP_TICKS) * Math.PI * 2 + (leg % 2) * Math.PI;
+    return Math.sin(phase) * SPIDER_LEG_SWING;
+  });
+}
 
 /** The colour an enemy is always drawn in when nothing else colours it, or null for its own art. */
 export function enemyTint(type: string): Tint | null {

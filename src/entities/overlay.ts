@@ -26,7 +26,7 @@ import {
   STUN_COLOR,
 } from './styles';
 import { drawCastEffect, drawZone, type CastEffect } from './abilityEffects';
-import { drawEnemyEffect, type EnemyEffect } from './enemyEffects';
+import { drawEnemyEffect, SHIELD_BUBBLE_MARGIN, SHIELD_COLOR, type EnemyEffect } from './enemyEffects';
 import { revealRings, sabotageSparks } from './enemyLooks';
 import {
   chainLineAlpha,
@@ -313,6 +313,14 @@ function drawEnemyMarks(g: Graphics, { game, enemyPositions }: OverlayView): voi
     if (!position) continue;
     const style = ENEMY_STYLE[enemy.type];
     const radius = style.radius;
+    // A faint gold bubble while a shield bearer's shield covers it.
+    if ((enemy.shield ?? 0) > 0) {
+      const bubble = radius + SHIELD_BUBBLE_MARGIN;
+      g.fillStyle(SHIELD_COLOR, 0.12);
+      g.fillCircle(position.x, position.y, bubble);
+      g.lineStyle(1.5, SHIELD_COLOR, 0.55);
+      g.strokeCircle(position.x, position.y, bubble);
+    }
     if (enemy.stunTicks > 0) {
       g.lineStyle(3, STUN_COLOR, 0.95);
       g.strokeCircle(position.x, position.y, radius + 3);

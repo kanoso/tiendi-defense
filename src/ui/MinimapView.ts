@@ -8,6 +8,7 @@ import {
   VIEW_AID_ENEMY_COLOR,
   VIEW_AID_PANEL_COLOR,
 } from '../entities/styles';
+import { isBossLike } from '../entities/enemyLooks';
 import type { Size, View } from './camera';
 import { fromMinimap, insideMinimap, minimapLayout, minimapViewRect, toMinimap, type MinimapLayout } from './minimap';
 
@@ -86,7 +87,7 @@ export class MinimapView {
     for (const enemy of game.enemies) {
       const at = positions.get(enemy.id);
       if (!at) continue;
-      const boss = enemy.type === 'boss';
+      const boss = isBossLike(enemy.type);
       g.fillStyle(boss ? BOSS_COLOR : ENEMY_COLOR, 1);
       const size = boss ? 4 : 2;
       g.fillRect(left + at.x * scale - size / 2, top + at.y * scale - size / 2, size, size);

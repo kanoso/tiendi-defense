@@ -214,3 +214,12 @@ describe('a skeleton raised by a necromancer', () => {
     expect(activeEnemyEffects([effect], 100 + ENEMY_EFFECT_TICKS.raise)).toHaveLength(0);
   });
 });
+
+describe('shields', () => {
+  it('play a pulse when a shield bearer shields and a flash when a shield breaks, both brief', () => {
+    expect(ENEMY_EFFECT_TICKS.shieldPulse).toBeGreaterThan(0);
+    expect(ENEMY_EFFECT_TICKS.shieldPulse).toBeLessThanOrEqual(40);
+    expect(ENEMY_EFFECT_TICKS.shieldBreak).toBeGreaterThan(0);
+    expect(ENEMY_EFFECT_TICKS.shieldBreak).toBeLessThan(ENEMY_EFFECT_TICKS.shieldPulse);
+  });
+});
