@@ -138,9 +138,9 @@ describe('the blocked spots of every map', () => {
   for (const map of MAPS) {
     const slots = map.level.buildSlots;
     const blocked = slots.filter((slot) => slot.clearCost !== undefined);
-    // A map larger than the screen has room for more of both.
+    // A map larger than the screen has room for more of both, and the largest for more open ones still.
     const scrolls = map.level.width > GAME_WIDTH || map.level.height > GAME_HEIGHT;
-    const [openCount, blockedCount] = scrolls ? [12, 6] : [8, 4];
+    const [openCount, blockedCount] = map.id === 'abyss_heart' ? [14, 6] : scrolls ? [12, 6] : [8, 4];
 
     it(`${map.name}: ${blockedCount} spots to clear, after the ${openCount} open slots, dearer each time`, () => {
       expect(slots).toHaveLength(openCount + blockedCount);
@@ -175,12 +175,13 @@ describe('the blocked spots of every map', () => {
     });
   }
 
-  it('include the four maps built around them', () => {
+  it('include the five maps built around them', () => {
     expect(MAPS.filter((map) => map.level.towerBranches === true).map((map) => map.id)).toEqual([
       'swamp',
       'fortress',
       'frozen_pass',
       'fallen_citadel',
+      'abyss_heart',
     ]);
   });
 });

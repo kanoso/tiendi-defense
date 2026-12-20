@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createPath, pointAt } from '../core/path';
 import { GAME_HEIGHT, GAME_WIDTH } from '../data/rules';
-import { MAPS } from '../data/maps';
+import { findMap, MAPS } from '../data/maps';
 import { FX_SHEETS } from './heroFx';
 import {
   ARRIVAL_DARK_TICKS,
@@ -38,18 +38,30 @@ describe('entryPoint', () => {
     expect(entry.facing).toBe(-1);
   });
 
-  it('is on every road of every map, inside the screen, near the edge it comes from', () => {
+  it('is on every road of every map, inside its world, near the edge it comes from', () => {
     for (const map of MAPS) {
-      for (const road of map.level.paths) {
-        const entry = entryPoint(road, SCREEN);
+      const world = map.level;
+      for (const road of world.paths) {
+        const start = road.points[0];
+        // The heart of the abyss's portal roads start inside the world: their gate is the portal.
+        if (start.x >= 0 && start.x <= world.width && start.y >= 0 && start.y <= world.height) continue;
+        const entry = entryPoint(road, world);
         const at = pointAt(road, entry.distance);
         expect(entry.x).toBeCloseTo(at.x, 5);
         expect(entry.y).toBeCloseTo(at.y, 5);
         expect(entry.x).toBeGreaterThanOrEqual(ENTRY_INSET - 1);
-        expect(entry.x).toBeLessThanOrEqual(GAME_WIDTH - ENTRY_INSET + 1);
-        const edge = Math.min(entry.x, GAME_WIDTH - entry.x, entry.y, GAME_HEIGHT - entry.y);
+        expect(entry.x).toBeLessThanOrEqual(world.width - ENTRY_INSET + 1);
+        const edge = Math.min(entry.x, world.width - entry.x, entry.y, world.height - entry.y);
         expect(edge, `${map.id}`).toBeLessThanOrEqual(ENTRY_INSET + 1);
       }
+    }
+  });
+
+  it('is where the road starts when it starts at a portal inside the world', () => {
+    const abyss = findMap('abyss_heart');
+    for (const road of abyss.level.paths.slice(0, 2)) {
+      const entry = entryPoint(road, abyss.level);
+      expect(entry).toMatchObject({ x: road.points[0].x, y: road.points[0].y, distance: 0 });
     }
   });
 });

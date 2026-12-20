@@ -270,6 +270,67 @@ describe('hashState', () => {
     });
   });
 
+  describe('on the heart of the abyss, with shields soaking up damage and brood mothers laying spiderlings', () => {
+    const abyss: Level = { ...findMap('abyss_heart').level, startingGold: 6000 };
+
+    function playAbyss(seed: number): { game: GameState; shields: number; spiderlings: number } {
+      const game = createGame(abyss, seed);
+      // The thirteenth wave brings both of its enemies.
+      game.waveIndex = 12;
+      const shields = new Set<number>();
+      const spiderlings = new Set<number>();
+      for (let tick = 0; tick < 3600; tick++) {
+        const commands: Command[] = [];
+        if (game.phase === 'preparing') commands.push({ type: 'startWave' });
+        if (tick === 5) {
+          for (const slot of [0, 1, 2, 3]) commands.push({ type: 'buildTower', slot, tower: 'archery' });
+          commands.push({ type: 'buildTower', slot: 4, tower: 'cannon' }, { type: 'buildTower', slot: 6, tower: 'arcane' });
+        }
+        if (tick === 6 || tick === 7) for (const slot of [0, 1, 2, 3, 4, 6]) commands.push({ type: 'upgradeTower', slot });
+        if (tick === 600) commands.push({ type: 'moveHero', heroId: 1, x: 700, y: 250 });
+        step(game, abyss, commands);
+        for (const enemy of game.enemies) {
+          if ((enemy.shield ?? 0) > 0) shields.add(enemy.id);
+          if (enemy.type === 'spiderling') spiderlings.add(enemy.id);
+        }
+      }
+      return { game, shields: shields.size, spiderlings: spiderlings.size };
+    }
+
+    let first: ReturnType<typeof playAbyss> | null = null;
+    const firstAbyss = () => (first ??= playAbyss(4));
+
+    it('shields enemies and lays spiderlings along the way', () => {
+      expect(firstAbyss().shields).toBeGreaterThan(0);
+      expect(firstAbyss().spiderlings).toBeGreaterThan(0);
+    });
+
+    it('gives the same hash for the same seed and commands', () => {
+      const again = playAbyss(4);
+      expect(hashState(again.game)).toBe(hashState(firstAbyss().game));
+      expect(again.game).toEqual(firstAbyss().game);
+    });
+
+    it('differs when the luck differs', () => {
+      expect(hashState(playAbyss(5).game)).not.toBe(hashState(firstAbyss().game));
+    });
+
+    it('survives the state being sent as text mid-wave, shields and broods included, and plays on the same', () => {
+      const game = createGame(abyss, 6);
+      game.waveIndex = 12;
+      step(game, abyss, [{ type: 'startWave' }, { type: 'buildTower', slot: 0, tower: 'archery' }]);
+      for (let tick = 0; tick < 1400; tick++) step(game, abyss);
+      expect(game.enemies.some((enemy) => enemy.mother !== undefined)).toBe(true);
+      const copy = JSON.parse(JSON.stringify(game)) as GameState;
+      expect(hashState(copy)).toBe(hashState(game));
+      for (let i = 0; i < 600; i++) {
+        step(game, abyss);
+        step(copy, abyss);
+      }
+      expect(hashState(copy)).toBe(hashState(game));
+    });
+  });
+
   it('survives the state being sent as text and read back', () => {
     const game = play(5, 800);
     const copy = JSON.parse(JSON.stringify(game)) as GameState;

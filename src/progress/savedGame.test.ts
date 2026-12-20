@@ -60,7 +60,7 @@ describe('a saved game', () => {
 });
 
 describe('a saved game on the newest maps', () => {
-  for (const mapId of ['swamp', 'fortress', 'frozen_pass', 'fallen_citadel']) {
+  for (const mapId of ['swamp', 'fortress', 'frozen_pass', 'fallen_citadel', 'abyss_heart']) {
     for (const mode of ['campaign', 'endless'] as const) {
       it(`${mapId} ${mode}: reads back as saved, specialized towers and cleared spots included, and plays on the same`, () => {
         const level = playerLevel(mapId, 'hard', mode, {});
@@ -145,6 +145,53 @@ describe('a saved game on the newest maps', () => {
       for (let tick = 0; tick < 1200; tick++) step(copy, level);
     }
     expect(resumed).toEqual(game);
+  });
+
+  it('reads back a game saved on the heart of the abyss after its shield bearers and brood mothers, and plays on the same', () => {
+    const level = playerLevel('abyss_heart', 'normal', 'campaign', {});
+    const game = createGame(level, 8);
+    game.gold = 8000;
+    // As if the first twelve waves had been played, with lives to spare: the thirteenth brings both of its enemies.
+    game.waveIndex = 12;
+    game.lives = 400;
+    const towers = [0, 1, 2, 3, 4, 5, 6, 7];
+    step(game, level, towers.map((slot) => ({ type: 'buildTower' as const, slot, tower: slot % 3 === 0 ? 'arcane' : 'archery' })));
+    for (let upgrade = 0; upgrade < 2; upgrade++) step(game, level, towers.map((slot) => ({ type: 'upgradeTower' as const, slot })));
+    step(game, level, [{ type: 'startWave' }]);
+    const seen = new Set<string>();
+    let shielded = false;
+    for (let tick = 0; tick < 60 * 300 && game.phase === 'wave'; tick++) {
+      step(game, level);
+      for (const enemy of game.enemies) seen.add(enemy.type);
+      shielded ||= game.enemies.some((enemy) => (enemy.shield ?? 0) > 0);
+    }
+    expect(game.phase).toBe('preparing');
+    expect(seen.has('shield_bearer') && seen.has('brood_mother') && seen.has('spiderling')).toBe(true);
+    expect(shielded).toBe(true);
+    // Nobody is left on the road by the break: the save holds no shield, no egg and no brood.
+    expect(game.enemies).toEqual([]);
+
+    const saved = makeSavedGame({ gameId: 'abyss-13', mapId: 'abyss_heart', difficulty: 'normal', mode: 'campaign', state: game });
+    expect(describeSavedGame(saved)).toBe('Corazón del Abismo · Normal · oleada 14/50');
+    const back = parseSavedGame(roundTrip(saved));
+    expect(back).toEqual(saved);
+    const resumed = back!.state;
+    for (const copy of [game, resumed]) {
+      step(copy, level, [{ type: 'startWave' }]);
+      for (let tick = 0; tick < 1500; tick++) step(copy, level);
+    }
+    expect(resumed).toEqual(game);
+  });
+
+  it('turns down a game saved mid-wave with shields or spiderlings on the road', () => {
+    const level = playerLevel('abyss_heart', 'normal', 'campaign', {});
+    const game = createGame(level, 8);
+    game.waveIndex = 12;
+    step(game, level, [{ type: 'startWave' }]);
+    for (let tick = 0; tick < 1200; tick++) step(game, level);
+    expect(game.enemies.length).toBeGreaterThan(0);
+    const saved = makeSavedGame({ gameId: 'abyss-mid', mapId: 'abyss_heart', difficulty: 'normal', mode: 'campaign', state: game });
+    expect(parseSavedGame(roundTrip(saved))).toBeNull();
   });
 
   it('reads back a game saved on the frozen pass after its ghosts and berserkers, and plays on the same', () => {

@@ -2,6 +2,8 @@ import { createPath } from '../core/path';
 import type { Level } from '../core/simulation';
 import type { EndlessGroup } from '../core/waves';
 import {
+  abyssHeartEndless,
+  abyssHeartWaves,
   fallenCitadelEndless,
   fallenCitadelWaves,
   fortressEndless,
@@ -429,8 +431,91 @@ const fallenCitadel: GameMap = {
   },
 };
 
+/** The heart of the abyss's world: the largest, about two and a half screens. The view scrolls over it. */
+const ABYSS_WORLD = { width: 1536, height: 864 };
+const ABYSS_EDGE = offscreen(ABYSS_WORLD);
+
+/** The Horde's portal, a little above the middle of the world: the only road start inside a world. */
+const ABYSS_PORTAL = { x: 768, y: 400 };
+
+// Out of the portal the road runs north to a fork, where it splits west and
+// east. Each half comes back down its side of the world, takes in the road
+// from the gate on that side at a plaza, and leaves by its own exit at the
+// bottom corner. The two halves mirror each other and never meet again.
+const ABYSS_FORK = { x: 768, y: 250 };
+const WEST_JOIN = { x: 600, y: 560 };
+const EAST_JOIN = { x: 936, y: 560 };
+const WEST_DESCENT = [WEST_JOIN, { x: 600, y: 720 }, { x: 250, y: 720 }, { x: 250, y: ABYSS_EDGE.bottom }];
+const EAST_DESCENT = [EAST_JOIN, { x: 936, y: 720 }, { x: 1286, y: 720 }, { x: 1286, y: ABYSS_EDGE.bottom }];
+
+/**
+ * The Horde's own portal, on the largest world: two roads out of the portal
+ * near the middle, fork west and east, and two gates on the sides whose roads
+ * join them on the way down to two exits. The last map; the Lord of the
+ * Portal waits at the end of it. Shield bearers and brood mothers.
+ */
+const abyssHeart: GameMap = {
+  id: 'abyss_heart',
+  name: 'Corazón del Abismo',
+  blurb: 'El portal de la Horda: portaescudos que protegen a los suyos, arañas madre que llenan el camino y el Señor del Portal al final.',
+  endlessExtras: abyssHeartEndless,
+  endlessHpGrowth: 0.036,
+  level: {
+    ...sharedRules,
+    ...ABYSS_WORLD,
+    towerBranches: true,
+    // Two halves to hold from the first waves.
+    startingGold: 200,
+    waveHpGrowth: 0.033,
+    waves: abyssHeartWaves,
+    paths: [
+      // Out of the portal, west.
+      createPath([ABYSS_PORTAL, ABYSS_FORK, { x: 600, y: 250 }, ...WEST_DESCENT]),
+      // Out of the portal, east.
+      createPath([ABYSS_PORTAL, ABYSS_FORK, { x: 936, y: 250 }, ...EAST_DESCENT]),
+      // West gate.
+      createPath([{ x: ABYSS_EDGE.left, y: 180 }, { x: 380, y: 180 }, { x: 380, y: 560 }, ...WEST_DESCENT]),
+      // East gate.
+      createPath([{ x: ABYSS_EDGE.right, y: 180 }, { x: 1156, y: 180 }, { x: 1156, y: 560 }, ...EAST_DESCENT]),
+    ],
+    heroes: [
+      { type: 'warrior', x: 600, y: 640 },
+      { type: 'archer', x: 768, y: 520 },
+      { type: 'mage', x: 936, y: 640 },
+      { type: 'support', x: 768, y: 640 },
+    ],
+    buildSlots: [
+      // Beside the portal's road, reaching the stem, the fork and a side; and
+      // in the bends by each plaza, over the roads every enemy on that side walks.
+      { x: 684, y: 330 },
+      { x: 520, y: 640 },
+      { x: 1016, y: 640 },
+      { x: 852, y: 330 },
+      { x: 680, y: 640 },
+      { x: 856, y: 640 },
+      { x: 684, y: 480 },
+      { x: 852, y: 480 },
+      // Further out: between the gate roads and the portal's, by the exits and
+      // by the gates.
+      { x: 460, y: 300 },
+      { x: 1076, y: 300 },
+      { x: 320, y: 640 },
+      { x: 1216, y: 640 },
+      { x: 300, y: 110 },
+      { x: 1236, y: 110 },
+      // Blocked by fallen rock until the player pays to clear it, dearer each time.
+      { x: 768, y: 170, clearCost: 150 },
+      { x: 520, y: 470, clearCost: 200 },
+      { x: 1016, y: 470, clearCost: 250 },
+      { x: 430, y: 800, clearCost: 300 },
+      { x: 1106, y: 800, clearCost: 350 },
+      { x: 180, y: 780, clearCost: 400 },
+    ],
+  },
+};
+
 /** In the order they are played: winning one opens the next. */
-export const MAPS: readonly GameMap[] = [meadow, canyon, crossroads, swamp, fortress, frozenPass, fallenCitadel];
+export const MAPS: readonly GameMap[] = [meadow, canyon, crossroads, swamp, fortress, frozenPass, fallenCitadel, abyssHeart];
 
 export const MAP_IDS: readonly string[] = MAPS.map((map) => map.id);
 
