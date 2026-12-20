@@ -1,5 +1,6 @@
 import { clamp, enemyPace, isAlive, type Enemy, type GameState, type Level } from '../core/simulation';
 import { sharedRules } from '../data/rules';
+import { SHIELD_COLOR } from './enemyEffects';
 import type { Tint } from './unitMotion';
 
 // How the frozen pass's enemies show what they do: a ghost is faint until
@@ -93,7 +94,7 @@ const OWN_TINTS: Readonly<Record<string, Tint>> = {
   necromancer: { fill: false, color: 0xc49cff },
   raised_skeleton: { fill: false, color: 0xa8ffa0 },
   saboteur: { fill: false, color: 0x9c8c7c },
-  shield_bearer: { fill: false, color: 0xffd36b },
+  shield_bearer: { fill: false, color: SHIELD_COLOR },
   brood_mother: { fill: false, color: 0x8a5cc8 },
   spiderling: { fill: false, color: 0xd2a8ff },
   portal_lord: { fill: false, color: 0xff5a6a },

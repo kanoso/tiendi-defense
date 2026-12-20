@@ -73,9 +73,12 @@ export function gateOfRoad(entries: readonly EntryPoint[]): number[] {
   });
 }
 
-/** How large a portal is drawn: the Horde's own, where a road starts out on the map, twice as large as a gate. */
+/** How much larger than a gate the Horde's own portal is drawn, out on the map. */
+export const PORTAL_SCALE = 2;
+
+/** How large a portal is drawn: the Horde's own, where a road starts out on the map (at its very start), or a gate. */
 export function gateScale(entry: EntryPoint): number {
-  return entry.distance === 0 ? 2 : 1;
+  return entry.distance === 0 ? PORTAL_SCALE : 1;
 }
 
 /** Whether an enemy first seen `distance` along its road has only just come through its gate. */

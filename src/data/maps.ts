@@ -443,18 +443,39 @@ const ABYSS_PORTAL = { x: 768, y: 400 };
 // Out of the portal the road runs north to a fork, where it splits west and
 // east into two plazas beside it. From each plaza a road runs straight down
 // past the portal, and turns out at the bottom to its own exit, so towers
-// between the two reach both nearly all the way. The gates' roads come in low on the sides
-// and wind up to the plazas, where they join the portal's.
-const ABYSS_FORK = { x: 768, y: 250 };
-const WEST_DESCENT = [{ x: 660, y: 250 }, { x: 660, y: 760 }, { x: 540, y: 760 }, { x: 540, y: ABYSS_EDGE.bottom }];
-const EAST_DESCENT = [{ x: 876, y: 250 }, { x: 876, y: 760 }, { x: 996, y: 760 }, { x: 996, y: ABYSS_EDGE.bottom }];
+// between the two reach both nearly all the way. The gates' roads come in low
+// on the sides and wind up to the plazas, where they join the portal's.
+// Everything west of the portal mirrors what is east of it.
+/** How far west and east of the portal the two roads down run. */
+const ABYSS_ROAD_OFFSET = 108;
+const ABYSS_WEST_ROAD_X = ABYSS_PORTAL.x - ABYSS_ROAD_OFFSET;
+const ABYSS_EAST_ROAD_X = ABYSS_PORTAL.x + ABYSS_ROAD_OFFSET;
+/** The height of the fork and of the plazas beside it. */
+const ABYSS_PLAZA_Y = 250;
+/** Where the roads down turn out towards their exits. */
+const ABYSS_TURN_Y = 760;
+/** The height the gates' roads come in at. */
+const ABYSS_GATE_Y = 700;
+const ABYSS_FORK = { x: ABYSS_PORTAL.x, y: ABYSS_PLAZA_Y };
+const WEST_DESCENT = [
+  { x: ABYSS_WEST_ROAD_X, y: ABYSS_PLAZA_Y },
+  { x: ABYSS_WEST_ROAD_X, y: ABYSS_TURN_Y },
+  { x: 540, y: ABYSS_TURN_Y },
+  { x: 540, y: ABYSS_EDGE.bottom },
+];
+const EAST_DESCENT = [
+  { x: ABYSS_EAST_ROAD_X, y: ABYSS_PLAZA_Y },
+  { x: ABYSS_EAST_ROAD_X, y: ABYSS_TURN_Y },
+  { x: 996, y: ABYSS_TURN_Y },
+  { x: 996, y: ABYSS_EDGE.bottom },
+];
 
 /**
  * The Horde's own portal, on the largest world: two roads out of the portal
  * near the middle fork west and east and run down either side of it to two
  * exits, and two gates low on the sides send roads winding up to join them.
- * The last map; the Lord of the Portal waits at the end of it. Shield bearers
- * and brood mothers.
+ * The last map, where shield bearers and brood mothers first appear and the
+ * Lord of the Portal waits at the end.
  */
 const abyssHeart: GameMap = {
   id: 'abyss_heart',
@@ -479,31 +500,31 @@ const abyssHeart: GameMap = {
       createPath([ABYSS_PORTAL, ABYSS_FORK, ...EAST_DESCENT]),
       // West gate.
       createPath([
-        { x: ABYSS_EDGE.left, y: 700 },
-        { x: 320, y: 700 },
+        { x: ABYSS_EDGE.left, y: ABYSS_GATE_Y },
+        { x: 320, y: ABYSS_GATE_Y },
         { x: 320, y: 420 },
         { x: 500, y: 420 },
-        { x: 500, y: 250 },
+        { x: 500, y: ABYSS_PLAZA_Y },
         ...WEST_DESCENT,
       ]),
       // East gate.
       createPath([
-        { x: ABYSS_EDGE.right, y: 700 },
-        { x: 1216, y: 700 },
+        { x: ABYSS_EDGE.right, y: ABYSS_GATE_Y },
+        { x: 1216, y: ABYSS_GATE_Y },
         { x: 1216, y: 420 },
         { x: 1036, y: 420 },
-        { x: 1036, y: 250 },
+        { x: 1036, y: ABYSS_PLAZA_Y },
         ...EAST_DESCENT,
       ]),
     ],
     heroes: [
       // On the two roads down, where everything on each side walks, in reach
       // of the towers beside them.
-      { type: 'warrior', x: 660, y: 450 },
-      { type: 'support', x: 660, y: 600 },
-      { type: 'archer', x: 876, y: 450 },
+      { type: 'warrior', x: ABYSS_WEST_ROAD_X, y: 450 },
+      { type: 'support', x: ABYSS_WEST_ROAD_X, y: 600 },
+      { type: 'archer', x: ABYSS_EAST_ROAD_X, y: 450 },
       // Between the two roads down, reaching both.
-      { type: 'mage', x: 768, y: 600 },
+      { type: 'mage', x: ABYSS_PORTAL.x, y: 600 },
     ],
     buildSlots: [
       // Between each gate's road and the road down it joins, reaching both,
