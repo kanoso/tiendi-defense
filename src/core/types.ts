@@ -65,6 +65,9 @@ export interface EnemyType {
  * another raiser. With several ready in reach, the first on the road raises.
  * Its wait is kept in `Enemy.healCooldownTicks`.
  */
+/** The traits that keep their wait in `Enemy.healCooldownTicks`: an enemy type has at most one. */
+export const TIMED_TRAITS = ['healAura', 'raise', 'sabotage', 'shield', 'brood'] as const;
+
 export interface Raise {
   radius: number;
   /** Key into the level's enemy types: what it raises. */
@@ -350,6 +353,11 @@ export interface Enemy {
    * Ticks until its trait can act again: a heal aura's next heal, a
    * necromancer's next raise, a saboteur's next sabotage, a bearer's next
    * shields, a brood mother's next egg. Unused by the others.
+   *
+   * One counter for all of them, so an enemy type may have at most one of
+   * these timed traits (`TIMED_TRAITS`): two would share and reset each
+   * other's wait. A rules test checks every map. Kept as one field, under its
+   * old name, so saved and shared states hash as they always did.
    */
   healCooldownTicks: number;
   /** Whether it already got back up once: the next death is for good. */

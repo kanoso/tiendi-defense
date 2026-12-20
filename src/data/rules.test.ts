@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMY_STYLE } from '../entities/styles';
+import { TIMED_TRAITS } from '../core/types';
 import { MAPS } from './maps';
 import { sharedRules, standardWaves } from './rules';
 
@@ -70,5 +71,16 @@ describe('the enemies with traits of their own', () => {
     }
     const standard = new Set(standardWaves.flatMap((wave) => wave.map((group) => group.enemy)));
     for (const name of NEW_ENEMIES) expect(standard.has(name), name).toBe(false);
+  });
+});
+
+describe('the timed traits', () => {
+  it('never come two to one enemy type, on any map: they share one counter', () => {
+    for (const map of MAPS) {
+      for (const [name, type] of Object.entries(map.level.enemyTypes)) {
+        const timed = TIMED_TRAITS.filter((trait) => type[trait] !== undefined);
+        expect(timed.length, `${map.id}: ${name} has ${timed.join(', ')}`).toBeLessThanOrEqual(1);
+      }
+    }
   });
 });
