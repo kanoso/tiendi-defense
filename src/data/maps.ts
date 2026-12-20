@@ -439,77 +439,93 @@ const ABYSS_EDGE = offscreen(ABYSS_WORLD);
 const ABYSS_PORTAL = { x: 768, y: 400 };
 
 // Out of the portal the road runs north to a fork, where it splits west and
-// east. Each half comes back down its side of the world, takes in the road
-// from the gate on that side at a plaza, and leaves by its own exit at the
-// bottom corner. The two halves mirror each other and never meet again.
+// east into two plazas beside it. From each plaza a road runs straight down
+// past the portal, and turns out at the bottom to its own exit, so towers
+// between the two reach both nearly all the way. The gates' roads come in low on the sides
+// and wind up to the plazas, where they join the portal's.
 const ABYSS_FORK = { x: 768, y: 250 };
-const WEST_JOIN = { x: 600, y: 560 };
-const EAST_JOIN = { x: 936, y: 560 };
-const WEST_DESCENT = [WEST_JOIN, { x: 600, y: 720 }, { x: 250, y: 720 }, { x: 250, y: ABYSS_EDGE.bottom }];
-const EAST_DESCENT = [EAST_JOIN, { x: 936, y: 720 }, { x: 1286, y: 720 }, { x: 1286, y: ABYSS_EDGE.bottom }];
+const WEST_DESCENT = [{ x: 660, y: 250 }, { x: 660, y: 760 }, { x: 540, y: 760 }, { x: 540, y: ABYSS_EDGE.bottom }];
+const EAST_DESCENT = [{ x: 876, y: 250 }, { x: 876, y: 760 }, { x: 996, y: 760 }, { x: 996, y: ABYSS_EDGE.bottom }];
 
 /**
  * The Horde's own portal, on the largest world: two roads out of the portal
- * near the middle, fork west and east, and two gates on the sides whose roads
- * join them on the way down to two exits. The last map; the Lord of the
- * Portal waits at the end of it. Shield bearers and brood mothers.
+ * near the middle fork west and east and run down either side of it to two
+ * exits, and two gates low on the sides send roads winding up to join them.
+ * The last map; the Lord of the Portal waits at the end of it. Shield bearers
+ * and brood mothers.
  */
 const abyssHeart: GameMap = {
   id: 'abyss_heart',
   name: 'Corazón del Abismo',
   blurb: 'El portal de la Horda: portaescudos que protegen a los suyos, arañas madre que llenan el camino y el Señor del Portal al final.',
   endlessExtras: abyssHeartEndless,
-  endlessHpGrowth: 0.036,
+  endlessHpGrowth: 0.021,
   level: {
     ...sharedRules,
     ...ABYSS_WORLD,
     towerBranches: true,
-    // Two halves to hold from the first waves.
-    startingGold: 200,
-    waveHpGrowth: 0.033,
+    // Two roads to hold, and a portal in the middle, from the first waves.
+    startingGold: 450,
+    waveHpGrowth: 0.02,
     waves: abyssHeartWaves,
     paths: [
       // Out of the portal, west.
-      createPath([ABYSS_PORTAL, ABYSS_FORK, { x: 600, y: 250 }, ...WEST_DESCENT]),
+      createPath([ABYSS_PORTAL, ABYSS_FORK, ...WEST_DESCENT]),
       // Out of the portal, east.
-      createPath([ABYSS_PORTAL, ABYSS_FORK, { x: 936, y: 250 }, ...EAST_DESCENT]),
+      createPath([ABYSS_PORTAL, ABYSS_FORK, ...EAST_DESCENT]),
       // West gate.
-      createPath([{ x: ABYSS_EDGE.left, y: 180 }, { x: 380, y: 180 }, { x: 380, y: 560 }, ...WEST_DESCENT]),
+      createPath([
+        { x: ABYSS_EDGE.left, y: 700 },
+        { x: 320, y: 700 },
+        { x: 320, y: 420 },
+        { x: 500, y: 420 },
+        { x: 500, y: 250 },
+        ...WEST_DESCENT,
+      ]),
       // East gate.
-      createPath([{ x: ABYSS_EDGE.right, y: 180 }, { x: 1156, y: 180 }, { x: 1156, y: 560 }, ...EAST_DESCENT]),
+      createPath([
+        { x: ABYSS_EDGE.right, y: 700 },
+        { x: 1216, y: 700 },
+        { x: 1216, y: 420 },
+        { x: 1036, y: 420 },
+        { x: 1036, y: 250 },
+        ...EAST_DESCENT,
+      ]),
     ],
     heroes: [
-      { type: 'warrior', x: 600, y: 640 },
-      { type: 'archer', x: 768, y: 520 },
-      { type: 'mage', x: 936, y: 640 },
-      { type: 'support', x: 768, y: 640 },
+      // On the two roads down, where everything on each side walks, in reach
+      // of the towers beside them.
+      { type: 'warrior', x: 660, y: 450 },
+      { type: 'support', x: 660, y: 600 },
+      { type: 'archer', x: 876, y: 450 },
+      // Between the two roads down, reaching both.
+      { type: 'mage', x: 768, y: 600 },
     ],
     buildSlots: [
-      // Beside the portal's road, reaching the stem, the fork and a side; and
-      // in the bends by each plaza, over the roads every enemy on that side walks.
-      { x: 684, y: 330 },
-      { x: 520, y: 640 },
-      { x: 1016, y: 640 },
-      { x: 852, y: 330 },
-      { x: 680, y: 640 },
-      { x: 856, y: 640 },
-      { x: 684, y: 480 },
-      { x: 852, y: 480 },
-      // Further out: between the gate roads and the portal's, by the exits and
-      // by the gates.
-      { x: 460, y: 300 },
-      { x: 1076, y: 300 },
-      { x: 320, y: 640 },
-      { x: 1216, y: 640 },
-      { x: 300, y: 110 },
-      { x: 1236, y: 110 },
+      // Between each gate's road and the road down it joins, reaching both,
+      // and under the portal, between the two roads down, reaching both.
+      { x: 580, y: 340 },
+      { x: 580, y: 520 },
+      { x: 956, y: 520 },
+      { x: 580, y: 680 },
+      { x: 768, y: 520 },
+      { x: 956, y: 340 },
+      { x: 768, y: 680 },
+      { x: 956, y: 680 },
+      // Further out, along the gates' roads.
+      { x: 410, y: 330 },
+      { x: 1126, y: 330 },
+      { x: 410, y: 560 },
+      { x: 1126, y: 560 },
+      { x: 200, y: 600 },
+      { x: 1336, y: 600 },
       // Blocked by fallen rock until the player pays to clear it, dearer each time.
       { x: 768, y: 170, clearCost: 150 },
-      { x: 520, y: 470, clearCost: 200 },
-      { x: 1016, y: 470, clearCost: 250 },
-      { x: 430, y: 800, clearCost: 300 },
-      { x: 1106, y: 800, clearCost: 350 },
-      { x: 180, y: 780, clearCost: 400 },
+      { x: 600, y: 170, clearCost: 200 },
+      { x: 936, y: 170, clearCost: 250 },
+      { x: 768, y: 820, clearCost: 300 },
+      { x: 240, y: 780, clearCost: 350 },
+      { x: 1296, y: 780, clearCost: 400 },
     ],
   },
 };

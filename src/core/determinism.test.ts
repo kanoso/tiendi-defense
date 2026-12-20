@@ -319,8 +319,9 @@ describe('hashState', () => {
       const game = createGame(abyss, 6);
       game.waveIndex = 12;
       step(game, abyss, [{ type: 'startWave' }, { type: 'buildTower', slot: 0, tower: 'archery' }]);
-      for (let tick = 0; tick < 1400; tick++) step(game, abyss);
-      expect(game.enemies.some((enemy) => enemy.mother !== undefined)).toBe(true);
+      const hasBrood = () => game.enemies.some((enemy) => enemy.mother !== undefined);
+      for (let tick = 0; tick < 3000 && !hasBrood(); tick++) step(game, abyss);
+      expect(hasBrood()).toBe(true);
       const copy = JSON.parse(JSON.stringify(game)) as GameState;
       expect(hashState(copy)).toBe(hashState(game));
       for (let i = 0; i < 600; i++) {

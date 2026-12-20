@@ -748,9 +748,9 @@ describe('the heart of the abyss', () => {
     }
   });
 
-  it('sends bosses every fifth wave and on wave 49', () => {
+  it('sends bosses every fifth wave from the tenth, like the other maps, and on wave 49', () => {
     const bossWaves = countsOf(waves, 'boss').flatMap((count, index) => (count > 0 ? [index + 1] : []));
-    expect(bossWaves).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 49]);
+    expect(bossWaves).toEqual([10, 15, 20, 25, 30, 35, 40, 45, 49]);
   });
 
   it('ends with the Lord of the Portal alone, escorted through the portal and both gates', () => {

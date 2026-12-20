@@ -200,10 +200,10 @@ const enemyTypes: Record<string, EnemyType> = {
   },
   // Portaescudos: slow, tough and lightly armored. Every four seconds it wraps
   // each enemy within 90 px that has none in a shield that soaks up damage
-  // (more on later waves) and fades after six seconds. Stunned, it shields nobody.
+  // (50, more on later waves) and fades after six seconds. Stunned, it shields nobody.
   shield_bearer: {
     ...plainEnemy,
-    maxHp: 950,
+    maxHp: 850,
     speed: 38,
     bounty: 18,
     livesCost: 2,
@@ -211,7 +211,7 @@ const enemyTypes: Record<string, EnemyType> = {
     attackIntervalTicks: 70,
     xp: 12,
     armor: 0.2,
-    shield: { radius: 90, amount: 70, intervalTicks: 4 * TICKS_PER_SECOND, durationTicks: 6 * TICKS_PER_SECOND },
+    shield: { radius: 90, amount: 50, intervalTicks: 4 * TICKS_PER_SECOND, durationTicks: 6 * TICKS_PER_SECOND },
   },
   // Araña madre: slow and tough. Walking free, she lays a spiderling behind her
   // every three seconds, five of her own alive at most, and two more burst out
@@ -242,19 +242,20 @@ const enemyTypes: Record<string, EnemyType> = {
     summoned: true,
   },
   // El Señor del Portal: the last enemy of the campaign, alone on the final
-  // wave of the Corazón del Abismo. A boss many times over: armored against
-  // both kinds of damage, and stuns and freezes on him last a quarter as long.
+  // wave of the Corazón del Abismo. Four bosses in one, slow as a siege:
+  // armored against both kinds of damage, and stuns and freezes on him last a
+  // quarter as long.
   portal_lord: {
     ...plainEnemy,
-    maxHp: 24000,
-    speed: 24,
+    maxHp: 15200,
+    speed: 12,
     bounty: 500,
     livesCost: 15,
     damage: 70,
     attackIntervalTicks: 80,
     xp: 200,
-    armor: 0.25,
-    magicResist: 0.25,
+    armor: 0.2,
+    magicResist: 0.2,
     stunResist: 0.75,
   },
 };
