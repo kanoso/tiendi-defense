@@ -169,7 +169,7 @@ const enemyTypes: Record<string, EnemyType> = {
     damage: 6,
     attackIntervalTicks: 60,
     xp: 10,
-    raise: { radius: 100, type: 'raised_skeleton', cooldownTicks: 5 * TICKS_PER_SECOND, except: ['boss'] },
+    raise: { radius: 100, type: 'raised_skeleton', cooldownTicks: 5 * TICKS_PER_SECOND, except: ['boss', 'portal_lord'] },
   },
   // Esqueleto alzado: only a necromancer brings one. Weaker than a skeleton, it
   // stays down when killed and pays nothing, so raising them is never a way to farm gold.
@@ -197,6 +197,65 @@ const enemyTypes: Record<string, EnemyType> = {
     attackIntervalTicks: 45,
     xp: 5,
     sabotage: { radius: 70, disableTicks: 3 * TICKS_PER_SECOND, cooldownTicks: 8 * TICKS_PER_SECOND },
+  },
+  // Portaescudos: slow, tough and lightly armored. Every four seconds it wraps
+  // each enemy within 90 px that has none in a shield that soaks up damage
+  // (more on later waves) and fades after six seconds. Stunned, it shields nobody.
+  shield_bearer: {
+    ...plainEnemy,
+    maxHp: 950,
+    speed: 38,
+    bounty: 18,
+    livesCost: 2,
+    damage: 12,
+    attackIntervalTicks: 70,
+    xp: 12,
+    armor: 0.2,
+    shield: { radius: 90, amount: 70, intervalTicks: 4 * TICKS_PER_SECOND, durationTicks: 6 * TICKS_PER_SECOND },
+  },
+  // Araña madre: slow and tough. Walking free, she lays a spiderling behind her
+  // every three seconds, five of her own alive at most, and two more burst out
+  // when she dies. Stunned or held by a hero, she lays nothing.
+  brood_mother: {
+    ...plainEnemy,
+    maxHp: 1100,
+    speed: 34,
+    bounty: 20,
+    livesCost: 3,
+    damage: 16,
+    attackIntervalTicks: 70,
+    xp: 14,
+    brood: { type: 'spiderling', intervalTicks: 3 * TICKS_PER_SECOND, max: 5, behind: 18 },
+    splitInto: { type: 'spiderling', count: 2, spacing: 12 },
+  },
+  // Arañita: only a brood mother brings one. Weak and very fast, worth a coin;
+  // nothing is raised from it.
+  spiderling: {
+    ...plainEnemy,
+    maxHp: 45,
+    speed: 125,
+    bounty: 1,
+    livesCost: 1,
+    damage: 2,
+    attackIntervalTicks: 40,
+    xp: 1,
+    summoned: true,
+  },
+  // El Señor del Portal: the last enemy of the campaign, alone on the final
+  // wave of the Corazón del Abismo. A boss many times over: armored against
+  // both kinds of damage, and stuns and freezes on him last a quarter as long.
+  portal_lord: {
+    ...plainEnemy,
+    maxHp: 24000,
+    speed: 24,
+    bounty: 500,
+    livesCost: 15,
+    damage: 70,
+    attackIntervalTicks: 80,
+    xp: 200,
+    armor: 0.25,
+    magicResist: 0.25,
+    stunResist: 0.75,
   },
 };
 

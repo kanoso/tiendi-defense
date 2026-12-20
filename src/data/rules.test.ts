@@ -53,8 +53,8 @@ describe('the enemies with traits of their own', () => {
     expect(enemies.tiny_zombie.speed).toBeGreaterThan(enemies.big_zombie.speed);
   });
 
-  it('make the ogre slow and the toughest after the boss', () => {
-    const others = Object.entries(enemies).filter(([name]) => name !== 'boss' && name !== 'ogre');
+  it('make the ogre slow and the toughest after the bosses', () => {
+    const others = Object.entries(enemies).filter(([name]) => !['boss', 'portal_lord', 'ogre'].includes(name));
     for (const [name, type] of others) expect(enemies.ogre.maxHp, name).toBeGreaterThan(type.maxHp);
     expect(enemies.ogre.speed).toBeLessThan(enemies.soldier.speed);
   });

@@ -6,7 +6,7 @@ import { TICKS_PER_SECOND, type Enemy, type EnemyType, type GameState, type Leve
 
 /** A fresh enemy of that type, at full health for the wave being fought. */
 function newEnemy(game: GameState, level: Level, type: string, path: number, distance: number, speed: number): Enemy {
-  const maxHp = Math.round(level.enemyTypes[type].maxHp * (1 + level.waveHpGrowth * game.waveIndex));
+  const maxHp = Math.round(level.enemyTypes[type].maxHp * waveGrowth(game, level));
   return {
     id: game.nextEnemyId++,
     type,
@@ -20,9 +20,15 @@ function newEnemy(game: GameState, level: Level, type: string, path: number, dis
     slowTicks: 0,
     slowFactor: 1,
     stunTicks: 0,
-    healCooldownTicks: 0,
+    // A brood mother walks a whole wait before her first egg.
+    healCooldownTicks: level.enemyTypes[type].brood?.intervalTicks ?? 0,
     revived: false,
   };
+}
+
+/** How much tougher than its type's an enemy of the wave being fought is: health and shields grow alike. */
+function waveGrowth(game: GameState, level: Level): number {
+  return 1 + level.waveHpGrowth * game.waveIndex;
 }
 
 export function spawnDueEnemies(game: GameState, level: Level): void {
@@ -107,6 +113,66 @@ export function healWithEnemies(game: GameState, level: Level): void {
     }
     if (healed) healer.healCooldownTicks = aura.intervalTicks;
   }
+}
+
+/**
+ * Shields count down and fade when their time is up. Then bearers whose
+ * shields are ready shield every other living enemy in their radius that has
+ * none, in the order the enemies are listed, and wait their interval (see
+ * `ShieldAura`). A stunned bearer cannot; one with nobody to shield keeps its
+ * shields ready. Runs after enemies moved and attacked and before the stuns
+ * tick down.
+ */
+export function shieldWithEnemies(game: GameState, level: Level): void {
+  for (const enemy of game.enemies) {
+    if ((enemy.shieldTicks ?? 0) <= 0) continue;
+    enemy.shieldTicks!--;
+    if (enemy.shieldTicks === 0) enemy.shield = 0;
+  }
+  for (const bearer of game.enemies) {
+    const aura = level.enemyTypes[bearer.type].shield;
+    if (!aura) continue;
+    if (bearer.healCooldownTicks > 0) bearer.healCooldownTicks--;
+    if (bearer.healCooldownTicks > 0 || bearer.stunTicks > 0 || bearer.hp <= 0) continue;
+
+    const center = enemyPosition(level, bearer);
+    const amount = Math.round(aura.amount * waveGrowth(game, level));
+    let shielded = false;
+    for (const other of game.enemies) {
+      if (other === bearer || other.hp <= 0 || (other.shield ?? 0) > 0) continue;
+      const position = enemyPosition(level, other);
+      if (length(position.x - center.x, position.y - center.y) > aura.radius) continue;
+      other.shield = amount;
+      other.shieldTicks = aura.durationTicks;
+      shielded = true;
+    }
+    if (shielded) bearer.healCooldownTicks = aura.intervalTicks;
+  }
+}
+
+/**
+ * Brood mothers lay the next of their brood behind them on the road, in the
+ * order the enemies are listed (see `Brood`). One that is stunned, held by a
+ * hero, already dead or at her cap lays nothing and keeps her egg ready. The
+ * newly laid join the end of the list. Runs with the other traits, before the
+ * stuns tick down and the towers fire.
+ */
+export function layBroods(game: GameState, level: Level): void {
+  const laid: Enemy[] = [];
+  for (const mother of game.enemies) {
+    const brood = level.enemyTypes[mother.type].brood;
+    if (!brood) continue;
+    if (mother.healCooldownTicks > 0) mother.healCooldownTicks--;
+    if (mother.healCooldownTicks > 0 || mother.stunTicks > 0 || mother.blockedBy !== null || mother.hp <= 0) continue;
+    let alive = 0;
+    for (const other of game.enemies) if (other.mother === mother.id && other.hp > 0) alive++;
+    if (alive >= brood.max) continue;
+    const young = newEnemy(game, level, brood.type, mother.path, Math.max(0, mother.distance - brood.behind), level.enemyTypes[brood.type].speed);
+    young.mother = mother.id;
+    laid.push(young);
+    mother.healCooldownTicks = brood.intervalTicks;
+  }
+  if (laid.length > 0) game.enemies.push(...laid);
 }
 
 /** Runs after enemies moved and attacked, so a stun covers whole ticks. */

@@ -46,6 +46,10 @@ export interface EnemyType {
   raise?: Raise;
   /** Puts the nearest tower in its reach out of action for a while. */
   sabotage?: Sabotage;
+  /** Wraps the other enemies around it in shields that soak up damage. */
+  shield?: ShieldAura;
+  /** Lays small enemies behind it on the road as it walks. */
+  brood?: Brood;
   /**
    * Brought onto the road by another enemy rather than sent by a wave. Nothing
    * is raised from its death. Missing means no.
@@ -80,6 +84,39 @@ export interface Sabotage {
   radius: number;
   disableTicks: number;
   cooldownTicks: number;
+}
+
+/**
+ * A bearer that is alive, not stunned and whose shields are ready gives every
+ * other living enemy within `radius` (edge included) that has no shield one
+ * that soaks up `amount` damage, grown by the wave like health, then waits
+ * `intervalTicks`. With nobody to shield it keeps them ready. A shield never
+ * stacks or refreshes: one with some left is passed over. It soaks up damage of
+ * both kinds after armor or magic resistance, before any health is lost, and
+ * fades after `durationTicks` if nothing breaks it first. The bearer's wait is
+ * kept in `Enemy.healCooldownTicks`; each shield in `Enemy.shield`.
+ */
+export interface ShieldAura {
+  radius: number;
+  amount: number;
+  intervalTicks: number;
+  durationTicks: number;
+}
+
+/**
+ * A mother that is alive, neither stunned nor held by a hero, and whose next
+ * egg is ready lays one `type` `behind` px back on her road (never off its
+ * start), then waits `intervalTicks`. She keeps at most `max` of her own alive:
+ * at the cap she waits, ready, until one dies. Each one laid remembers her in
+ * `Enemy.mother`. A wave sends her with a whole wait ahead, kept in
+ * `Enemy.healCooldownTicks`.
+ */
+export interface Brood {
+  /** Key into the level's enemy types: what she lays. */
+  type: string;
+  intervalTicks: number;
+  max: number;
+  behind: number;
 }
 
 export interface Hidden {
@@ -311,11 +348,20 @@ export interface Enemy {
   stunTicks: number;
   /**
    * Ticks until its trait can act again: a heal aura's next heal, a
-   * necromancer's next raise, a saboteur's next sabotage. Unused by the others.
+   * necromancer's next raise, a saboteur's next sabotage, a bearer's next
+   * shields, a brood mother's next egg. Unused by the others.
    */
   healCooldownTicks: number;
   /** Whether it already got back up once: the next death is for good. */
   revived: boolean;
+  // The fields below only exist on enemies that have them; missing means none.
+  // States from before shields and broods lack them, and hash as they did.
+  /** Damage its shield still soaks up before health is lost (see `ShieldAura`). */
+  shield?: number;
+  /** Ticks until its shield fades. */
+  shieldTicks?: number;
+  /** Id of the brood mother that laid it (see `Brood`), kept after she dies. */
+  mother?: number;
 }
 
 /** A killed enemy that will get back up. Off the road meanwhile: nothing can touch it. */

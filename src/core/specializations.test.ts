@@ -753,9 +753,9 @@ describe('the branches of the real towers', () => {
     });
   });
 
-  it('makes the boss, and only the boss, resist freezes', () => {
+  it('makes the bosses, and only them, resist freezes', () => {
     const resisting = Object.entries(level.enemyTypes).filter(([, type]) => (type.stunResist ?? 0) > 0);
-    expect(resisting.map(([id]) => id)).toEqual(['boss']);
+    expect(resisting.map(([id]) => id)).toEqual(['boss', 'portal_lord']);
     expect(level.enemyTypes.boss.stunResist).toBe(0.5);
   });
 

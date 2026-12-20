@@ -3,9 +3,11 @@ import { applyCommand } from './commands';
 import {
   collectBounties,
   healWithEnemies,
+  layBroods,
   moveEnemies,
   raiseFallen,
   sabotageTowers,
+  shieldWithEnemies,
   spawnDueEnemies,
   tickStuns,
 } from './enemies';
@@ -91,7 +93,9 @@ export function step(game: GameState, level: Level, commands: readonly Command[]
   }
   attackBlockers(game, level);
   healWithEnemies(game, level);
+  shieldWithEnemies(game, level);
   sabotageTowers(game, level);
+  layBroods(game, level);
   tickStuns(game);
   healWithHeroes(game, level);
   attackWithHeroes(game, level);

@@ -8,6 +8,9 @@ import { hashState } from './stateHash';
 // Online play has every browser run the same simulation and expects the same
 // result to the last bit. These tests guard what that depends on.
 
+/** hashState of the citadel fight below, on main before the abyss enemies. */
+const PINNED_CITADEL_HASH = 8346097;
+
 const SOURCES = import.meta.glob('./*.ts', { query: '?raw', import: 'default', eager: true });
 
 describe('the simulation code', () => {
@@ -63,6 +66,25 @@ describe('hashState', () => {
     expect(hashState(game)).toBe(1064018586);
     for (const tower of game.towers) tower.disabledTicks = 0;
     expect(hashState(game)).toBe(1064018586);
+  });
+
+  // The same for shields and spiderlings: a fight on the fallen citadel, with
+  // necromancers, skeletons and saboteurs on the road, hashes as it did before
+  // the Corazón del Abismo, so older clients can keep sharing those rooms.
+  it('gives a fight with no shield and no spiderling the same hash as before the abyss enemies', () => {
+    const citadel: Level = { ...findMap('fallen_citadel').level, startingGold: 3000 };
+    const game = createGame(citadel, 9);
+    game.waveIndex = 11;
+    step(game, citadel, [
+      { type: 'buildTower', slot: 0, tower: 'archery' },
+      { type: 'buildTower', slot: 3, tower: 'cannon' },
+      { type: 'buildTower', slot: 4, tower: 'arcane' },
+      { type: 'startWave' },
+    ]);
+    for (let tick = 0; tick < 1500; tick++) step(game, citadel);
+    expect(game.enemies.length).toBeGreaterThan(5);
+    // Worked out by the hash as it was on main before this branch.
+    expect(hashState(game)).toBe(PINNED_CITADEL_HASH);
   });
 
   it('tells a tower out of action from a working one', () => {
