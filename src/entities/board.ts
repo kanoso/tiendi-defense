@@ -3,6 +3,7 @@ import { pointAt, type Point } from '../core/path';
 import { createRng, nextFloat } from '../core/rng';
 import type { Level } from '../core/simulation';
 import {
+  ABYSS_SCENERY,
   decorationAttempts,
   fleckCount,
   GRASS_THEME,
@@ -106,14 +107,79 @@ const SHADOW = { width: 30, height: 9, alpha: 0.8 };
 /** Scenery drawn with shapes, standing on (`x`, `y`) at scale `s`, over a soft shadow. */
 function drawShape(g: Phaser.GameObjects.Graphics, shape: DrawnShape, x: number, y: number, s: number): void {
   const snowy = shape === 'pine' || shape === 'rock' || shape === 'drift';
-  g.fillStyle(snowy ? SNOWY_SCENERY.snowShade : RUINED_SCENERY.shadow, SHADOW.alpha);
-  g.fillEllipse(x, y, SHADOW.width * s, SHADOW.height * s);
-  if (shape === 'pine') drawPine(g, x, y, s);
+  const abyssal = shape === 'fissure' || shape === 'spire' || shape === 'banner';
+  // A fissure is a crack in the ground: it casts no shadow.
+  if (shape !== 'fissure') {
+    g.fillStyle(snowy ? SNOWY_SCENERY.snowShade : abyssal ? ABYSS_SCENERY.shadow : RUINED_SCENERY.shadow, SHADOW.alpha);
+    g.fillEllipse(x, y, SHADOW.width * s, SHADOW.height * s);
+  }
+  if (shape === 'fissure') drawFissure(g, x, y, s);
+  else if (shape === 'spire') drawSpire(g, x, y, s);
+  else if (shape === 'banner') drawBanner(g, x, y, s);
+  else if (shape === 'pine') drawPine(g, x, y, s);
   else if (shape === 'rock') drawRock(g, x, y, s);
   else if (shape === 'drift') drawDrift(g, x, y, s);
   else if (shape === 'pillar') drawPillar(g, x, y, s);
   else if (shape === 'rubble') drawRubble(g, x, y, s);
   else drawBrazier(g, x, y, s);
+}
+
+/** A crack in the rock, glowing with lava, with violet light at its ends. */
+function drawFissure(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = ABYSS_SCENERY;
+  // A zigzag of short strokes, lit from inside.
+  const points = [
+    { x: x - 18 * s, y: y - 2 * s },
+    { x: x - 8 * s, y: y + 3 * s },
+    { x: x + 1 * s, y: y - 3 * s },
+    { x: x + 10 * s, y: y + 2 * s },
+    { x: x + 19 * s, y: y - 1 * s },
+  ];
+  g.fillStyle(colors.lava, 0.12);
+  g.fillEllipse(x, y, 46 * s, 16 * s);
+  for (const [width, color, alpha] of [
+    [6 * s, colors.rockDark, 1],
+    [3 * s, colors.lava, 1],
+    [1 * s, colors.lavaCore, 1],
+  ] as const) {
+    g.lineStyle(width, color, alpha);
+    for (let i = 1; i < points.length; i++) g.lineBetween(points[i - 1].x, points[i - 1].y, points[i].x, points[i].y);
+  }
+  g.fillStyle(colors.violet, 0.8);
+  g.fillCircle(points[0].x, points[0].y, 2 * s);
+  g.fillCircle(points[points.length - 1].x, points[points.length - 1].y, 2 * s);
+}
+
+/** A jagged spire of dark rock, lit on one side. */
+function drawSpire(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = ABYSS_SCENERY;
+  g.fillStyle(colors.rockDark, 1);
+  g.fillTriangle(x - 11 * s, y, x + 11 * s, y, x + 2 * s, y - 34 * s);
+  g.fillStyle(colors.rock, 1);
+  g.fillTriangle(x - 11 * s, y, x + 3 * s, y, x + 2 * s, y - 34 * s);
+  g.fillStyle(colors.rockLight, 1);
+  g.fillTriangle(x - 9 * s, y, x - 4 * s, y, x + 1 * s, y - 26 * s);
+  // A smaller shard leaning on it.
+  g.fillStyle(colors.rock, 1);
+  g.fillTriangle(x + 6 * s, y, x + 15 * s, y, x + 13 * s, y - 15 * s);
+}
+
+/** One of the Horde's banners on a crooked pole, torn and hanging. */
+function drawBanner(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = ABYSS_SCENERY;
+  g.fillStyle(colors.pole, 1);
+  g.fillRect(x - 1 * s, y - 36 * s, 3 * s, 36 * s);
+  g.fillRect(x - 1 * s, y - 36 * s, 15 * s, 2 * s);
+  g.fillStyle(colors.clothDark, 1);
+  g.fillRect(x + 2 * s, y - 34 * s, 12 * s, 18 * s);
+  g.fillStyle(colors.cloth, 1);
+  g.fillRect(x + 2 * s, y - 34 * s, 10 * s, 16 * s);
+  // Its torn hem.
+  g.fillTriangle(x + 2 * s, y - 18 * s, x + 7 * s, y - 18 * s, x + 4 * s, y - 12 * s);
+  g.fillTriangle(x + 8 * s, y - 18 * s, x + 14 * s, y - 16 * s, x + 12 * s, y - 10 * s);
+  // The Horde's mark: a violet eye.
+  g.fillStyle(colors.violet, 1);
+  g.fillEllipse(x + 7 * s, y - 27 * s, 6 * s, 3 * s);
 }
 
 /** A broken pillar: a stub of fluted stone on its base, its top snapped off. */

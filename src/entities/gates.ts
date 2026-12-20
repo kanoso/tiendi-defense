@@ -1,4 +1,5 @@
 import { pointAt, type Path } from '../core/path';
+import { isBossLike } from './enemyLooks';
 import { FX_SHEETS } from './heroFx';
 import { FOOT_DROP } from './units';
 
@@ -54,7 +55,27 @@ export function gateFlare(age: number | null): number {
 const ARRIVAL_WINDOW = 60;
 
 export function isBossArrival(enemyType: string, distance: number, entry: EntryPoint): boolean {
-  return enemyType === 'boss' && isFreshSpawn(distance, entry);
+  return isBossLike(enemyType) && isFreshSpawn(distance, entry);
+}
+
+/**
+ * Which gate each road comes out of: roads that start at the same spot, as the
+ * two out of the portal in the heart of the abyss, share one. Gates are
+ * numbered in the order their first road is listed.
+ */
+export function gateOfRoad(entries: readonly EntryPoint[]): number[] {
+  const spots: EntryPoint[] = [];
+  return entries.map((entry) => {
+    const found = spots.findIndex((spot) => spot.x === entry.x && spot.y === entry.y);
+    if (found >= 0) return found;
+    spots.push(entry);
+    return spots.length - 1;
+  });
+}
+
+/** How large a portal is drawn: the Horde's own, where a road starts out on the map, twice as large as a gate. */
+export function gateScale(entry: EntryPoint): number {
+  return entry.distance === 0 ? 2 : 1;
 }
 
 /** Whether an enemy first seen `distance` along its road has only just come through its gate. */

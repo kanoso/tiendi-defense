@@ -12,6 +12,8 @@ import {
   GATE_LOOP_TICKS,
   gateFlare,
   gateFrame,
+  gateOfRoad,
+  gateScale,
   isBossArrival,
   isFreshSpawn,
   portalRect,
@@ -152,5 +154,24 @@ describe('portalRect', () => {
     expect(rect.right).toBeLessThanOrEqual(sheet.frameWidth - sheet.pivotX);
     expect(rect.top).toBeGreaterThanOrEqual(FOOT_DROP - sheet.pivotY);
     expect(rect.bottom).toBeLessThanOrEqual(FOOT_DROP + sheet.frameHeight - sheet.pivotY);
+  });
+});
+
+describe('gates shared by roads', () => {
+  it('stands one gate where several roads come out of the same spot, and one per road elsewhere', () => {
+    const at = (x: number, y: number) => ({ x, y, distance: 0, facing: 1 as const });
+    expect(gateOfRoad([at(768, 400), at(768, 400), at(-10, 130), at(970, 130)])).toEqual([0, 0, 1, 2]);
+    expect(gateOfRoad([at(1, 2), at(3, 4)])).toEqual([0, 1]);
+  });
+
+  it('draws the Horde\'s own portal, out on the map, larger than a gate at its edge', () => {
+    expect(gateScale({ x: 768, y: 400, distance: 0, facing: 1 })).toBeGreaterThan(1);
+    expect(gateScale({ x: 34, y: 130, distance: 64, facing: 1 })).toBe(1);
+  });
+
+  it('greets the Lord of the Portal like a boss when he comes through', () => {
+    const entry = { x: 0, y: 0, distance: 0, facing: 1 as const };
+    expect(isBossArrival('portal_lord', 0, entry)).toBe(true);
+    expect(isBossArrival('shield_bearer', 0, entry)).toBe(false);
   });
 });
