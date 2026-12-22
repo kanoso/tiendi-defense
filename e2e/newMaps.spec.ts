@@ -42,7 +42,7 @@ async function startWave(page: Page, waveNumber: number): Promise<void> {
 }
 
 /** Keeps looking at the enemies on the road until one of that kind shows up. */
-async function expectEnemy(page: Page, type: string): Promise<void> {
+async function expectEnemy(page: Page, type: string, timeout = SLOW.timeout): Promise<void> {
   await expect
     .poll(
       () =>
@@ -50,7 +50,7 @@ async function expectEnemy(page: Page, type: string): Promise<void> {
           (wanted) => (window as any).__game.scene.getScene('game').game_.enemies.some((e: any) => e.type === wanted),
           type,
         ),
-      { ...SLOW, message: `a ${type} on the road` },
+      { timeout, message: `a ${type} on the road` },
     )
     .toBe(true);
 }
@@ -306,7 +306,14 @@ test.describe('Corazón del Abismo', () => {
     expect(before).not.toEqual({ x: 1536 - 960, y: 864 - 540 });
   });
 
+  // These two wait for things many seconds of game time into a wave: the
+  // heroes' walk, then a brood mother's first egg; the Lord, who comes out
+  // ten seconds after the last wave starts. A slow build machine plays game
+  // time several times slower than a desk, so they get three times as long.
+  const EVENT_TIMEOUT = 75_000;
+
   test('shield bearers shield the enemies round them, and brood mothers lay spiderlings', async ({ page }) => {
+    test.slow();
     await openMap(page, 'abyss_heart');
     // Every hero is sent up past the fork, off every road, the way a player
     // would order it, so nothing holds the brood mother back; then the wave
@@ -328,7 +335,7 @@ test.describe('Corazón del Abismo', () => {
                 .game_.heroes.every((hero: any, index: number) => Math.hypot(hero.x - targets[index].x, hero.y - targets[index].y) < 4),
             spots,
           ),
-        { ...SLOW, message: 'the heroes up past the fork' },
+        { timeout: EVENT_TIMEOUT, message: 'the heroes up past the fork' },
       )
       .toBe(true);
     await startWave(page, 13);
@@ -340,16 +347,17 @@ test.describe('Corazón del Abismo', () => {
             .getScene('game')
             .game_.enemies.some((e: any) => (kind === 'shield' ? (e.shield ?? 0) > 0 : e.type === 'spiderling')),
         wanted,
-        { polling: 'raf', timeout: SLOW.timeout },
+        { polling: 'raf', timeout: EVENT_TIMEOUT },
       );
     await shieldedOrSpider('shield');
     await shieldedOrSpider('spiderling');
   });
 
   test('the Lord of the Portal comes out on the last wave', async ({ page }) => {
+    test.slow();
     await openMap(page, 'abyss_heart');
     await startWave(page, 50);
-    await expectEnemy(page, 'portal_lord');
+    await expectEnemy(page, 'portal_lord', EVENT_TIMEOUT);
   });
 });
 

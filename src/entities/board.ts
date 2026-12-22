@@ -49,6 +49,21 @@ export function drawBoard(scene: Phaser.Scene, level: Level, theme: BoardTheme =
   drawBuildSlots(scene, level);
 }
 
+/**
+ * Draws `graphics` once into a picture of the world and drops it. A graphics
+ * object is drawn again from its shapes on every frame, which for thousands
+ * of flecks and strokes costs more than the rest of the frame on a slow
+ * machine; a picture costs one quad.
+ */
+function bake(scene: Phaser.Scene, level: Level, graphics: Phaser.GameObjects.Graphics): void {
+  scene.add
+    .renderTexture(0, 0, level.width, level.height)
+    .setOrigin(0)
+    .setDepth(graphics.depth)
+    .draw(graphics);
+  graphics.destroy();
+}
+
 /** Pixel-sized flecks of shade and glitter, the same in every game. */
 function drawCoverFlecks(scene: Phaser.Scene, level: Level, cover: GroundCover): void {
   const rng = createRng(COVER_SEED);
@@ -61,6 +76,7 @@ function drawCoverFlecks(scene: Phaser.Scene, level: Level, cover: GroundCover):
       graphics.fillRect(x, y, GROUND_SCALE, GROUND_SCALE);
     }
   }
+  bake(scene, level, graphics);
 }
 
 /** Scenery only goes where nothing happens: off the road, the slots and the interface. */
@@ -91,6 +107,7 @@ function scatterDecorations(scene: Phaser.Scene, level: Level, theme: BoardTheme
     if (decoration.kind === 'drawn') drawShape(shapes, decoration.shape, x, y, decoration.scale);
     else scene.add.image(x, y, decoration.sprite).setScale(decoration.scale).setDepth(-1);
   }
+  bake(scene, level, shapes);
 }
 
 /** Each bough of a pine, from the bottom up, in px at scale 1: how high its base sits, its half width and its height. */
@@ -282,6 +299,7 @@ function drawPath(scene: Phaser.Scene, level: Level, theme: BoardTheme): void {
   }
   for (const points of roads) strokeRoad(graphics, points, PATH_WIDTH, theme.roadColor);
   for (const plaza of plazas) drawPlaza(graphics, plaza, theme);
+  bake(scene, level, graphics);
 }
 
 /** A round plaza paved in rings of slabs, where roads meet. */
