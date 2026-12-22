@@ -9,15 +9,17 @@ import { findMap, isKnownMap, MAP_IDS, MAPS } from './maps';
 import { emptyProgress, isUnlocked, recordVictory, totalStars } from '../progress/progress';
 import { GAME_HEIGHT, GAME_WIDTH, standardWaves } from './rules';
 
-// The campaign: seven maps played in order. The first three are the original
+// The campaign: eight maps played in order. The first three are the original
 // ones and stay as they were; the others bring the new enemies and branches,
-// and the last one is a world larger than the screen.
+// and the last two are worlds larger than the screen.
 
 const NEW_ENEMIES = ['shaman', 'skeleton', 'big_zombie', 'ogre'];
 /** The enemies the frozen pass brings in. The fallen citadel sends them too. */
 const FROST_ENEMIES = ['ghost', 'berserker'];
 /** The enemies only the fallen citadel sends, and what its necromancers raise. */
 const CITADEL_ENEMIES = ['necromancer', 'saboteur'];
+/** The enemies only the heart of the abyss sends, and what its brood mothers lay. */
+const ABYSS_ENEMIES = ['shield_bearer', 'brood_mother'];
 
 const sentBy = (waves: readonly Wave[]): Set<string> =>
   new Set(waves.flatMap((wave) => wave.map((group) => group.enemy)));
@@ -27,8 +29,17 @@ const countsOf = (waves: readonly Wave[], enemy: string): number[] =>
   waves.map((wave) => wave.filter((group) => group.enemy === enemy).reduce((sum, group) => sum + group.count, 0));
 
 describe('the campaign', () => {
-  it('plays seven maps in a fixed order', () => {
-    expect(MAP_IDS).toEqual(['meadow', 'canyon', 'crossroads', 'swamp', 'fortress', 'frozen_pass', 'fallen_citadel']);
+  it('plays eight maps in a fixed order', () => {
+    expect(MAP_IDS).toEqual([
+      'meadow',
+      'canyon',
+      'crossroads',
+      'swamp',
+      'fortress',
+      'frozen_pass',
+      'fallen_citadel',
+      'abyss_heart',
+    ]);
   });
 
   it('opens each map once the one before it is won', () => {
@@ -41,12 +52,12 @@ describe('the campaign', () => {
     }
   });
 
-  it('holds 63 stars: three per map and difficulty', () => {
+  it('holds 72 stars: three per map and difficulty', () => {
     let progress = emptyProgress();
     for (const id of MAP_IDS) {
       for (const difficulty of DIFFICULTY_IDS) progress = recordVictory(progress, id, difficulty, 3);
     }
-    expect(totalStars(progress)).toBe(63);
+    expect(totalStars(progress)).toBe(72);
   });
 
   it('gives every map a Spanish name and a line for the picker', () => {
@@ -54,6 +65,7 @@ describe('the campaign', () => {
     expect(findMap('fortress').name).toBe('Fortaleza');
     expect(findMap('frozen_pass').name).toBe('Paso Helado');
     expect(findMap('fallen_citadel').name).toBe('Ciudadela Caída');
+    expect(findMap('abyss_heart').name).toBe('Corazón del Abismo');
     for (const map of MAPS) expect(map.blurb.length, map.id).toBeGreaterThan(10);
   });
 
@@ -81,6 +93,13 @@ describe('the campaign', () => {
   it('never sends the small zombie on its own: it only comes out of a big one', () => {
     for (const map of MAPS) expect(sentBy(map.level.waves).has('tiny_zombie'), map.id).toBe(false);
   });
+
+  it('never sends a spiderling on its own: only brood mothers lay them', () => {
+    for (const map of MAPS) {
+      expect(sentBy(map.level.waves).has('spiderling'), map.id).toBe(false);
+      for (const group of map.endlessExtras ?? []) expect(group.enemy, map.id).not.toBe('spiderling');
+    }
+  });
 });
 
 describe('endless mode on the newest maps', () => {
@@ -104,6 +123,7 @@ describe('endless mode on the newest maps', () => {
     ['fortress', 1.5],
     ['frozen_pass', 1.3],
     ['fallen_citadel', 1.3],
+    ['abyss_heart', 1.3],
   ] as const) {
     it(`${id}: weighs at least ${share} times the shared schedule from wave 25 on, and keeps growing`, () => {
       const map = findMap(id);
@@ -379,7 +399,7 @@ describe('the frozen pass', () => {
 
 describe('the ghost and the berserker', () => {
   it('stay out of the first five maps, in their campaigns and in endless mode', () => {
-    for (const id of MAP_IDS.filter((mapId) => mapId !== 'frozen_pass' && mapId !== 'fallen_citadel')) {
+    for (const id of MAP_IDS.filter((mapId) => !['frozen_pass', 'fallen_citadel', 'abyss_heart'].includes(mapId))) {
       const map = findMap(id);
       for (const enemy of FROST_ENEMIES) expect(sentBy(map.level.waves).has(enemy), `${id} ${enemy}`).toBe(false);
       const endless = playerLevel(id, 'normal', 'endless', {});
@@ -406,13 +426,14 @@ describe('the world each map is played on', () => {
     }
   });
 
-  it('starts and ends every road outside its own world, and keeps slots and heroes inside it', () => {
+  it('starts every road outside its own world, or at the portal of the last map, ends it outside, and keeps slots and heroes inside it', () => {
     for (const map of MAPS) {
       const { level } = map;
       const outside = (p: { x: number; y: number }) => p.x < 0 || p.x > level.width || p.y < 0 || p.y > level.height;
       const inside = (p: { x: number; y: number }) => !outside(p);
+      const portalRoads = map.id === 'abyss_heart' ? [0, 1] : [];
       for (const [index, road] of level.paths.entries()) {
-        expect(outside(road.points[0]), `${map.id} road ${index} start`).toBe(true);
+        expect(outside(road.points[0]), `${map.id} road ${index} start`).toBe(!portalRoads.includes(index));
         expect(outside(road.points[road.points.length - 1]), `${map.id} road ${index} end`).toBe(true);
       }
       for (const slot of level.buildSlots) expect(inside(slot), `${map.id} slot ${slot.x},${slot.y}`).toBe(true);
@@ -486,13 +507,13 @@ describe('the fallen citadel', () => {
     }
   });
 
-  it('has more build slots than any other map: twelve open and six blocked, each blocked one dearer', () => {
+  it('has more build slots than any map before it: twelve open and six blocked, each blocked one dearer', () => {
     const open = level.buildSlots.filter((slot) => slot.clearCost === undefined);
     const blocked = level.buildSlots.flatMap((slot) => (slot.clearCost === undefined ? [] : [slot.clearCost]));
     expect(open).toHaveLength(12);
     expect(blocked).toHaveLength(6);
     for (let index = 1; index < blocked.length; index++) expect(blocked[index]).toBeGreaterThan(blocked[index - 1]);
-    for (const map of MAPS.filter((candidate) => candidate !== citadel)) {
+    for (const map of MAPS.slice(0, MAPS.indexOf(citadel))) {
       expect(level.buildSlots.length, map.id).toBeGreaterThan(map.level.buildSlots.length);
     }
   });
@@ -578,7 +599,7 @@ describe('the fallen citadel', () => {
 
 describe('the necromancer and the saboteur', () => {
   it('stay out of the first six maps, in their campaigns and in endless mode', () => {
-    for (const id of MAP_IDS.filter((mapId) => mapId !== 'fallen_citadel')) {
+    for (const id of MAP_IDS.filter((mapId) => mapId !== 'fallen_citadel' && mapId !== 'abyss_heart')) {
       const map = findMap(id);
       for (const enemy of [...CITADEL_ENEMIES, 'raised_skeleton']) expect(sentBy(map.level.waves).has(enemy), `${id} ${enemy}`).toBe(false);
       const endless = playerLevel(id, 'normal', 'endless', {});
@@ -595,5 +616,200 @@ describe('the necromancer and the saboteur', () => {
     for (const map of MAPS) {
       for (const group of map.endlessExtras ?? []) expect(group.enemy, map.id).not.toBe('raised_skeleton');
     }
+  });
+});
+
+describe('the heart of the abyss', () => {
+  const abyss = findMap('abyss_heart');
+  const { level } = abyss;
+  const { waves, paths } = level;
+  const firstOf = (enemy: string) => countsOf(waves, enemy).findIndex((count) => count > 0);
+  const roadsOf = (wave: Wave) => new Set(wave.map((group) => group.path ?? 0));
+  const ROAD_AND_EDGES = 46 + 8;
+  /** Points every few px along a road's corners. */
+  const sample = (points: readonly { x: number; y: number }[]) =>
+    points.slice(1).flatMap((to, index) => {
+      const from = points[index];
+      const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 6);
+      return Array.from({ length: steps + 1 }, (_, t) => ({
+        x: from.x + ((to.x - from.x) * t) / steps,
+        y: from.y + ((to.y - from.y) * t) / steps,
+      }));
+    });
+  const same = (p: { x: number; y: number }, q: { x: number; y: number }) => p.x === q.x && p.y === q.y;
+
+  it('is the last map, and opens once the fallen citadel is won, and not before', () => {
+    expect(MAP_IDS[MAP_IDS.length - 1]).toBe('abyss_heart');
+    let progress = emptyProgress();
+    for (const id of MAP_IDS.slice(0, 6)) progress = recordVictory(progress, id, 'easy', 1);
+    expect(isUnlocked(progress, MAP_IDS, 'abyss_heart')).toBe(false);
+    progress = recordVictory(progress, 'fallen_citadel', 'normal', 1);
+    expect(isUnlocked(progress, MAP_IDS, 'abyss_heart')).toBe(true);
+  });
+
+  it('is played on the largest world yet: a landscape one of 2.4 to 2.8 screens', () => {
+    const area = (level.width * level.height) / (GAME_WIDTH * GAME_HEIGHT);
+    expect(area).toBeGreaterThanOrEqual(2.4);
+    expect(area).toBeLessThanOrEqual(2.8);
+    expect(level.width).toBeGreaterThan(level.height);
+    for (const map of MAPS.filter((candidate) => candidate !== abyss)) {
+      expect(level.width * level.height, map.id).toBeGreaterThan(map.level.width * map.level.height);
+    }
+  });
+
+  it('has two roads out of a portal near the middle of the world, and two from gates off its west and east sides', () => {
+    expect(paths).toHaveLength(4);
+    const [portalWest, portalEast, west, east] = paths.map((path) => path.points[0]);
+    expect(portalWest).toEqual(portalEast);
+    expect(Math.abs(portalWest.x - level.width / 2)).toBeLessThanOrEqual(level.width * 0.1);
+    expect(Math.abs(portalWest.y - level.height / 2)).toBeLessThanOrEqual(level.height * 0.15);
+    expect(west.x).toBeLessThan(0);
+    expect(east.x).toBeGreaterThan(level.width);
+  });
+
+  it('leads them to two exits off the bottom of the world, one on each side, a portal road to each', () => {
+    const exits = paths.map((path) => path.points[path.points.length - 1]);
+    for (const exit of exits) expect(exit.y).toBeGreaterThan(level.height);
+    expect(exits[0].x).toBeLessThan(level.width / 2);
+    expect(exits[1].x).toBeGreaterThan(level.width / 2);
+    expect(exits[2]).toEqual(exits[0]);
+    expect(exits[3]).toEqual(exits[1]);
+  });
+
+  it('joins its roads at plazas instead of crossing them, and keeps roads that never meet a road and its edges apart', () => {
+    for (let a = 0; a < paths.length; a++) {
+      for (let b = a + 1; b < paths.length; b++) {
+        const one = paths[a].points;
+        const two = paths[b].points;
+        const join = one.find((p) => two.some((q) => same(p, q)));
+        const before = (points: readonly { x: number; y: number }[]) =>
+          join ? points.slice(0, points.findIndex((p) => same(p, join)) + 1) : points;
+        const other = sample(before(two));
+        for (const p of sample(before(one))) {
+          if (join && Math.hypot(p.x - join.x, p.y - join.y) < 2 * ROAD_AND_EDGES) continue;
+          const nearest = Math.min(...other.map((q) => Math.hypot(p.x - q.x, p.y - q.y)));
+          expect(nearest, `road ${a} at ${Math.round(p.x)},${Math.round(p.y)} near road ${b}`).toBeGreaterThan(ROAD_AND_EDGES);
+        }
+      }
+    }
+  });
+
+  it('has more build slots than any other map: fourteen open and six blocked, each blocked one dearer', () => {
+    const open = level.buildSlots.filter((slot) => slot.clearCost === undefined);
+    const blocked = level.buildSlots.flatMap((slot) => (slot.clearCost === undefined ? [] : [slot.clearCost]));
+    expect(open).toHaveLength(14);
+    expect(blocked).toHaveLength(6);
+    // The open ones first, so slot numbers 0 to 13 are open, like the bots expect.
+    expect(level.buildSlots.slice(0, 14).every((slot) => slot.clearCost === undefined)).toBe(true);
+    for (let index = 1; index < blocked.length; index++) expect(blocked[index]).toBeGreaterThan(blocked[index - 1]);
+    for (const map of MAPS.filter((candidate) => candidate !== abyss)) {
+      expect(level.buildSlots.length, map.id).toBeGreaterThan(map.level.buildSlots.length);
+    }
+  });
+
+  it('keeps every slot off its roads and clear of the portal, and every hero clear of the slots', () => {
+    const road = paths.flatMap((path) => Array.from({ length: Math.ceil(path.length / 4) + 1 }, (_, i) => pointAt(path, i * 4)));
+    const portal = paths[0].points[0];
+    for (const [index, slot] of level.buildSlots.entries()) {
+      const nearest = Math.min(...road.map((p) => Math.hypot(p.x - slot.x, p.y - slot.y)));
+      expect(nearest, `slot ${index}`).toBeGreaterThanOrEqual(46 / 2 + 8 + 18);
+      expect(Math.hypot(portal.x - slot.x, portal.y - slot.y), `slot ${index} by the portal`).toBeGreaterThan(80);
+      for (const hero of level.heroes) {
+        expect(Math.hypot(hero.x - slot.x, hero.y - slot.y), `${hero.type} by slot ${index}`).toBeGreaterThan(50);
+      }
+    }
+  });
+
+  it('is fifty waves long, with branches and a health growth of its own', () => {
+    expect(waves).toHaveLength(50);
+    expect(level.towerBranches).toBe(true);
+    for (const id of ['meadow', 'swamp', 'frozen_pass', 'fallen_citadel']) {
+      expect(level.waveHpGrowth, id).not.toBe(findMap(id).level.waveHpGrowth);
+    }
+  });
+
+  it('mixes every enemy before it, the citadel ones included, with its own two', () => {
+    const sent = sentBy(waves);
+    for (const enemy of ['soldier', 'runner', 'armored', 'flyer', 'boss', ...NEW_ENEMIES, ...FROST_ENEMIES, ...CITADEL_ENEMIES, ...ABYSS_ENEMIES]) {
+      expect(sent.has(enemy), enemy).toBe(true);
+    }
+    expect(sent.has('raised_skeleton')).toBe(false);
+  });
+
+  it('brings in the shield bearer on wave 6 and the brood mother on wave 12, a few at first and more later', () => {
+    expect(firstOf('shield_bearer') + 1).toBe(6);
+    expect(firstOf('brood_mother') + 1).toBe(12);
+    for (const enemy of ABYSS_ENEMIES) {
+      const counts = countsOf(waves, enemy);
+      const first = firstOf(enemy);
+      expect(counts[first], enemy).toBeLessThanOrEqual(2);
+      expect(Math.max(...counts), enemy).toBeGreaterThanOrEqual(3 * counts[first]);
+      expect(waves[first].some((group) => !ABYSS_ENEMIES.includes(group.enemy)), enemy).toBe(true);
+    }
+  });
+
+  it('sends bosses every fifth wave from the tenth, like the other maps, and on wave 49', () => {
+    const bossWaves = countsOf(waves, 'boss').flatMap((count, index) => (count > 0 ? [index + 1] : []));
+    expect(bossWaves).toEqual([10, 15, 20, 25, 30, 35, 40, 45, 49]);
+  });
+
+  it('ends with the Lord of the Portal alone, escorted through the portal and both gates', () => {
+    const finale = waves[waves.length - 1];
+    expect(countsOf(waves, 'portal_lord').flatMap((count, index) => (count > 0 ? [index + 1] : []))).toEqual([50]);
+    expect(countsOf([finale], 'portal_lord')[0]).toBe(1);
+    expect(countsOf([finale], 'boss')[0]).toBe(0);
+    const roads = roadsOf(finale.filter((group) => group.enemy !== 'portal_lord'));
+    expect(roads.has(0) || roads.has(1)).toBe(true);
+    expect(roads.has(2) && roads.has(3)).toBe(true);
+    const escort = new Set(finale.filter((group) => group.enemy !== 'portal_lord').map((group) => group.enemy));
+    for (const enemy of ABYSS_ENEMIES) expect(escort.has(enemy), enemy).toBe(true);
+  });
+
+  it('uses every road over its waves', () => {
+    expect(new Set(waves.flatMap((wave) => [...roadsOf(wave)]))).toEqual(new Set([0, 1, 2, 3]));
+  });
+
+  it('adds its own crowd to endless mode: its two enemies, every one before them and bosses of its own', () => {
+    const added = new Set((abyss.endlessExtras ?? []).map((group) => group.enemy));
+    for (const enemy of [...ABYSS_ENEMIES, ...CITADEL_ENEMIES, ...FROST_ENEMIES, ...NEW_ENEMIES, 'boss']) expect(added.has(enemy), enemy).toBe(true);
+    expect(added.has('portal_lord')).toBe(false);
+    expect(abyss.endlessHpGrowth).toBeGreaterThan(level.waveHpGrowth);
+  });
+
+  it('sends shield bearers and brood mothers in its endless mode down every road, more as the waves go by', () => {
+    const endless = playerLevel('abyss_heart', 'normal', 'endless', {});
+    const countAt = (enemy: string, index: number) =>
+      waveAt(endless, index)
+        .filter((group) => group.enemy === enemy)
+        .reduce((sum, group) => sum + group.count, 0);
+    const roads = new Set<number>();
+    for (const enemy of ABYSS_ENEMIES) {
+      const early = Array.from({ length: 15 }, (_, i) => countAt(enemy, i)).reduce((a, b) => a + b, 0);
+      const late = Array.from({ length: 15 }, (_, i) => countAt(enemy, 30 + i)).reduce((a, b) => a + b, 0);
+      expect(late, enemy).toBeGreaterThan(early);
+    }
+    for (let index = 0; index < 40; index++) {
+      for (const group of waveAt(endless, index)) if (ABYSS_ENEMIES.includes(group.enemy)) roads.add(group.path ?? 0);
+    }
+    expect(roads).toEqual(new Set([0, 1, 2, 3]));
+  });
+});
+
+describe('the shield bearer and the brood mother', () => {
+  it('stay out of the first seven maps, in their campaigns and in endless mode', () => {
+    for (const id of MAP_IDS.filter((mapId) => mapId !== 'abyss_heart')) {
+      const map = findMap(id);
+      for (const enemy of [...ABYSS_ENEMIES, 'spiderling', 'portal_lord']) expect(sentBy(map.level.waves).has(enemy), `${id} ${enemy}`).toBe(false);
+      const endless = playerLevel(id, 'normal', 'endless', {});
+      for (let index = 0; index < 80; index++) {
+        for (const group of waveAt(endless, index)) {
+          expect([...ABYSS_ENEMIES, 'portal_lord'].includes(group.enemy), `${id} endless wave ${index + 1}: ${group.enemy}`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('are not part of the shared endless schedule', () => {
+    for (const group of endlessRules.groups) expect([...ABYSS_ENEMIES, 'portal_lord'].includes(group.enemy), group.enemy).toBe(false);
   });
 });

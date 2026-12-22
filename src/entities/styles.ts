@@ -38,7 +38,17 @@ export const SELECTION_COLOR = 0xffe066;
  * `radius` is the size of the enemy for rings and health bars, in map pixels.
  * Every enemy is drawn twice as large: the boss's art is already the biggest.
  */
-export const ENEMY_STYLE: Record<string, { radius: number; sprite: UnitName; scale: number }> = {
+export interface EnemyStyle {
+  radius: number;
+  sprite: UnitName;
+  scale: number;
+  /** Legs drawn under its body as it walks: a spider's. Missing for none. */
+  legs?: 'spider';
+  /** What the notice says when it comes onto the map as a boss, instead of the usual line. */
+  notice?: string;
+}
+
+export const ENEMY_STYLE: Record<string, EnemyStyle> = {
   soldier: { radius: 13, sprite: 'enemy-soldier', scale: 2 },
   runner: { radius: 10, sprite: 'enemy-runner', scale: 2 },
   armored: { radius: 14, sprite: 'enemy-armored', scale: 2 },
@@ -57,6 +67,18 @@ export const ENEMY_STYLE: Record<string, { radius: number; sprite: UnitName; sca
   necromancer: { radius: 13, sprite: 'enemy-shaman', scale: 2 },
   raised_skeleton: { radius: 12, sprite: 'enemy-skeleton', scale: 2 },
   saboteur: { radius: 10, sprite: 'enemy-runner', scale: 2 },
+  // An armored warrior in gold, a big zombie in dark violet with a spider's
+  // legs, her spiderlings tiny violet zombies on eight legs, and the Lord of
+  // the Portal, a boss half as large again in crimson: see `enemyLooks`.
+  shield_bearer: { radius: 15, sprite: 'enemy-armored', scale: 2 },
+  brood_mother: { radius: 20, sprite: 'enemy-big-zombie', scale: 2, legs: 'spider' },
+  spiderling: { radius: 7, sprite: 'enemy-tiny-zombie', scale: 1.3, legs: 'spider' },
+  portal_lord: {
+    radius: 32,
+    sprite: 'enemy-boss',
+    scale: 3,
+    notice: '¡El Señor del Portal en persona sale a la batalla!',
+  },
 };
 
 /** Keys that trigger a hero's abilities, in the order the hero type lists them. */

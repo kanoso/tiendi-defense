@@ -12,6 +12,7 @@ import {
   SPLIT_PUFF_MARGIN,
   trackCooldownRestart,
   trackHeal,
+  traitPulse,
   type EnemyEffect,
 } from './enemyEffects';
 import { escapedEnemies, vanishedIds } from './remains';
@@ -212,5 +213,29 @@ describe('a skeleton raised by a necromancer', () => {
     const effect = { kind: 'raise' as const, x: 10, y: 10, radius: 20, startTick: 100 };
     expect(activeEnemyEffects([effect], 100)).toHaveLength(1);
     expect(activeEnemyEffects([effect], 100 + ENEMY_EFFECT_TICKS.raise)).toHaveLength(0);
+  });
+});
+
+describe('shields', () => {
+  it('play a pulse when a shield bearer shields and a flash when a shield breaks, both brief', () => {
+    expect(ENEMY_EFFECT_TICKS.shieldPulse).toBeGreaterThan(0);
+    expect(ENEMY_EFFECT_TICKS.shieldPulse).toBeLessThanOrEqual(40);
+    expect(ENEMY_EFFECT_TICKS.shieldBreak).toBeGreaterThan(0);
+    expect(ENEMY_EFFECT_TICKS.shieldBreak).toBeLessThan(ENEMY_EFFECT_TICKS.shieldPulse);
+  });
+});
+
+describe('traitPulse', () => {
+  it('pulses green for a healer and gold for a shield bearer, over their reach, and not for others', () => {
+    const healer = { healAura: { radius: 80, amount: 10, intervalTicks: 120 } };
+    const bearer = { shield: { radius: 90, amount: 50, intervalTicks: 240, durationTicks: 360 } };
+    expect(traitPulse(healer as never)).toEqual({ kind: 'healPulse', radius: 80, intervalTicks: 120 });
+    expect(traitPulse(bearer as never)).toEqual({ kind: 'shieldPulse', radius: 90, intervalTicks: 240 });
+    expect(traitPulse({} as never)).toBeNull();
+  });
+
+  it('hands out the same answer every time, so asking every frame makes nothing new', () => {
+    const bearer = { shield: { radius: 90, amount: 50, intervalTicks: 240, durationTicks: 360 } } as never;
+    expect(traitPulse(bearer)).toBe(traitPulse(bearer));
   });
 });

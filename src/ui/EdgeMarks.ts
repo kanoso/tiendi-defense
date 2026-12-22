@@ -3,6 +3,7 @@ import type { Point } from '../core/path';
 import type { Enemy } from '../core/simulation';
 import type { Size, View } from './camera';
 import { edgeArrow, type EdgeArrow } from './edgeIndicators';
+import { isBossLike } from '../entities/enemyLooks';
 import { VIEW_AID_BOSS_COLOR, VIEW_AID_ENEMY_COLOR, VIEW_AID_PANEL_COLOR } from '../entities/styles';
 
 /** Over the map and the minimap, under the menus and notices. */
@@ -81,7 +82,7 @@ export class EdgeMarks {
       const sx = at.x - x;
       const sy = at.y - y;
       if (sx >= 0 && sx <= this.screen.width && sy >= 0 && sy <= this.screen.height) continue;
-      if (enemy.type === 'boss') {
+      if (isBossLike(enemy.type)) {
         this.add(at, 'boss');
         continue;
       }

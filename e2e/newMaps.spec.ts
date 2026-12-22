@@ -15,7 +15,7 @@ import {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 // A light smoke test of the maps built around the newer enemies, Pantano,
-// Fortaleza, Paso Helado and Ciudadela Caída, in a real browser. Their wave schedules are checked in full by the
+// Fortaleza, Paso Helado, Ciudadela Caída and Corazón del Abismo, in a real browser. Their wave schedules are checked in full by the
 // unit tests in src/data/maps.test.ts.
 
 /** Waiting on a busy build machine: game ticks can come slowly. */
@@ -260,6 +260,96 @@ test.describe('Ciudadela Caída', () => {
     await openMap(page, 'fallen_citadel');
     await startWave(page, 30);
     await expect.poll(() => roadsInUse(page), SLOW).toEqual([0, 1, 2]);
+  });
+});
+
+test.describe('Corazón del Abismo', () => {
+  function camera(page: Page): Promise<any> {
+    return page.evaluate(() => (window as any).__game.scene.getScene('game').describeCameraForTests());
+  }
+
+  test('loads the largest world, with four roads out of one portal and two gates, fifty waves and the heroes in view', async ({ page }) => {
+    await openMap(page, 'abyss_heart');
+    const shape = await page.evaluate(() => {
+      const scene: any = (window as any).__game.scene.getScene('game');
+      return {
+        roads: scene.level.paths.length,
+        waves: scene.level.waves.length,
+        hud: scene.hud.text,
+        gates: scene.gates.describeForTests().length,
+      };
+    });
+    // The two roads out of the portal share it: three portals in all.
+    expect(shape).toMatchObject({ roads: 4, waves: 50, gates: 3 });
+    expect(shape.hud).toContain('/50');
+    const view = await camera(page);
+    expect(view).toMatchObject({ scrolls: true, world: { width: 1536, height: 864 }, screen: { width: 960, height: 540 } });
+    for (const id of [1, 2, 3, 4]) {
+      const hero = await heroSpot(page, id);
+      expect(hero.x).toBeGreaterThan(view.view.x);
+      expect(hero.x).toBeLessThan(view.view.x + 960);
+      expect(hero.y).toBeGreaterThan(view.view.y);
+      expect(hero.y).toBeLessThan(view.view.y + 540);
+    }
+  });
+
+  test('a drag pans the view as far as the edge of the world', async ({ page }) => {
+    await openMap(page, 'abyss_heart');
+    const before = await cameraView(page);
+    const start = await pagePoint(page, 800, 400);
+    const end = await pagePoint(page, 100, 100);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 10 });
+    await page.mouse.up();
+    await expect.poll(() => cameraView(page)).toEqual({ x: 1536 - 960, y: 864 - 540 });
+    expect(before).not.toEqual({ x: 1536 - 960, y: 864 - 540 });
+  });
+
+  test('shield bearers shield the enemies round them, and brood mothers lay spiderlings', async ({ page }) => {
+    await openMap(page, 'abyss_heart');
+    // Every hero is sent up past the fork, off every road, the way a player
+    // would order it, so nothing holds the brood mother back; then the wave
+    // waits until they are there, in game time.
+    const spots = [700, 740, 800, 840].map((x) => ({ x, y: 120 }));
+    await page.evaluate((targets) => {
+      const scene = (window as any).__game.scene.getScene('game');
+      scene.game_.heroes.forEach((hero: any, index: number) =>
+        scene.issue({ type: 'moveHero', heroId: hero.id, x: targets[index].x, y: targets[index].y }),
+      );
+    }, spots);
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            (targets) =>
+              (window as any).__game.scene
+                .getScene('game')
+                .game_.heroes.every((hero: any, index: number) => Math.hypot(hero.x - targets[index].x, hero.y - targets[index].y) < 4),
+            spots,
+          ),
+        { ...SLOW, message: 'the heroes up past the fork' },
+      )
+      .toBe(true);
+    await startWave(page, 13);
+    // Checked on every frame: a shield may be broken soon after it is given.
+    const shieldedOrSpider = (wanted: 'shield' | 'spiderling') =>
+      page.waitForFunction(
+        (kind) =>
+          (window as any).__game.scene
+            .getScene('game')
+            .game_.enemies.some((e: any) => (kind === 'shield' ? (e.shield ?? 0) > 0 : e.type === 'spiderling')),
+        wanted,
+        { polling: 'raf', timeout: SLOW.timeout },
+      );
+    await shieldedOrSpider('shield');
+    await shieldedOrSpider('spiderling');
+  });
+
+  test('the Lord of the Portal comes out on the last wave', async ({ page }) => {
+    await openMap(page, 'abyss_heart');
+    await startWave(page, 50);
+    await expectEnemy(page, 'portal_lord');
   });
 });
 

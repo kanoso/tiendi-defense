@@ -2,6 +2,8 @@ import { createPath } from '../core/path';
 import type { Level } from '../core/simulation';
 import type { EndlessGroup } from '../core/waves';
 import {
+  abyssHeartEndless,
+  abyssHeartWaves,
   fallenCitadelEndless,
   fallenCitadelWaves,
   fortressEndless,
@@ -35,6 +37,8 @@ export interface GameMap {
    * than the campaign's. Missing to keep the campaign's.
    */
   endlessHpGrowth?: number;
+  /** The line under the title when its campaign is won, instead of the usual one. Missing for that. */
+  endingLine?: string;
 }
 
 /** How far outside the world roads start and end, so enemies walk in and out of sight. */
@@ -429,8 +433,130 @@ const fallenCitadel: GameMap = {
   },
 };
 
+/** The heart of the abyss's world: the largest, about two and a half screens. The view scrolls over it. */
+const ABYSS_WORLD = { width: 1536, height: 864 };
+const ABYSS_EDGE = offscreen(ABYSS_WORLD);
+
+/** The Horde's portal, a little above the middle of the world: the only road start inside a world. */
+const ABYSS_PORTAL = { x: 768, y: 400 };
+
+// Out of the portal the road runs north to a fork, where it splits west and
+// east into two plazas beside it. From each plaza a road runs straight down
+// past the portal, and turns out at the bottom to its own exit, so towers
+// between the two reach both nearly all the way. The gates' roads come in low
+// on the sides and wind up to the plazas, where they join the portal's.
+// Everything west of the portal mirrors what is east of it.
+/** How far west and east of the portal the two roads down run. */
+const ABYSS_ROAD_OFFSET = 108;
+const ABYSS_WEST_ROAD_X = ABYSS_PORTAL.x - ABYSS_ROAD_OFFSET;
+const ABYSS_EAST_ROAD_X = ABYSS_PORTAL.x + ABYSS_ROAD_OFFSET;
+/** The height of the fork and of the plazas beside it. */
+const ABYSS_PLAZA_Y = 250;
+/** Where the roads down turn out towards their exits. */
+const ABYSS_TURN_Y = 760;
+/** The height the gates' roads come in at. */
+const ABYSS_GATE_Y = 700;
+const ABYSS_FORK = { x: ABYSS_PORTAL.x, y: ABYSS_PLAZA_Y };
+const WEST_DESCENT = [
+  { x: ABYSS_WEST_ROAD_X, y: ABYSS_PLAZA_Y },
+  { x: ABYSS_WEST_ROAD_X, y: ABYSS_TURN_Y },
+  { x: 540, y: ABYSS_TURN_Y },
+  { x: 540, y: ABYSS_EDGE.bottom },
+];
+const EAST_DESCENT = [
+  { x: ABYSS_EAST_ROAD_X, y: ABYSS_PLAZA_Y },
+  { x: ABYSS_EAST_ROAD_X, y: ABYSS_TURN_Y },
+  { x: 996, y: ABYSS_TURN_Y },
+  { x: 996, y: ABYSS_EDGE.bottom },
+];
+
+/**
+ * The Horde's own portal, on the largest world: two roads out of the portal
+ * near the middle fork west and east and run down either side of it to two
+ * exits, and two gates low on the sides send roads winding up to join them.
+ * The last map, where shield bearers and brood mothers first appear and the
+ * Lord of the Portal waits at the end.
+ */
+const abyssHeart: GameMap = {
+  id: 'abyss_heart',
+  name: 'Corazón del Abismo',
+  blurb: 'El portal de la Horda: portaescudos que protegen a los suyos, arañas madre que llenan el camino y el Señor del Portal al final.',
+  endlessExtras: abyssHeartEndless,
+  // The last map: winning it ends the story.
+  endingLine: 'El portal se cierra. La Horda del Abismo no volverá.',
+  endlessHpGrowth: 0.021,
+  level: {
+    ...sharedRules,
+    ...ABYSS_WORLD,
+    towerBranches: true,
+    // Two roads to hold, and a portal in the middle, from the first waves.
+    startingGold: 450,
+    waveHpGrowth: 0.02,
+    waves: abyssHeartWaves,
+    paths: [
+      // Out of the portal, west.
+      createPath([ABYSS_PORTAL, ABYSS_FORK, ...WEST_DESCENT]),
+      // Out of the portal, east.
+      createPath([ABYSS_PORTAL, ABYSS_FORK, ...EAST_DESCENT]),
+      // West gate.
+      createPath([
+        { x: ABYSS_EDGE.left, y: ABYSS_GATE_Y },
+        { x: 320, y: ABYSS_GATE_Y },
+        { x: 320, y: 420 },
+        { x: 500, y: 420 },
+        { x: 500, y: ABYSS_PLAZA_Y },
+        ...WEST_DESCENT,
+      ]),
+      // East gate.
+      createPath([
+        { x: ABYSS_EDGE.right, y: ABYSS_GATE_Y },
+        { x: 1216, y: ABYSS_GATE_Y },
+        { x: 1216, y: 420 },
+        { x: 1036, y: 420 },
+        { x: 1036, y: ABYSS_PLAZA_Y },
+        ...EAST_DESCENT,
+      ]),
+    ],
+    heroes: [
+      // On the two roads down, where everything on each side walks, in reach
+      // of the towers beside them.
+      { type: 'warrior', x: ABYSS_WEST_ROAD_X, y: 450 },
+      { type: 'support', x: ABYSS_WEST_ROAD_X, y: 600 },
+      { type: 'archer', x: ABYSS_EAST_ROAD_X, y: 450 },
+      // Between the two roads down, reaching both.
+      { type: 'mage', x: ABYSS_PORTAL.x, y: 600 },
+    ],
+    buildSlots: [
+      // Between each gate's road and the road down it joins, reaching both,
+      // and under the portal, between the two roads down, reaching both.
+      { x: 580, y: 340 },
+      { x: 580, y: 520 },
+      { x: 956, y: 520 },
+      { x: 580, y: 680 },
+      { x: 768, y: 520 },
+      { x: 956, y: 340 },
+      { x: 768, y: 680 },
+      { x: 956, y: 680 },
+      // Further out, along the gates' roads.
+      { x: 410, y: 330 },
+      { x: 1126, y: 330 },
+      { x: 410, y: 560 },
+      { x: 1126, y: 560 },
+      { x: 200, y: 600 },
+      { x: 1336, y: 600 },
+      // Blocked by fallen rock until the player pays to clear it, dearer each time.
+      { x: 768, y: 170, clearCost: 150 },
+      { x: 600, y: 170, clearCost: 200 },
+      { x: 936, y: 170, clearCost: 250 },
+      { x: 768, y: 820, clearCost: 300 },
+      { x: 240, y: 780, clearCost: 350 },
+      { x: 1296, y: 780, clearCost: 400 },
+    ],
+  },
+};
+
 /** In the order they are played: winning one opens the next. */
-export const MAPS: readonly GameMap[] = [meadow, canyon, crossroads, swamp, fortress, frozenPass, fallenCitadel];
+export const MAPS: readonly GameMap[] = [meadow, canyon, crossroads, swamp, fortress, frozenPass, fallenCitadel, abyssHeart];
 
 export const MAP_IDS: readonly string[] = MAPS.map((map) => map.id);
 

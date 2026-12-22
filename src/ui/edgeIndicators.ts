@@ -52,3 +52,17 @@ export const GATE_MARK_TICKS = 5 * TICKS_PER_SECOND;
 export function showsGateMarks(phase: GameState['phase'], waveTick: number): boolean {
   return phase === 'preparing' || (phase === 'wave' && waveTick < GATE_MARK_TICKS);
 }
+
+/**
+ * Where the gates of `roads` stand, each spot once: roads that come out of the
+ * same gate, as the two out of the portal in the heart of the abyss, get one
+ * arrow between them. `entries` is each road's gate, by road.
+ */
+export function gateMarkSpots(entries: readonly (Point | undefined)[], roads: readonly number[]): Point[] {
+  const spots: Point[] = [];
+  for (const road of roads) {
+    const entry = entries[road];
+    if (entry && !spots.some((spot) => spot.x === entry.x && spot.y === entry.y)) spots.push(entry);
+  }
+  return spots;
+}

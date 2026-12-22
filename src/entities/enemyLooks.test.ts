@@ -14,7 +14,15 @@ import {
   enemyTint,
   disabledTint,
   sabotageSparks,
+  isBossLike,
+  isRaisedType,
+  shieldBroke,
+  spiderLegs,
+  SPIDER_LEGS_PER_SIDE,
+  trackShield,
+  isInView,
 } from './enemyLooks';
+import { ENEMY_STYLE } from './styles';
 
 const level: Level = findMap('frozen_pass').level;
 
@@ -149,5 +157,101 @@ describe('a tower out of action', () => {
     }
     expect(sabotageSparks(5, 3)).toEqual(sabotageSparks(5, 3));
     expect(JSON.stringify(sparks[0])).not.toBe(JSON.stringify(sparks[6]));
+  });
+});
+
+describe('the looks of the heart of the abyss enemies', () => {
+  const abyss = findMap('abyss_heart').level;
+
+  it('give the shield bearer, the brood mother, her spiderlings and the Lord of the Portal colours of their own', () => {
+    const types = ['shield_bearer', 'brood_mother', 'spiderling', 'portal_lord'];
+    const colors = types.map((type) => enemyTint(type)?.color);
+    for (const [index, color] of colors.entries()) expect(color, types[index]).toBeDefined();
+    const citadel = ['necromancer', 'raised_skeleton', 'saboteur'].map((type) => enemyTint(type)!.color);
+    expect(new Set([...colors, ...citadel]).size).toBe(7);
+  });
+
+  it('draws the Lord of the Portal larger than any boss', () => {
+    expect(ENEMY_STYLE.portal_lord.scale).toBeGreaterThan(ENEMY_STYLE.boss.scale);
+    expect(ENEMY_STYLE.portal_lord.radius).toBeGreaterThan(ENEMY_STYLE.boss.radius);
+    // A spiderling is the smallest thing on the road.
+    for (const [type, style] of Object.entries(ENEMY_STYLE)) {
+      if (type !== 'spiderling') expect(ENEMY_STYLE.spiderling.radius, type).toBeLessThan(style.radius);
+    }
+  });
+
+  it('walks the brood mother and her spiderlings on spider legs, and no other enemy', () => {
+    const legged = Object.entries(ENEMY_STYLE).flatMap(([type, style]) => (style.legs === 'spider' ? [type] : []));
+    expect(legged.sort()).toEqual(['brood_mother', 'spiderling']);
+  });
+
+  it('announces the Lord of the Portal with a line of his own, and every other boss with the usual one', () => {
+    const notices = Object.entries(ENEMY_STYLE).flatMap(([type, style]) => (style.notice ? [type] : []));
+    expect(notices).toEqual(['portal_lord']);
+    expect(ENEMY_STYLE.portal_lord.notice!.length).toBeLessThanOrEqual(70);
+  });
+
+  it('treats the Lord of the Portal as a boss wherever bosses look different', () => {
+    expect(isBossLike('boss')).toBe(true);
+    expect(isBossLike('portal_lord')).toBe(true);
+    for (const type of ['ogre', 'shield_bearer', 'brood_mother', 'big_zombie']) expect(isBossLike(type), type).toBe(false);
+  });
+
+  it('tells a skeleton a necromancer raised from a spiderling a brood mother laid', () => {
+    expect(isRaisedType(abyss, 'raised_skeleton')).toBe(true);
+    expect(isRaisedType(abyss, 'spiderling')).toBe(false);
+    expect(isRaisedType(abyss, 'soldier')).toBe(false);
+  });
+
+  it('flashes a shield when a hit breaks it, but not when it runs out or another takes its place', () => {
+    // Broken: it had ticks left to last.
+    expect(shieldBroke({ shield: 30, ticks: 200 }, 0, 1)).toBe(true);
+    expect(shieldBroke({ shield: 30, ticks: 200 }, 0, 4)).toBe(true);
+    // Run out: its last ticks went by between the two frames.
+    expect(shieldBroke({ shield: 30, ticks: 1 }, 0, 1)).toBe(false);
+    expect(shieldBroke({ shield: 30, ticks: 3 }, 0, 4)).toBe(false);
+    // Still up, or never there.
+    expect(shieldBroke({ shield: 30, ticks: 200 }, 10, 1)).toBe(false);
+    expect(shieldBroke({ shield: 0, ticks: 0 }, 0, 1)).toBe(false);
+  });
+
+  it('moves the legs of a spider with game time while it walks, and holds them still when it stops', () => {
+    const walking = Array.from({ length: 12 }, (_, tick) => spiderLegs(tick, 7, true));
+    for (const legs of walking) expect(legs).toHaveLength(SPIDER_LEGS_PER_SIDE);
+    expect(new Set(walking.map((legs) => legs.map((leg) => leg.toFixed(3)).join())).size).toBeGreaterThan(1);
+    expect(spiderLegs(5, 7, true)).toEqual(spiderLegs(5, 7, true));
+    expect(spiderLegs(3, 7, false)).toEqual(spiderLegs(9, 7, false));
+    // Spiders side by side do not step in time.
+    expect(spiderLegs(5, 7, true)).not.toEqual(spiderLegs(5, 8, true));
+  });
+});
+
+describe('drawing only what is on screen, without new garbage every frame', () => {
+  it('writes a spider\'s legs into the buffer it is given', () => {
+    const buffer = [9, 9, 9, 9];
+    expect(spiderLegs(5, 7, true, buffer)).toBe(buffer);
+    expect(buffer).toEqual(spiderLegs(5, 7, true));
+    spiderLegs(5, 7, false, buffer);
+    expect(buffer).toEqual([0, 0, 0, 0]);
+  });
+
+  it('remembers a shield in place, and says when a hit broke it', () => {
+    const memory = { shield: 30, ticks: 200 };
+    expect(trackShield(memory, 20, 199, 1)).toBe(false);
+    expect(memory).toEqual({ shield: 20, ticks: 199 });
+    expect(trackShield(memory, 0, 0, 1)).toBe(true);
+    expect(memory).toEqual({ shield: 0, ticks: 0 });
+    // Ran out on time: no flash.
+    const fading = { shield: 30, ticks: 1 };
+    expect(trackShield(fading, 0, 0, 1)).toBe(false);
+  });
+
+  it('tells what is in view, give or take a margin', () => {
+    const view = { x: 100, y: 50, width: 960, height: 540 };
+    expect(isInView(view, 500, 300, 40)).toBe(true);
+    expect(isInView(view, 70, 300, 40)).toBe(true);
+    expect(isInView(view, 50, 300, 40)).toBe(false);
+    expect(isInView(view, 500, 50 + 540 + 39, 40)).toBe(true);
+    expect(isInView(view, 500, 50 + 540 + 41, 40)).toBe(false);
   });
 });

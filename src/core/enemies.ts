@@ -6,7 +6,7 @@ import { TICKS_PER_SECOND, type Enemy, type EnemyType, type GameState, type Leve
 
 /** A fresh enemy of that type, at full health for the wave being fought. */
 function newEnemy(game: GameState, level: Level, type: string, path: number, distance: number, speed: number): Enemy {
-  const maxHp = Math.round(level.enemyTypes[type].maxHp * (1 + level.waveHpGrowth * game.waveIndex));
+  const maxHp = Math.round(level.enemyTypes[type].maxHp * waveGrowth(game, level));
   return {
     id: game.nextEnemyId++,
     type,
@@ -20,9 +20,15 @@ function newEnemy(game: GameState, level: Level, type: string, path: number, dis
     slowTicks: 0,
     slowFactor: 1,
     stunTicks: 0,
-    healCooldownTicks: 0,
+    // A brood mother walks a whole wait before her first egg.
+    healCooldownTicks: level.enemyTypes[type].brood?.intervalTicks ?? 0,
     revived: false,
   };
+}
+
+/** How much tougher than its type's an enemy of the wave being fought is: health and shields grow alike. */
+function waveGrowth(game: GameState, level: Level): number {
+  return 1 + level.waveHpGrowth * game.waveIndex;
 }
 
 export function spawnDueEnemies(game: GameState, level: Level): void {
@@ -109,6 +115,81 @@ export function healWithEnemies(game: GameState, level: Level): void {
   }
 }
 
+/**
+ * Shields count down and fade when their time is up. Then bearers whose
+ * shields are ready shield every other living enemy in their radius that has
+ * none, in the order the enemies are listed, and wait their interval (see
+ * `ShieldAura`). A stunned bearer cannot; one with nobody to shield keeps its
+ * shields ready. Runs after enemies moved and attacked and before the stuns
+ * tick down.
+ */
+export function shieldWithEnemies(game: GameState, level: Level): void {
+  for (const enemy of game.enemies) {
+    if ((enemy.shieldTicks ?? 0) <= 0) continue;
+    enemy.shieldTicks!--;
+    if (enemy.shieldTicks === 0) enemy.shield = 0;
+  }
+  // Every enemy's spot, worked out once a tick and only if a bearer shields.
+  let positions: { x: number; y: number }[] | null = null;
+  for (let at = 0; at < game.enemies.length; at++) {
+    const bearer = game.enemies[at];
+    const aura = level.enemyTypes[bearer.type].shield;
+    if (!aura) continue;
+    if (bearer.healCooldownTicks > 0) bearer.healCooldownTicks--;
+    if (bearer.healCooldownTicks > 0 || bearer.stunTicks > 0 || bearer.hp <= 0) continue;
+
+    positions ??= game.enemies.map((enemy) => enemyPosition(level, enemy));
+    const center = positions[at];
+    const amount = Math.round(aura.amount * waveGrowth(game, level));
+    let shielded = false;
+    for (let index = 0; index < game.enemies.length; index++) {
+      const other = game.enemies[index];
+      if (other === bearer || other.hp <= 0 || (other.shield ?? 0) > 0) continue;
+      const position = positions[index];
+      if (length(position.x - center.x, position.y - center.y) > aura.radius) continue;
+      other.shield = amount;
+      other.shieldTicks = aura.durationTicks;
+      shielded = true;
+    }
+    if (shielded) bearer.healCooldownTicks = aura.intervalTicks;
+  }
+}
+
+/**
+ * Brood mothers lay the next of their brood behind them on the road, in the
+ * order the enemies are listed (see `Brood`). One that is stunned, held by a
+ * hero, already dead or at her cap lays nothing and keeps her egg ready. The
+ * newly laid join the end of the list. Runs with the other traits, before the
+ * stuns tick down and the towers fire.
+ */
+export function layBroods(game: GameState, level: Level): void {
+  const laid: Enemy[] = [];
+  // Each mother's living young, counted in one pass and only if one is ready to lay.
+  let young: Map<number, number> | null = null;
+  for (const mother of game.enemies) {
+    const brood = level.enemyTypes[mother.type].brood;
+    if (!brood) continue;
+    if (mother.healCooldownTicks > 0) mother.healCooldownTicks--;
+    if (mother.healCooldownTicks > 0 || mother.stunTicks > 0 || mother.blockedBy !== null || mother.hp <= 0) continue;
+    young ??= countYoung(game.enemies);
+    if ((young.get(mother.id) ?? 0) >= brood.max) continue;
+    const egg = newEnemy(game, level, brood.type, mother.path, Math.max(0, mother.distance - brood.behind), level.enemyTypes[brood.type].speed);
+    egg.mother = mother.id;
+    laid.push(egg);
+    mother.healCooldownTicks = brood.intervalTicks;
+  }
+  if (laid.length > 0) game.enemies.push(...laid);
+}
+
+/** How many living enemies each mother laid, by her id. */
+function countYoung(enemies: readonly Enemy[]): Map<number, number> {
+  const counts = new Map<number, number>();
+  for (const enemy of enemies) {
+    if (enemy.mother !== undefined && enemy.hp > 0) counts.set(enemy.mother, (counts.get(enemy.mother) ?? 0) + 1);
+  }
+  return counts;
+}
+
 /** Runs after enemies moved and attacked, so a stun covers whole ticks. */
 export function tickStuns(game: GameState): void {
   for (const enemy of game.enemies) {
@@ -173,6 +254,10 @@ export function collectBounties(game: GameState, level: Level): void {
     if (type.revive && !enemy.revived) {
       enemy.hp = 0;
       enemy.blockedBy = null;
+      // A hit that kills drains any shield first; this keeps one left by any
+      // other way down from getting back up with it. Absent stays absent.
+      if (enemy.shield !== undefined) enemy.shield = 0;
+      if (enemy.shieldTicks !== undefined) enemy.shieldTicks = 0;
       game.rising.push({ enemy, ticksLeft: type.revive.delayTicks });
       continue;
     }
@@ -193,7 +278,7 @@ export function collectBounties(game: GameState, level: Level): void {
  */
 function raiseFrom(game: GameState, level: Level, dead: Enemy): Enemy | null {
   const deadType = level.enemyTypes[dead.type];
-  if (deadType.summoned || deadType.raise) return null;
+  if (deadType.summoned || deadType.raise || deadType.bossLike) return null;
   let at: { x: number; y: number } | null = null;
   for (const necromancer of game.enemies) {
     const raise = level.enemyTypes[necromancer.type].raise;

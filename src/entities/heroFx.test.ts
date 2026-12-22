@@ -852,3 +852,10 @@ describe('FX_SHEETS', () => {
     expect([...used].sort()).toEqual(Object.keys(FX_SHEETS).sort());
   });
 });
+
+describe('the Lord of the Portal', () => {
+  it('goes in the dark blast of a boss, whatever killed him', () => {
+    expect(enemyDeathFx('portal_lord')).toEqual(enemyDeathFx('boss'));
+    expect(enemyDeathFx('portal_lord', 'frozen')).toEqual(enemyDeathFx('boss'));
+  });
+});

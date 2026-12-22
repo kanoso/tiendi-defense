@@ -7,9 +7,10 @@ import type { SpriteName } from './sprites';
 /**
  * Scenery drawn with shapes rather than a sprite: the sprites all stand on grass.
  * Snowy pines, rocks and drifts for the frozen pass; broken pillars, rubble and
- * braziers for the fallen citadel.
+ * braziers for the fallen citadel; glowing fissures, rock spires and ruined
+ * banners for the heart of the abyss.
  */
-export type DrawnShape = 'pine' | 'rock' | 'drift' | 'pillar' | 'rubble' | 'brazier';
+export type DrawnShape = 'pine' | 'rock' | 'drift' | 'pillar' | 'rubble' | 'brazier' | 'fissure' | 'spire' | 'banner';
 
 interface DecorationBase {
   /** How often it is picked, against the others' weights. */
@@ -107,6 +108,48 @@ export const CITADEL_THEME: BoardTheme = {
   plazas: true,
 };
 
+/**
+ * The heart of the abyss: cracked dark rock round the Horde's portal, a road
+ * of black basalt paved into plazas where the roads meet, fissures glowing with
+ * lava and violet light, jagged spires and the Horde's banners, torn.
+ */
+export const ABYSS_THEME: BoardTheme = {
+  roadColor: 0x5a4f60,
+  roadEdgeColor: 0x1c1722,
+  decorations: [
+    { kind: 'drawn', shape: 'fissure', weight: 30, scale: 1 },
+    { kind: 'drawn', shape: 'fissure', weight: 10, scale: 1.5 },
+    { kind: 'drawn', shape: 'spire', weight: 24, scale: 1 },
+    { kind: 'drawn', shape: 'spire', weight: 8, scale: 1.4 },
+    { kind: 'drawn', shape: 'banner', weight: 10, scale: 1 },
+  ],
+  cover: {
+    color: 0x2e2833,
+    flecks: [
+      { color: 0x1a161e, alpha: 0.9, count: 900 },
+      { color: 0x4a4250, alpha: 0.7, count: 500 },
+      // Sparks of lava and of the portal's light in the cracks.
+      { color: 0xff6a2a, alpha: 0.9, count: 70 },
+      { color: 0xb27cff, alpha: 0.9, count: 70 },
+    ],
+  },
+  plazas: true,
+};
+
+/** The colors of the scenery `ABYSS_THEME` draws with shapes. */
+export const ABYSS_SCENERY = {
+  shadow: 0x141017,
+  rock: 0x3b3442,
+  rockLight: 0x5a5162,
+  rockDark: 0x221d27,
+  lava: 0xff6a2a,
+  lavaCore: 0xffd08a,
+  violet: 0xa060ff,
+  pole: 0x2a2026,
+  cloth: 0x7a1f2a,
+  clothDark: 0x4a1218,
+} as const;
+
 /** The colors of the ruins `CITADEL_THEME` draws with shapes. */
 export const RUINED_SCENERY = {
   shadow: 0x2c2926,
@@ -134,6 +177,7 @@ export const SNOWY_SCENERY = {
 const THEMES: Readonly<Record<string, BoardTheme>> = {
   frozen_pass: SNOW_THEME,
   fallen_citadel: CITADEL_THEME,
+  abyss_heart: ABYSS_THEME,
 };
 
 export function boardTheme(mapId: string): BoardTheme {

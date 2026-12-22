@@ -15,6 +15,7 @@ export const GAME_SUBTITLE = 'Se abrió un portal y la Horda del Abismo marcha s
 /** The notice when a boss comes onto the map. */
 export const BOSS_NOTICE = '¡Un Señor del Abismo cruza el portal!';
 
+
 /** One line under the big title when a game ends. */
 export const ENDING_LINE = {
   won: 'La Horda retrocede. Valdemora resiste un día más.',
@@ -22,3 +23,9 @@ export const ENDING_LINE = {
   /** An endless game always ends in defeat; what counts is how long it held. */
   endless: 'Ninguna guardia resiste para siempre.',
 } as const;
+
+/** The line under the title at the end of a game: a won map's own line (see `GameMap.endingLine`) if it has one. */
+export function endingLine(phase: 'won' | 'lost', endless: boolean, mapLine: string | undefined): string {
+  if (phase === 'won') return mapLine ?? ENDING_LINE.won;
+  return endless ? ENDING_LINE.endless : ENDING_LINE.lost;
+}

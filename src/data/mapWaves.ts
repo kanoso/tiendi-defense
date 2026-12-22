@@ -3,8 +3,9 @@ import type { EndlessGroup, Wave, WaveGroup } from '../core/waves';
 // The scripted waves of the maps built around the newer enemies. The first three
 // maps play the standard waves in `rules.ts`; these are longer campaigns that
 // bring in the shaman, the skeleton, the big zombie and the ogre a few at a time,
-// on the frozen pass the ghost and the berserker, and in the fallen citadel the
-// necromancer and the saboteur.
+// on the frozen pass the ghost and the berserker, in the fallen citadel the
+// necromancer and the saboteur, and in the heart of the abyss the shield bearer
+// and the brood mother.
 
 /** `path` is the road the group walks: 0 for the only one, or the west gate. */
 function group(enemy: string, count: number, intervalTicks: number, delayTicks = 0, path = 0): WaveGroup {
@@ -625,4 +626,502 @@ export const fallenCitadelEndless: readonly EndlessGroup[] = [
   }),
   // From wave 27, every fifth wave: between the shared bosses on waves 25, 30, 35...
   { ...endlessBosses, fromWave: 26, baseCount: 1, countPerWave: 0.12, intervalTicks: 600, minIntervalTicks: 600, delayTicks: 900 },
+];
+
+/**
+ * Groups down the abyss's four roads: out of the portal and west, out of the
+ * portal and east, and in through the west and the east gates.
+ */
+const portalWest = (enemy: string, count: number, intervalTicks: number, delayTicks = 0) =>
+  group(enemy, count, intervalTicks, delayTicks, 0);
+const portalEast = (enemy: string, count: number, intervalTicks: number, delayTicks = 0) =>
+  group(enemy, count, intervalTicks, delayTicks, 1);
+const abyssWest = (enemy: string, count: number, intervalTicks: number, delayTicks = 0) =>
+  group(enemy, count, intervalTicks, delayTicks, 2);
+const abyssEast = (enemy: string, count: number, intervalTicks: number, delayTicks = 0) =>
+  group(enemy, count, intervalTicks, delayTicks, 3);
+
+/**
+ * Corazón del Abismo: the Horda's own portal in the middle of the world, and
+ * two gates. Every enemy so far, the shield bearer from wave 6 and the brood
+ * mother from wave 12, bosses every fifth wave and on wave 49, and on wave 50
+ * the Lord of the Portal himself, escorted down every road.
+ */
+export const abyssHeartWaves: readonly Wave[] = [
+  // The first waves come out of the portal; the west gate opens on wave 3, the east one on wave 6.
+  [portalWest('soldier', 3, 90), portalEast('soldier', 2, 90, 300)],
+  [portalWest('soldier', 4, 80), portalEast('soldier', 3, 80, 200)],
+  [abyssWest('soldier', 4, 70), portalEast('runner', 5, 40, 300), portalWest('skeleton', 2, 90, 500)],
+  [abyssWest('soldier', 5, 60), portalWest('flyer', 3, 60, 300), portalEast('shaman', 1, 0, 400)],
+  [portalWest('soldier', 6, 60), portalEast('soldier', 5, 70, 200), abyssWest('runner', 4, 45, 500)],
+  // 6: the first shield bearer, among soldiers it keeps shielded.
+  [portalWest('soldier', 6, 60), portalWest('shield_bearer', 1, 0, 150), abyssEast('runner', 4, 45, 300)],
+  [abyssWest('big_zombie', 1, 0), abyssEast('soldier', 4, 70, 200), portalEast('soldier', 4, 60), portalEast('shield_bearer', 1, 0, 200)],
+  [portalWest('ghost', 3, 90), abyssEast('soldier', 5, 60, 100), abyssEast('necromancer', 1, 0, 300), abyssWest('flyer', 5, 50, 300)],
+  [
+    portalEast('soldier', 8, 50),
+    abyssWest('berserker', 1, 0, 300),
+    portalWest('soldier', 5, 55, 100),
+    portalWest('shield_bearer', 1, 0, 300),
+    abyssEast('saboteur', 2, 120, 400),
+  ],
+  // 10: the first boss, out of the portal, with a crowd through the gates.
+  [
+    portalWest('boss', 1, 0, 300),
+    abyssWest('soldier', 6, 55),
+    abyssEast('soldier', 6, 55),
+    portalEast('shield_bearer', 1, 0, 200),
+    abyssWest('necromancer', 1, 0, 400),
+    portalEast('flyer', 5, 50, 800),
+  ],
+  [abyssWest('soldier', 8, 45), abyssWest('saboteur', 2, 120, 200), portalEast('ogre', 1, 0, 200), abyssEast('runner', 10, 32)],
+  // 12: the first brood mother, behind soldiers.
+  [
+    portalWest('soldier', 8, 50),
+    portalWest('brood_mother', 1, 0, 250),
+    abyssEast('saboteur', 3, 110),
+    abyssWest('berserker', 2, 200),
+    portalEast('armored', 4, 130, 200),
+  ],
+  [
+    abyssWest('big_zombie', 2, 200),
+    abyssEast('skeleton', 10, 45),
+    portalEast('ghost', 5, 70, 300),
+    portalWest('brood_mother', 1, 0, 300),
+    abyssWest('shield_bearer', 1, 0, 300),
+  ],
+  [
+    abyssEast('ogre', 1, 0),
+    abyssWest('shaman', 3, 160, 200),
+    portalWest('berserker', 3, 180, 400),
+    portalEast('runner', 12, 28, 500),
+    abyssEast('saboteur', 4, 90, 300),
+    abyssWest('brood_mother', 1, 0, 400),
+  ],
+  // 15: a boss out of the portal.
+  [
+    portalWest('boss', 1, 0, 200),
+    abyssEast('ghost', 5, 70, 100),
+    abyssWest('necromancer', 1, 0, 300),
+    abyssEast('shield_bearer', 1, 0, 300),
+    abyssEast('armored', 4, 130, 400),
+  ],
+  [
+    abyssWest('flyer', 10, 40),
+    portalWest('berserker', 3, 160),
+    abyssEast('ghost', 3, 60, 300),
+    portalWest('brood_mother', 1, 0, 200),
+    portalEast('shield_bearer', 1, 0, 300),
+  ],
+  [
+    portalWest('soldier', 16, 26),
+    abyssWest('ogre', 1, 0),
+    abyssEast('shaman', 3, 130, 200),
+    portalEast('necromancer', 2, 160, 200),
+    abyssEast('soldier', 10, 34),
+    abyssWest('brood_mother', 1, 0, 300),
+  ],
+  [
+    abyssEast('skeleton', 18, 30),
+    abyssWest('big_zombie', 3, 160, 300),
+    portalEast('ghost', 5, 40, 400),
+    portalWest('saboteur', 4, 70, 200),
+    portalWest('shield_bearer', 3, 160, 300),
+  ],
+  [
+    abyssWest('armored', 7, 90),
+    abyssEast('berserker', 3, 140, 200),
+    portalWest('flyer', 10, 35, 300),
+    portalEast('shaman', 3, 130, 300),
+    abyssEast('necromancer', 2, 160, 400),
+    abyssWest('brood_mother', 2, 240, 300),
+  ],
+  // 20: a boss out of the portal.
+  [
+    portalWest('boss', 1, 0, 300),
+    abyssWest('berserker', 3, 160),
+    abyssEast('ghost', 4, 50, 200),
+    portalEast('ogre', 1, 0, 400),
+    abyssEast('flyer', 8, 40, 600),
+    abyssEast('necromancer', 1, 0, 300),
+    portalEast('shield_bearer', 2, 200, 300),
+    abyssWest('saboteur', 3, 80, 300),
+  ],
+  [
+    abyssEast('big_zombie', 4, 120),
+    abyssWest('ghost', 5, 35),
+    portalWest('skeleton', 10, 30, 400),
+    portalEast('necromancer', 2, 140, 300),
+    abyssEast('brood_mother', 2, 200, 300),
+  ],
+  [
+    portalEast('ogre', 2, 200),
+    abyssWest('soldier', 15, 22),
+    abyssEast('shaman', 3, 110, 300),
+    abyssEast('saboteur', 4, 60, 200),
+    portalWest('shield_bearer', 3, 140, 200),
+  ],
+  [
+    abyssWest('berserker', 6, 100),
+    abyssEast('runner', 15, 20, 200),
+    portalWest('flyer', 10, 30, 400),
+    abyssWest('saboteur', 4, 60, 300),
+    portalEast('brood_mother', 2, 200, 300),
+  ],
+  [
+    portalEast('ghost', 6, 30),
+    abyssEast('armored', 7, 80),
+    abyssWest('shaman', 4, 100, 300),
+    abyssWest('necromancer', 2, 140, 400),
+    abyssEast('shield_bearer', 3, 140, 300),
+    portalWest('brood_mother', 2, 240, 400),
+  ],
+  // 25: a boss through the west gate.
+  [
+    abyssWest('boss', 1, 0),
+    portalWest('berserker', 4, 120, 200),
+    abyssWest('ghost', 5, 35, 300),
+    abyssEast('ogre', 2, 200, 400),
+    portalEast('flyer', 8, 35, 700),
+    abyssEast('necromancer', 2, 140, 500),
+    portalEast('saboteur', 4, 60, 300),
+    portalWest('shield_bearer', 3, 140, 300),
+  ],
+  [
+    abyssEast('skeleton', 15, 25),
+    portalEast('big_zombie', 4, 120, 300),
+    abyssWest('ghost', 5, 35, 500),
+    abyssEast('necromancer', 2, 140, 300),
+    abyssWest('saboteur', 6, 50, 200),
+    portalWest('brood_mother', 3, 180, 300),
+  ],
+  [
+    abyssWest('berserker', 6, 90),
+    portalWest('armored', 10, 70),
+    abyssEast('shaman', 4, 100, 300),
+    portalEast('saboteur', 6, 50, 400),
+    abyssWest('shield_bearer', 4, 130, 300),
+  ],
+  [
+    portalEast('ogre', 3, 160),
+    abyssEast('ghost', 6, 30, 200),
+    abyssWest('flyer', 13, 28, 400),
+    abyssWest('necromancer', 3, 120, 300),
+    portalWest('brood_mother', 3, 180, 300),
+    abyssEast('shield_bearer', 3, 140, 400),
+  ],
+  [
+    abyssEast('soldier', 21, 18),
+    abyssWest('berserker', 6, 90, 300),
+    portalEast('shaman', 6, 90, 400),
+    abyssEast('saboteur', 6, 45, 300),
+    portalWest('necromancer', 2, 140, 500),
+    abyssWest('brood_mother', 3, 180, 300),
+  ],
+  // 30: a boss out of the portal and one through the west gate, and from now on every wave comes out of
+  // the portal and through both gates.
+  [
+    portalWest('boss', 1, 0, 200),
+    abyssWest('boss', 1, 0, 1500),
+    abyssWest('ghost', 6, 30, 200),
+    abyssEast('berserker', 6, 100, 300),
+    abyssWest('big_zombie', 4, 120, 450),
+    abyssEast('flyer', 10, 30, 700),
+    abyssWest('necromancer', 3, 120, 300),
+    abyssWest('saboteur', 6, 50, 300),
+    portalEast('shield_bearer', 4, 130, 300),
+    abyssEast('brood_mother', 2, 200, 400),
+  ],
+  [
+    abyssWest('skeleton', 22, 20),
+    portalEast('ogre', 3, 180),
+    abyssEast('ghost', 7, 30, 400),
+    abyssEast('necromancer', 3, 120, 300),
+    portalWest('saboteur', 6, 50, 200),
+    portalWest('brood_mother', 3, 180, 300),
+    abyssWest('shield_bearer', 3, 140, 300),
+  ],
+  [
+    abyssEast('berserker', 9, 75),
+    abyssWest('armored', 11, 65),
+    portalWest('runner', 17, 20, 500),
+    abyssWest('saboteur', 8, 40, 300),
+    portalEast('necromancer', 3, 120, 400),
+    abyssEast('shield_bearer', 4, 130, 300),
+    portalEast('brood_mother', 3, 180, 400),
+  ],
+  [
+    portalWest('ghost', 9, 25),
+    abyssEast('big_zombie', 6, 100),
+    abyssWest('shaman', 6, 90, 300),
+    abyssWest('necromancer', 4, 110, 400),
+    abyssEast('saboteur', 7, 45, 200),
+    portalEast('shield_bearer', 5, 120, 300),
+    abyssWest('brood_mother', 3, 180, 300),
+  ],
+  [
+    abyssWest('ogre', 4, 140),
+    portalEast('berserker', 8, 80, 200),
+    abyssEast('flyer', 13, 28, 400),
+    portalWest('saboteur', 8, 40, 300),
+    abyssEast('necromancer', 3, 120, 500),
+    abyssWest('shield_bearer', 5, 120, 300),
+    portalWest('brood_mother', 4, 160, 300),
+  ],
+  // 35: a boss out of the portal each way.
+  [
+    portalWest('boss', 1, 0),
+    portalEast('boss', 1, 0, 1200),
+    portalEast('ghost', 6, 36, 200),
+    abyssEast('berserker', 5, 100, 300),
+    abyssEast('ogre', 2, 240, 400),
+    abyssWest('shaman', 3, 120, 500),
+    portalWest('necromancer', 3, 120, 400),
+    abyssEast('saboteur', 6, 50, 300),
+    abyssWest('shield_bearer', 3, 140, 300),
+    abyssWest('brood_mother', 2, 220, 400),
+  ],
+  [
+    abyssEast('skeleton', 22, 20),
+    abyssWest('ghost', 9, 25, 200),
+    portalEast('big_zombie', 6, 100, 400),
+    abyssWest('necromancer', 4, 110, 300),
+    abyssEast('saboteur', 8, 40, 400),
+    portalWest('brood_mother', 5, 150, 300),
+    abyssEast('shield_bearer', 5, 120, 300),
+  ],
+  [
+    portalWest('berserker', 11, 65),
+    abyssEast('armored', 11, 65, 200),
+    abyssWest('flyer', 15, 25, 400),
+    abyssWest('saboteur', 9, 36, 300),
+    abyssEast('necromancer', 4, 110, 500),
+    portalEast('shield_bearer', 6, 110, 300),
+    abyssWest('brood_mother', 4, 160, 300),
+  ],
+  [
+    abyssWest('ogre', 4, 140),
+    portalWest('ghost', 10, 22),
+    abyssEast('shaman', 7, 80, 300),
+    abyssEast('runner', 17, 20, 500),
+    portalEast('necromancer', 4, 110, 400),
+    abyssWest('saboteur', 8, 40, 200),
+    abyssEast('brood_mother', 5, 150, 300),
+    abyssWest('shield_bearer', 6, 110, 300),
+  ],
+  [
+    abyssEast('berserker', 9, 75),
+    portalEast('ghost', 8, 28, 300),
+    abyssWest('big_zombie', 6, 100, 400),
+    portalWest('flyer', 13, 28, 700),
+    abyssWest('necromancer', 4, 110, 300),
+    abyssEast('saboteur', 9, 36, 300),
+    portalWest('shield_bearer', 6, 110, 300),
+    abyssEast('brood_mother', 5, 150, 400),
+  ],
+  // 40: a boss through each gate.
+  [
+    abyssWest('boss', 1, 0),
+    abyssEast('boss', 1, 0, 1200),
+    portalWest('ogre', 4, 200, 200),
+    abyssWest('berserker', 9, 75, 300),
+    abyssEast('ghost', 10, 25, 400),
+    portalEast('shaman', 6, 100, 300),
+    portalWest('necromancer', 4, 110, 500),
+    abyssWest('saboteur', 8, 40, 300),
+    portalEast('shield_bearer', 6, 100, 300),
+    abyssEast('brood_mother', 5, 150, 400),
+  ],
+  [
+    portalWest('skeleton', 22, 20),
+    abyssEast('ogre', 4, 140),
+    abyssWest('ghost', 10, 22, 300),
+    abyssEast('necromancer', 4, 100, 400),
+    portalEast('saboteur', 9, 36, 300),
+    abyssWest('shield_bearer', 6, 100, 300),
+    portalWest('brood_mother', 6, 140, 300),
+  ],
+  [
+    abyssWest('berserker', 11, 65),
+    portalEast('armored', 13, 60, 200),
+    abyssEast('flyer', 17, 24, 400),
+    abyssWest('necromancer', 4, 100, 400),
+    abyssEast('saboteur', 9, 36, 300),
+    portalWest('shield_bearer', 6, 100, 300),
+    abyssWest('brood_mother', 6, 140, 300),
+  ],
+  [
+    abyssEast('big_zombie', 7, 90),
+    abyssWest('ghost', 10, 22),
+    portalEast('shaman', 7, 80, 300),
+    portalWest('ogre', 4, 160, 400),
+    abyssWest('saboteur', 10, 32, 200),
+    abyssEast('necromancer', 4, 110, 500),
+    abyssEast('shield_bearer', 6, 100, 300),
+    portalEast('brood_mother', 6, 140, 400),
+  ],
+  [
+    portalWest('berserker', 11, 65),
+    abyssEast('ghost', 10, 25),
+    abyssWest('ogre', 4, 140, 200),
+    portalEast('necromancer', 4, 100, 400),
+    abyssEast('saboteur', 10, 32, 300),
+    abyssWest('shield_bearer', 7, 90, 300),
+    abyssEast('brood_mother', 6, 130, 300),
+  ],
+  // 45: three bosses, one through each gate and one out of the portal.
+  [
+    abyssWest('boss', 1, 0),
+    portalWest('boss', 1, 0, 900),
+    abyssEast('boss', 1, 0, 1800),
+    portalEast('ogre', 4, 200, 200),
+    abyssWest('berserker', 9, 75, 300),
+    abyssEast('ghost', 10, 25, 400),
+    portalWest('necromancer', 4, 100, 400),
+    abyssWest('saboteur', 9, 36, 300),
+    portalEast('shield_bearer', 7, 90, 300),
+    abyssEast('brood_mother', 6, 130, 300),
+    abyssWest('flyer', 13, 28, 700),
+  ],
+  [
+    abyssEast('skeleton', 24, 18),
+    abyssWest('ghost', 10, 22, 200),
+    portalEast('big_zombie', 7, 90, 400),
+    abyssWest('necromancer', 4, 100, 300),
+    portalWest('saboteur', 10, 32, 400),
+    portalEast('shield_bearer', 8, 90, 300),
+    abyssWest('brood_mother', 6, 130, 300),
+  ],
+  [
+    portalWest('berserker', 13, 55),
+    abyssEast('armored', 13, 55, 200),
+    abyssWest('flyer', 18, 22, 400),
+    abyssWest('saboteur', 10, 32, 300),
+    portalEast('necromancer', 4, 100, 500),
+    abyssEast('shield_bearer', 8, 90, 300),
+    portalWest('brood_mother', 7, 120, 300),
+  ],
+  [
+    abyssWest('ogre', 6, 120),
+    portalEast('ghost', 11, 20),
+    abyssEast('shaman', 8, 70, 300),
+    portalWest('runner', 19, 18, 500),
+    abyssEast('necromancer', 4, 100, 400),
+    abyssWest('saboteur', 10, 32, 200),
+    abyssWest('shield_bearer', 8, 90, 300),
+    abyssEast('brood_mother', 7, 120, 300),
+  ],
+  // 49: four bosses, down every road, before the Lord.
+  [
+    abyssWest('boss', 1, 0, 300),
+    portalWest('boss', 1, 0, 1000),
+    abyssEast('boss', 1, 0, 1700),
+    portalEast('boss', 1, 0, 2400),
+    portalEast('ogre', 2, 240, 200),
+    abyssWest('berserker', 9, 75, 300),
+    abyssEast('ghost', 8, 28, 400),
+    portalEast('necromancer', 4, 110, 500),
+    abyssWest('saboteur', 8, 40, 300),
+    abyssEast('shield_bearer', 8, 90, 300),
+    portalWest('brood_mother', 8, 120, 300),
+    portalEast('flyer', 13, 28, 800),
+  ],
+  // 50: the Lord of the Portal comes out himself, shield bearers at his side,
+  // and every kind of enemy down every road with him.
+  [
+    portalWest('portal_lord', 1, 0, 600),
+    portalWest('shield_bearer', 3, 120, 480),
+    abyssWest('berserker', 8, 80, 300),
+    abyssEast('berserker', 8, 80, 300),
+    portalEast('ghost', 7, 30, 400),
+    abyssWest('brood_mother', 5, 150, 400),
+    abyssEast('brood_mother', 5, 150, 400),
+    abyssWest('necromancer', 3, 120, 500),
+    abyssEast('saboteur', 8, 40, 300),
+    portalEast('ogre', 2, 240, 200),
+    portalEast('shaman', 4, 110, 300),
+    abyssWest('flyer', 11, 30, 800),
+    abyssEast('skeleton', 17, 24, 900),
+  ],
+];
+
+/**
+ * What the heart of the abyss adds to endless mode: every enemy with a trait,
+ * its own shield bearers and brood mothers among them, and bosses of its own
+ * between the shared ones. Its groups take turns on the four roads like the
+ * shared ones.
+ *
+ * The crowd is lighter than the fallen citadel's: here each half of the map
+ * only has the towers on its side and between the two roads down, and the
+ * citadel's numbers ended a strong defense before wave 20 (see `npm run balance`).
+ */
+export const abyssHeartEndless: readonly EndlessGroup[] = [
+  { ...endlessSkeletons, fromWave: 5, baseCount: 2, countPerWave: 0.6, minIntervalTicks: 24 },
+  { ...endlessShamans, fromWave: 7, countPerWave: 0.2, minIntervalTicks: 80 },
+  { ...endlessBigZombies, fromWave: 9, baseCount: 1, countPerWave: 0.25, minIntervalTicks: 90 },
+  { ...endlessOgres, fromWave: 13, countPerWave: 0.15, minIntervalTicks: 160 },
+  endless({
+    enemy: 'ghost',
+    fromWave: 6,
+    baseCount: 1,
+    countPerWave: 0.35,
+    intervalTicks: 100,
+    intervalDropPerWave: 2,
+    minIntervalTicks: 30,
+    delayTicks: 250,
+  }),
+  endless({
+    enemy: 'berserker',
+    fromWave: 10,
+    everyWaves: 2,
+    baseCount: 1,
+    countPerWave: 0.2,
+    intervalTicks: 220,
+    intervalDropPerWave: 3,
+    minIntervalTicks: 100,
+    delayTicks: 400,
+  }),
+  endless({
+    enemy: 'necromancer',
+    fromWave: 8,
+    baseCount: 1,
+    countPerWave: 0.1,
+    intervalTicks: 240,
+    intervalDropPerWave: 3,
+    minIntervalTicks: 90,
+    delayTicks: 450,
+  }),
+  endless({
+    enemy: 'saboteur',
+    fromWave: 12,
+    baseCount: 1,
+    countPerWave: 0.2,
+    intervalTicks: 110,
+    intervalDropPerWave: 2,
+    minIntervalTicks: 40,
+    delayTicks: 300,
+  }),
+  endless({
+    enemy: 'shield_bearer',
+    fromWave: 6,
+    baseCount: 1,
+    countPerWave: 0.15,
+    intervalTicks: 200,
+    intervalDropPerWave: 3,
+    minIntervalTicks: 90,
+    delayTicks: 350,
+  }),
+  endless({
+    enemy: 'brood_mother',
+    fromWave: 11,
+    everyWaves: 2,
+    baseCount: 1,
+    countPerWave: 0.15,
+    intervalTicks: 260,
+    intervalDropPerWave: 3,
+    minIntervalTicks: 120,
+    delayTicks: 400,
+  }),
+  // A lone boss of its own every fifth wave from wave 38, between the shared ones.
+  { ...endlessBosses, fromWave: 38, baseCount: 1, countPerWave: 0, intervalTicks: 900, minIntervalTicks: 900, delayTicks: 900 },
 ];

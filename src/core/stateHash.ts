@@ -106,6 +106,13 @@ function hashEnemy(hash: Fnv1a, enemy: Enemy): void {
     enemy.healCooldownTicks,
     enemy.revived ? 1 : 0,
   );
+  // Only an enemy with a shield, or laid by a brood mother, adds to the hash:
+  // without them the number is the one versions from before them compute, so
+  // they can share a room. The marks keep the two apart.
+  const shield = enemy.shield ?? 0;
+  const shieldTicks = enemy.shieldTicks ?? 0;
+  if (shield > 0 || shieldTicks > 0) hash.numbers(-1, shield, shieldTicks);
+  if (enemy.mother !== undefined) hash.numbers(-2, enemy.mother);
 }
 
 /** FNV-1a, 32 bits: small, fast and identical on every JavaScript engine. */

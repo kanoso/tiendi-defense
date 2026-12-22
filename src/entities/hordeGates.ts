@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { fxTextureKey } from './fxSprites';
-import { gateFlare, gateFrame, type EntryPoint } from './gates';
+import { gateFlare, gateFrame, gateOfRoad, gateScale, type EntryPoint } from './gates';
 import { FX_SHEETS, fxFrameName } from './heroFx';
 import { FOOT_DROP } from './units';
 
@@ -27,20 +27,25 @@ interface Gate {
  * faster at double speed.
  */
 export class HordeGates {
-  private readonly gates: Gate[];
+  private readonly gates: Gate[] = [];
+  /** The gate each road comes out of: roads starting at one spot share it. */
+  private readonly gateOf: number[];
   private readonly fallback: Phaser.GameObjects.Graphics;
 
   constructor(
     private readonly scene: Phaser.Scene,
     entries: readonly EntryPoint[],
   ) {
-    this.gates = entries.map((entry) => ({ entry, image: null, flare: null, spawnTick: null }));
+    this.gateOf = gateOfRoad(entries);
+    entries.forEach((entry, road) => {
+      if (this.gateOf[road] === this.gates.length) this.gates.push({ entry, image: null, flare: null, spawnTick: null });
+    });
     this.fallback = scene.add.graphics().setDepth(GATE_DEPTH);
   }
 
   /** An enemy came out of the gate of road `path` on `tick`. */
   spawned(path: number, tick: number): void {
-    const gate = this.gates[path];
+    const gate = this.gates[this.gateOf[path]];
     if (gate) gate.spawnTick = tick;
   }
 
@@ -49,12 +54,13 @@ export class HordeGates {
     this.fallback.clear();
     this.gates.forEach((gate, index) => {
       const floorY = gate.entry.y + FOOT_DROP;
+      const scale = gateScale(gate.entry);
       if (!ready) {
-        this.drawFallback(gate.entry.x, floorY);
+        this.drawFallback(gate.entry.x, floorY, scale);
         return;
       }
-      gate.image ??= this.makeImage(gate.entry.x, floorY);
-      gate.flare ??= this.makeImage(gate.entry.x, floorY).setBlendMode(Phaser.BlendModes.ADD);
+      gate.image ??= this.makeImage(gate.entry.x, floorY, scale);
+      gate.flare ??= this.makeImage(gate.entry.x, floorY, scale).setBlendMode(Phaser.BlendModes.ADD);
       const frame = fxFrameName(SHEET, gateFrame(tick, index));
       gate.image.setFrame(frame);
       const flare = gateFlare(gate.spawnTick === null ? null : tick - gate.spawnTick);
@@ -68,18 +74,20 @@ export class HordeGates {
     return this.gates.map(({ entry, image }) => ({ x: entry.x, y: entry.y, sprite: image !== null }));
   }
 
-  private makeImage(x: number, floorY: number): Phaser.GameObjects.Image {
+  private makeImage(x: number, floorY: number, scale: number): Phaser.GameObjects.Image {
     const sheet = FX_SHEETS[SHEET];
     return this.scene.add
       .image(x, floorY, fxTextureKey(SHEET), fxFrameName(SHEET, 0))
       .setOrigin(sheet.pivotX / sheet.frameWidth, sheet.pivotY / sheet.frameHeight)
+      .setScale(scale)
       .setDepth(GATE_DEPTH);
   }
 
-  private drawFallback(x: number, floorY: number): void {
-    const { radiusX, radiusY, fill, rim } = FALLBACK;
+  private drawFallback(x: number, floorY: number, scale: number): void {
+    const radiusX = FALLBACK.radiusX * scale;
+    const radiusY = FALLBACK.radiusY * scale;
     const centerY = floorY - radiusY - 2;
-    this.fallback.fillStyle(fill, 0.9).fillEllipse(x, centerY, radiusX * 2, radiusY * 2);
-    this.fallback.lineStyle(2, rim, 0.9).strokeEllipse(x, centerY, radiusX * 2, radiusY * 2);
+    this.fallback.fillStyle(FALLBACK.fill, 0.9).fillEllipse(x, centerY, radiusX * 2, radiusY * 2);
+    this.fallback.lineStyle(2, FALLBACK.rim, 0.9).strokeEllipse(x, centerY, radiusX * 2, radiusY * 2);
   }
 }

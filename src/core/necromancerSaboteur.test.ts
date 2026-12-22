@@ -453,7 +453,7 @@ describe('the necromancer and the saboteur on the real rules', () => {
     expect(raise.radius).toBeGreaterThanOrEqual(90);
     expect(raise.radius).toBeLessThanOrEqual(110);
     expect(raise.cooldownTicks).toBeGreaterThan(0);
-    expect(raise.except).toContain('boss');
+    expect(enemyTypes.boss.bossLike).toBe(true);
     expect(enemyTypes.necromancer.flying).toBe(false);
     // Slow and fragile next to the crowd it follows.
     expect(enemyTypes.necromancer.speed).toBeLessThan(enemyTypes.soldier.speed);
@@ -481,7 +481,7 @@ describe('the necromancer and the saboteur on the real rules', () => {
   });
 
   it('stay out of the first six maps, in their campaigns', () => {
-    for (const map of MAPS.filter((candidate) => candidate.id !== 'fallen_citadel')) {
+    for (const map of MAPS.filter((candidate) => candidate.id !== 'fallen_citadel' && candidate.id !== 'abyss_heart')) {
       const sent = new Set(map.level.waves.flatMap((wave) => wave.map((group) => group.enemy)));
       for (const enemy of ['necromancer', 'saboteur', 'raised_skeleton']) expect(sent.has(enemy), `${map.id} ${enemy}`).toBe(false);
     }

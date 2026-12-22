@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { EnemyType } from '../core/simulation';
 import { HEAL_COLOR } from './styles';
 import { deathPose, type FallPose, type Tint } from './unitMotion';
 
@@ -58,11 +59,12 @@ export function trackCooldownRestart(
   return { cooldown, eventTick: kept };
 }
 
-export type EnemyEffectKind = 'healPulse' | 'splitPuff' | 'rageFlare' | 'raise';
+export type EnemyEffectKind = 'healPulse' | 'splitPuff' | 'rageFlare' | 'raise' | 'shieldPulse' | 'shieldBreak';
 
 /**
  * A moment drawn on the map: a shaman's heal, a zombie bursting, a berserker
- * enraging or a necromancer raising a skeleton. Drawn only.
+ * enraging, a necromancer raising a skeleton, a shield bearer shielding those
+ * round him or a shield breaking. Drawn only.
  */
 export interface EnemyEffect {
   kind: EnemyEffectKind;
@@ -72,7 +74,44 @@ export interface EnemyEffect {
   startTick: number;
 }
 
-export const ENEMY_EFFECT_TICKS: Record<EnemyEffectKind, number> = { healPulse: 30, splitPuff: 36, rageFlare: 24, raise: 40 };
+export const ENEMY_EFFECT_TICKS: Record<EnemyEffectKind, number> = {
+  healPulse: 30,
+  splitPuff: 36,
+  rageFlare: 24,
+  raise: 40,
+  shieldPulse: 30,
+  shieldBreak: 16,
+};
+
+/** The gold of a shield bearer's shields: the bubble, his pulse and a shield breaking. */
+export const SHIELD_COLOR = 0xffd36b;
+/** How far a shield's bubble stands out from the body it covers. */
+export const SHIELD_BUBBLE_MARGIN = 6;
+/** How far a breaking shield's shards fly out past its bubble. */
+export const SHIELD_BREAK_REACH = 14;
+const SHIELD_SHARDS = 6;
+
+/** The pulse an enemy's trait plays each time it acts: a healer's heal or a shield bearer's shields. */
+export interface TraitPulse {
+  kind: 'healPulse' | 'shieldPulse';
+  radius: number;
+  /** Ticks its cooldown starts over at, to date the pulse from what is left (see `trackCooldownRestart`). */
+  intervalTicks: number;
+}
+
+const traitPulses = new WeakMap<EnemyType, TraitPulse | null>();
+
+/** The pulse enemies of `type` play, or null for none. The same object every time for a type. */
+export function traitPulse(type: EnemyType): TraitPulse | null {
+  let pulse = traitPulses.get(type);
+  if (pulse === undefined) {
+    if (type.healAura) pulse = { kind: 'healPulse', radius: type.healAura.radius, intervalTicks: type.healAura.intervalTicks };
+    else if (type.shield) pulse = { kind: 'shieldPulse', radius: type.shield.radius, intervalTicks: type.shield.intervalTicks };
+    else pulse = null;
+    traitPulses.set(type, pulse);
+  }
+  return pulse;
+}
 
 /** A raised skeleton's grave light: how far it reaches, and its colours. */
 export const RAISE_RADIUS = 22;
@@ -114,6 +153,51 @@ export function activeEnemyEffects(list: readonly EnemyEffect[], tick: number): 
   return list.filter((effect) => tick >= effect.startTick && tick - effect.startTick < ENEMY_EFFECT_TICKS[effect.kind]);
 }
 
+const SPIDER_LEG_COLOR = 0x1e1426;
+// A leg's shape, as shares of how far it reaches (`span`): it rises from the
+// body to a knee part of the way out, then comes down to a foot below it.
+/** How wide each line of a leg is, and never thinner than the minimum, in px. */
+const LEG_WIDTH = 1 / 8;
+const LEG_MIN_WIDTH = 1.5;
+/** How far the legs on one side fan out, from the front one to the back one, in radians. */
+const LEG_FAN = 1.6;
+const KNEE_REACH = 0.6;
+const KNEE_RISE = 0.25;
+const KNEE_SWAY = 0.35;
+const FOOT_DROP_SHARE = 0.3;
+const FOOT_SWAY = 0.4;
+
+/**
+ * A spider's legs, drawn under its body: `swings` (see `spiderLegs`) from
+ * front to back on each side of the body centred on (`x`, `y`), reaching
+ * `span` px out to either side.
+ */
+export function drawSpiderLegs(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  span: number,
+  swings: readonly number[],
+): void {
+  g.lineStyle(Math.max(LEG_MIN_WIDTH, span * LEG_WIDTH), SPIDER_LEG_COLOR, 0.95);
+  const count = swings.length;
+  for (let side = -1; side <= 1; side += 2) {
+    for (let leg = 0; leg < count; leg++) {
+      // Spread from pointing forward to pointing back, then bent down at the knee.
+      const rest = ((leg + 0.5) / count - 0.5) * LEG_FAN;
+      const angle = rest + swings[leg] * side;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const kneeX = x + side * cos * span * KNEE_REACH;
+      const kneeY = y - span * KNEE_RISE + sin * span * KNEE_SWAY;
+      const footX = x + side * cos * span;
+      const footY = y + span * FOOT_DROP_SHARE + sin * span * FOOT_SWAY;
+      g.lineBetween(x, y, kneeX, kneeY);
+      g.lineBetween(kneeX, kneeY, footX, footY);
+    }
+  }
+}
+
 const PUFF_COLOR = 0xd9e2c4;
 const PUFF_SHADE = 0x6f7a5a;
 const PUFF_BLOBS = 9;
@@ -143,6 +227,27 @@ export function drawEnemyEffect(g: Phaser.GameObjects.Graphics, effect: EnemyEff
       const x = effect.x + (i - 1.5) * effect.radius * 0.45;
       const y = effect.y - effect.radius * (0.3 + 1.6 * t) - (i % 2) * 6;
       g.fillCircle(x, y, 3 * fade + 1);
+    }
+    return;
+  }
+  if (effect.kind === 'shieldPulse') {
+    // A gold ring grows from the bearer out to the edge of his reach.
+    const radius = effect.radius * (0.25 + 0.75 * Math.sqrt(t));
+    g.fillStyle(SHIELD_COLOR, 0.1 * fade);
+    g.fillCircle(effect.x, effect.y, radius);
+    g.lineStyle(2, SHIELD_COLOR, 0.8 * fade);
+    g.strokeCircle(effect.x, effect.y, radius);
+    return;
+  }
+  if (effect.kind === 'shieldBreak') {
+    // The bubble flashes white and its shards fly off.
+    g.lineStyle(3, 0xffffff, 0.9 * fade);
+    g.strokeCircle(effect.x, effect.y, effect.radius * (1 + 0.3 * t));
+    g.fillStyle(SHIELD_COLOR, 0.95 * fade);
+    for (let i = 0; i < SHIELD_SHARDS; i++) {
+      const angle = (i / SHIELD_SHARDS) * Math.PI * 2 + 0.4;
+      const reach = effect.radius + SHIELD_BREAK_REACH * t;
+      g.fillRect(effect.x + Math.cos(angle) * reach - 2, effect.y + Math.sin(angle) * reach - 2, 4, 4);
     }
     return;
   }

@@ -21,12 +21,26 @@ export interface Attack {
 /**
  * Takes health from an enemy. Armor absorbs part of physical damage only, less
  * of it with `armorPierce` (the fraction of the armor ignored). Magic
- * resistance absorbs part of magic damage only, and nothing pierces it.
+ * resistance absorbs part of magic damage only, and nothing pierces it. What
+ * gets through goes into its shield first, if it has one (see `ShieldAura`),
+ * and only the rest comes off its health. A shield used up is gone.
  */
 export function dealDamage(level: Level, enemy: Enemy, amount: number, type: DamageType, armorPierce = 0): void {
   const enemyType = level.enemyTypes[enemy.type];
   const resisted = type === 'physical' ? enemyType.armor * (1 - armorPierce) : (enemyType.magicResist ?? 0);
-  enemy.hp -= amount * (1 - resisted);
+  let dealt = amount * (1 - resisted);
+  const shield = enemy.shield ?? 0;
+  if (shield > 0) {
+    const soaked = Math.min(shield, dealt);
+    dealt -= soaked;
+    if (shield - soaked > 0) {
+      enemy.shield = shield - soaked;
+    } else {
+      enemy.shield = 0;
+      enemy.shieldTicks = 0;
+    }
+  }
+  enemy.hp -= dealt;
 }
 
 /**

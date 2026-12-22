@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMY_STYLE } from '../entities/styles';
+import { TIMED_TRAITS } from '../core/types';
 import { MAPS } from './maps';
 import { sharedRules, standardWaves } from './rules';
 
@@ -15,6 +16,10 @@ const NEW_ENEMIES = [
   'necromancer',
   'raised_skeleton',
   'saboteur',
+  'shield_bearer',
+  'brood_mother',
+  'spiderling',
+  'portal_lord',
 ];
 
 describe('the enemies with traits of their own', () => {
@@ -53,8 +58,8 @@ describe('the enemies with traits of their own', () => {
     expect(enemies.tiny_zombie.speed).toBeGreaterThan(enemies.big_zombie.speed);
   });
 
-  it('make the ogre slow and the toughest after the boss', () => {
-    const others = Object.entries(enemies).filter(([name]) => name !== 'boss' && name !== 'ogre');
+  it('make the ogre slow and the toughest after the bosses', () => {
+    const others = Object.entries(enemies).filter(([name]) => !['boss', 'portal_lord', 'ogre'].includes(name));
     for (const [name, type] of others) expect(enemies.ogre.maxHp, name).toBeGreaterThan(type.maxHp);
     expect(enemies.ogre.speed).toBeLessThan(enemies.soldier.speed);
   });
@@ -66,5 +71,16 @@ describe('the enemies with traits of their own', () => {
     }
     const standard = new Set(standardWaves.flatMap((wave) => wave.map((group) => group.enemy)));
     for (const name of NEW_ENEMIES) expect(standard.has(name), name).toBe(false);
+  });
+});
+
+describe('the timed traits', () => {
+  it('never come two to one enemy type, on any map: they share one counter', () => {
+    for (const map of MAPS) {
+      for (const [name, type] of Object.entries(map.level.enemyTypes)) {
+        const timed = TIMED_TRAITS.filter((trait) => type[trait] !== undefined);
+        expect(timed.length, `${map.id}: ${name} has ${timed.join(', ')}`).toBeLessThanOrEqual(1);
+      }
+    }
   });
 });
