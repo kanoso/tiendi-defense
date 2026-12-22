@@ -55,6 +55,9 @@ export function drawBoard(scene: Phaser.Scene, level: Level, theme: BoardTheme =
  * of flecks and strokes costs more than the rest of the frame on a slow
  * machine; a picture costs one quad.
  */
+/** Just under the sprite decorations (depth -1), above the roads (-2). */
+const DRAWN_DECORATION_DEPTH = -1.1;
+
 function bake(scene: Phaser.Scene, level: Level, graphics: Phaser.GameObjects.Graphics): void {
   scene.add
     .renderTexture(0, 0, level.width, level.height)
@@ -96,7 +99,9 @@ function scatterDecorations(scene: Phaser.Scene, level: Level, theme: BoardTheme
   };
 
   const decorations = theme.decorations;
-  const shapes = scene.add.graphics().setDepth(-1);
+  // Baked after the sprite decorations are added, so it sits a hair below them,
+  // as the drawn shapes did when they were drawn live underneath.
+  const shapes = scene.add.graphics().setDepth(DRAWN_DECORATION_DEPTH);
   const totalWeight = decorations.reduce((sum, decoration) => sum + decoration.weight, 0);
   for (let attempt = 0, attempts = decorationAttempts(level); attempt < attempts; attempt++) {
     const x = Math.round(nextFloat(rng) * level.width);
