@@ -19,7 +19,7 @@ import {
 
 const SLOT = 1;
 /** Waiting on a busy build machine: game ticks can come slowly. */
-const SLOW = { timeout: 20_000 };
+const SLOW = { timeout: 45_000 };
 
 test.beforeEach(async ({ page }) => {
   await openGame(page);

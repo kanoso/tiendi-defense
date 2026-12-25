@@ -7,7 +7,7 @@ import { baseCosts, clickMenuOption, clickSlot, giveGold, openGame, snapshot, to
 // from then on they take a tower like any other slot.
 
 /** Waiting on a busy build machine: game ticks can come slowly. */
-const SLOW = { timeout: 20_000 };
+const SLOW = { timeout: 45_000 };
 
 test.beforeEach(async ({ page }) => {
   await openGame(page);

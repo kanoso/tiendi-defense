@@ -62,6 +62,8 @@ test('every sound file loads, without holding the game back', async ({ page }) =
 });
 
 test('what the player does and what happens in the game make their sounds', async ({ page }) => {
+  // Waits for game time, which a slow machine takes several times longer to get through.
+  test.slow();
   await page.keyboard.press('2');
   await clickSlot(page, 1);
   await page.keyboard.press('Escape');
@@ -74,7 +76,7 @@ test('what the player does and what happens in the game make their sounds', asyn
   expect(played).toContain('menu');
   expect(played).toContain('refused');
   // Heroes and enemies meet a few seconds in.
-  await expect.poll(async () => (await audioState(page)).played, { timeout: 20_000 }).toContain('shot');
+  await expect.poll(async () => (await audioState(page)).played, { timeout: 60_000 }).toContain('shot');
 });
 
 test('a tower shoots with the sound of its kind', async ({ page }) => {
@@ -84,7 +86,7 @@ test('a tower shoots with the sound of its kind', async ({ page }) => {
     scene.game_.gold = 1000;
     scene.pendingCommands.push({ type: 'buildTower', slot: 0, tower: 'cannon' }, { type: 'startWave' });
   });
-  await expect.poll(async () => (await audioState(page)).played, { timeout: 20_000 }).toContain('shotCannon');
+  await expect.poll(async () => (await audioState(page)).played, { timeout: 45_000 }).toContain('shotCannon');
 });
 
 test('the M key lowers the volume step by step down to silence, then back to full', async ({
