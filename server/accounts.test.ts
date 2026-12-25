@@ -136,6 +136,19 @@ describe('keeping progress with a code', () => {
     expect(body.progress.stars).toEqual({ meadow: { normal: 1 } });
   });
 
+  it.each(['__proto__', 'constructor', 'toString'])('takes no stars from a map called %s, in either version of a save', async (name) => {
+    await start();
+    // Parsed, as a request is: written as a literal, `__proto__` would not be a key.
+    const current = JSON.parse(`{"version":2,"stars":{"${name}":{"hard":3},"meadow":{"normal":1}},"heroRanks":{"warrior":2}}`);
+    const first = JSON.parse(`{"version":1,"stars":{"${name}":3,"meadow":1}}`);
+    for (const progress of [current, first]) {
+      const code = await createAccount(progress as Progress);
+      const body = (await (await api('/api/progress', { code })).json()) as { progress: Progress };
+      expect(body.progress.stars).toEqual({ meadow: { normal: 1 } });
+      expect(body.progress.heroRanks).toEqual({});
+    }
+  });
+
   it('takes stars from every map of the campaign', async () => {
     await start();
     const all = MAP_IDS.reduce((progress, id) => recordVictory(progress, id, 'hard', 3), emptyProgress());

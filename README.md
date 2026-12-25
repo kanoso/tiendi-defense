@@ -136,6 +136,11 @@ El servidor guarda las cuentas en `DATA_DIR` (con Docker, en el volumen
 mismo nunca se escribe en disco. Los códigos que no existen cuentan como
 intentos fallidos, y tras varios seguidos el servidor hace esperar.
 
+El servidor descarta las estrellas y los récords de mapas que no conoce. Por eso,
+al agregar un mapa hay que actualizar primero el servidor y después publicar el
+sitio: con el servidor viejo, el avance en el mapa nuevo queda solo en el
+dispositivo hasta que se actualice.
+
 ## Cómo está armado
 
 Phaser 3, TypeScript y Vite. La lógica del juego vive en `src/core/` como

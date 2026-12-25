@@ -81,6 +81,12 @@ describe('signing in with Google', () => {
     expect(second.progress.stars).toEqual({ meadow: { normal: 3 }, canyon: { normal: 1 } });
   });
 
+  it('drops stars on maps that do not exist', async () => {
+    const progress = { ...emptyProgress(), stars: { meadow: { normal: 2 }, 'made-up': { hard: 3 } } };
+    const result = await signedIn({ credential: googleToken(), progress });
+    expect(result.progress.stars).toEqual({ meadow: { normal: 2 } });
+  });
+
   it('keeps different Google accounts apart', async () => {
     await signedIn({ credential: googleToken({ sub: 'ana' }), progress: won('meadow', 3) });
     const beto = await signedIn({ credential: googleToken({ sub: 'beto' }), progress: emptyProgress() });
