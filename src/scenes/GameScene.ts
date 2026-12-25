@@ -8,10 +8,16 @@ import {
   enemyPace,
   enemyPosition,
   isAlive,
+  isBurning,
+  isCursed,
+  isNestStanding,
   isRevealed,
   isMoving,
   isOver,
   isTowerWorking,
+  isUnderground,
+  marchBoosts,
+  nestsOf,
   step,
   STEP_MS,
   TICKS_PER_SECOND,
@@ -38,6 +44,7 @@ import { CAST_EFFECT_TICKS, type CastEffect } from '../entities/abilityEffects';
 import { BlockedSpots } from '../entities/blockedSpots';
 import { drawBoard } from '../entities/board';
 import { boardTheme } from '../entities/boardTheme';
+import { Structures } from '../entities/structures';
 import { blockedOffsets } from '../entities/crowd';
 import { FxSprites, loadFxInBackground } from '../entities/fxSprites';
 import { enemyStatus, statusAnchor, statusFrame, type EnemyStatus } from '../entities/statusFx';
@@ -88,6 +95,7 @@ import {
 import { drawOverlay, drawSplashRings, type Aim } from '../entities/overlay';
 import {
   disabledTint,
+  drumBeat,
   enemyTint,
   ghostAlpha,
   GHOST_TINT,
@@ -99,23 +107,28 @@ import {
   isInView,
   spiderLegs,
   trackShield,
+  wormTrail,
   type ShieldMemory,
 } from '../entities/enemyLooks';
 import {
   activeEnemyEffects,
   addEnemyEffect,
+  drawDrum,
   drawEnemyEffect,
+  drawMound,
   drawSpiderLegs,
-  SHIELD_BUBBLE_MARGIN,
-  traitPulse,
+  drawWorm,
   healTint,
+  isGroundEffect,
   popInScale,
   RAGE_FLARE_RADIUS,
   RAISE_RADIUS,
   risePose,
+  SHIELD_BUBBLE_MARGIN,
   SPLIT_PUFF_MARGIN,
   trackCooldownRestart,
   trackHeal,
+  traitPulse,
   type CooldownMemory,
   type EnemyEffect,
   type HealMemory,
@@ -218,6 +231,10 @@ const LEAVE_CONFIRM_MS = 3000;
 const UPGRADE_GLOW_TICKS = 30;
 /** How far a spider's legs reach out from its body, as a share of its radius. */
 const SPIDER_LEG_SPAN = 1.4;
+/** How far a worm's body reaches from its head at most, in px, to skip those off screen. */
+const OWN_BODY_SPAN = 90;
+/** How far the sand flies when a worm goes through it, in px. */
+const SAND_BURST_RADIUS = 22;
 const UPGRADE_GLOW_COLOR = 0xffde5e;
 
 /** The line of story under the big title at the end of a game. */
@@ -311,6 +328,10 @@ interface EnemyView {
   status: EnemyStatus | null;
   /** Whether it was frozen when last drawn: killed so, it shatters (see `leaveRemains`). */
   frozen: boolean;
+  /** Whether it was on fire when last drawn: killed so, it burns up. */
+  burning: boolean;
+  /** Whether it was under the ground when last drawn, to throw up sand as it goes in or out. */
+  underground: boolean;
   /** How enraged it was when last drawn, from 0 to 1 (see `rage`): a berserker flares as it crosses the mark. */
   rage: number;
 }
@@ -387,6 +408,10 @@ export class GameScene extends Phaser.Scene {
   private readonly legSwings: number[] = [];
   /** The spots still blocked by rocks, and those cleared. Also read by the browser tests. */
   private blockedSpots!: BlockedSpots;
+  /** The map's own buildings: shrines and nests. */
+  private structures!: Structures;
+  /** How many nests had fallen last frame, to say so when one more does. */
+  private nestsDown = 0;
   /** Killed enemies still falling, drawn only. Also read by the browser tests. */
   private remains: Remains[] = [];
   /** Images reused to draw `remains`, one per body; never more than the list can hold. */
@@ -644,6 +669,8 @@ export class GameScene extends Phaser.Scene {
 
     drawBoard(this, this.level, boardTheme(this.map.id));
     this.blockedSpots = new BlockedSpots(this, this.level);
+    this.structures = new Structures(this, this.level, this.map.id);
+    this.nestsDown = this.fallenNests();
     this.gates = new HordeGates(this, this.entries);
     this.createHeroViews();
     this.burstLayer = this.add.graphics().setDepth(BURST_DEPTH);
@@ -684,6 +711,7 @@ export class GameScene extends Phaser.Scene {
     this.trackHeals();
     this.trackTowerShots();
     this.announceLevelUps();
+    this.announceFallenNests();
     this.welcomeBackHeroes();
     this.trackFrozenEnemies();
     this.syncTowers();
@@ -709,6 +737,7 @@ export class GameScene extends Phaser.Scene {
     this.gates.sync(this.game_.tick);
     this.fx.sync(this.game_.tick);
     this.critters.sync(this.game_.tick, this.reducesMotion());
+    this.structures.sync(this.game_);
     this.syncEnemies(this.game_.phase === 'wave' ? alpha : 0);
     this.syncRemains();
     this.drawBursts();
@@ -1232,6 +1261,9 @@ export class GameScene extends Phaser.Scene {
     const unlockLevel = this.level.heroTypes[hero.type].abilities[index].unlockLevel;
     if (hero.level < unlockLevel) return `${name} se desbloquea al nivel ${unlockLevel}`;
     if (!isAlive(hero)) return 'El héroe está caído';
+    if (isCursed(hero)) {
+      return `${HERO_STYLE[hero.type].shortName} está bajo una maldición: sin habilidades por ${Math.ceil(hero.cursedTicks! / TICKS_PER_SECOND)} s`;
+    }
     if (this.game_.phase !== 'wave') return 'Las habilidades solo se usan durante una oleada';
     const seconds = Math.ceil(hero.abilityCooldowns[index] / TICKS_PER_SECOND);
     return `${name} en recarga: ${seconds} s`;
@@ -1367,6 +1399,21 @@ export class GameScene extends Phaser.Scene {
     this.castEffects = this.castEffects.filter(
       (effect) => tick - effect.startTick < CAST_EFFECT_TICKS[effect.kind],
     );
+  }
+
+  private fallenNests(): number {
+    return (this.game_.nests ?? []).filter((nest) => nest.hp <= 0).length;
+  }
+
+  /** Says a nest fell and what it paid. A shared game set back to before it says so again when it falls again. */
+  private announceFallenNests(): void {
+    const down = this.fallenNests();
+    if (down > this.nestsDown) {
+      const nests = nestsOf(this.level);
+      const nest = nests.find((_, index) => !isNestStanding(this.game_, index)) ?? nests[0];
+      this.showNotice(`¡Nido destruido! +${nest.bounty} de oro`);
+    }
+    this.nestsDown = down;
   }
 
   /** Notes which heroes' attacks can play as sprites: those whose sheets have arrived. */
@@ -1561,7 +1608,8 @@ export class GameScene extends Phaser.Scene {
     for (const tower of game.towers) {
       if (!isNew(tower.lastShot)) continue;
       const stats = towerStats(level, tower);
-      strikes.push({ from: level.buildSlots[tower.slot], at: tower.lastShot, reach: STRIKE_MARGIN + stats.splashRadius });
+      const reach = stats.quake === true ? stats.range : stats.splashRadius;
+      strikes.push({ from: level.buildSlots[tower.slot], at: tower.lastShot, reach: STRIKE_MARGIN + reach });
     }
     return strikes;
   }
@@ -1620,6 +1668,10 @@ export class GameScene extends Phaser.Scene {
     const fresh: EnemyView[] = [];
     const reduced = this.reducesMotion();
     this.statusOverlays.begin();
+    // Worked out once a frame: what each enemy gains from the drums it hears.
+    const boosts = marchBoosts(game, level);
+    let strongestBoost = 0;
+    for (const enemy of game.enemies) strongestBoost = Math.max(strongestBoost, level.enemyTypes[enemy.type].drums?.boost ?? 0);
     for (const enemy of game.enemies) {
       const style = ENEMY_STYLE[enemy.type];
       const type = level.enemyTypes[enemy.type];
@@ -1668,7 +1720,7 @@ export class GameScene extends Phaser.Scene {
       );
       // Extrapolate the pending fraction of a step so motion stays smooth.
       const stopped = enemy.stunTicks > 0 || enemy.blockedBy !== null;
-      const lookAhead = stopped ? 0 : (enemy.speed * enemyPace(level, enemy) * alpha * STEP_MS) / 1000;
+      const lookAhead = stopped ? 0 : (enemy.speed * enemyPace(level, enemy) * (1 + (boosts.get(enemy.id) ?? 0)) * alpha * STEP_MS) / 1000;
       const onRoad = pointAt(this.level.paths[enemy.path], enemy.distance + lookAhead);
       const target = crowd.get(enemy.id) ?? { x: 0, y: 0 };
       view.offset.x += (target.x - view.offset.x) * 0.2;
@@ -1717,10 +1769,12 @@ export class GameScene extends Phaser.Scene {
       );
       // A ghost is faint while the towers cannot see it.
       if (type.hidden) setAlphaIfChanged(view.sprite, ghostAlpha(isRevealed(game, level, enemy)));
+      this.trackBurrow(view, enemy, ground, tick);
       // The shadow lies where the feet would stand.
       view.shadow?.setPosition(drawn.x, drawn.y + FOOT_DROP - 2);
       view.frozen = enemy.stunTicks > 0 && this.frozenEnemies.has(enemy.id);
-      view.status = enemyStatus(enemy, this.frozenEnemies.has(enemy.id));
+      view.burning = isBurning(enemy);
+      view.status = view.underground ? null : enemyStatus(enemy, this.frozenEnemies.has(enemy.id));
       if (view.status) {
         const feet = { x: drawn.x, y: drawn.y + FOOT_DROP - lift };
         const at = statusAnchor(view.status, feet, feet.y - sheet.bodyRows * style.scale);
@@ -1732,8 +1786,9 @@ export class GameScene extends Phaser.Scene {
       view.ground = ground;
       view.lift = lift;
       view.distanceLeft = distanceToExit(level, enemy);
-      // Its top speed: a berserker hurt between frames may walk out faster than it did.
-      view.speed = topSpeed(level, enemy);
+      // Its top speed: a berserker hurt between frames may walk out faster than
+      // it did, and any enemy may come to hear the drums.
+      view.speed = topSpeed(level, enemy, strongestBoost);
     }
     this.statusOverlays.end();
     for (const fallen of game.rising) this.syncRisingEnemy(fallen.enemy, fallen.ticksLeft);
@@ -1799,7 +1854,23 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** A healer's heal or a shield bearer's shields, spotted from its cooldown starting over, play a pulse. */
+  /** A worm goes through the ground with a burst of sand. Its sprite is only there to measure it: it is drawn whole. */
+  private trackBurrow(view: EnemyView, enemy: Enemy, ground: Point, tick: number): void {
+    if (ENEMY_STYLE[enemy.type].drawn !== 'worm') return;
+    view.sprite.setVisible(false);
+    const underground = isUnderground(enemy);
+    if (underground === view.underground) return;
+    view.underground = underground;
+    this.enemyEffects = addEnemyEffect(this.enemyEffects, {
+      kind: 'sandBurst',
+      x: ground.x,
+      y: ground.y,
+      radius: SAND_BURST_RADIUS,
+      startTick: tick,
+    });
+  }
+
+  /** A healer's heal, a shield bearer's shields or a witch's curse, spotted from its cooldown starting over, play a pulse. */
   private trackTraitPulse(view: EnemyView, enemy: Enemy, type: EnemyType, tick: number): void {
     const pulse = traitPulse(type);
     if (!view.pulse || !pulse) return;
@@ -1862,6 +1933,8 @@ export class GameScene extends Phaser.Scene {
       popTick: null,
       status: null,
       frozen: false,
+      burning: isBurning(enemy),
+      underground: isUnderground(enemy),
       rage: rage(level, enemy),
     };
     this.enemyViews.set(enemy.id, view);
@@ -1987,7 +2060,10 @@ export class GameScene extends Phaser.Scene {
         healTick: view.heals.healTick,
         popTick: view.popTick,
         depth: view.sprite.depth,
+        underground: view.underground,
+        burning: view.burning,
       })),
+      structures: this.structures.describeForTests(this.game_),
       effects: this.enemyEffects.map(({ kind, startTick }) => ({ kind, startTick })),
       statuses: this.statusOverlays.describeForTests(),
     };
@@ -1998,7 +2074,7 @@ export class GameScene extends Phaser.Scene {
     // whatever its kind or what killed it shows (see `enemyDeathFx`).
     if (isBossLike(view.type)) this.queueImpact(BOSS_DEATH_IMPACT, tick);
     const feet = { x: view.ground.x, y: view.ground.y + FOOT_DROP - view.lift };
-    const fireDelay = view.frozen ? null : this.fireDelayAt(view.ground, tick);
+    const fireDelay = view.frozen ? null : view.burning ? 0 : this.fireDelayAt(view.ground, tick);
     const cause: DeathCause = view.frozen ? 'frozen' : fireDelay !== null ? 'burn' : null;
     let death = enemyDeathFx(view.type, cause);
     const showy = this.fx.playingNames().filter(isShowyDeath).length;
@@ -2012,6 +2088,12 @@ export class GameScene extends Phaser.Scene {
       this.fx.play(spawns.map((spawn) => ({ ...spawn, delayTicks: spawn.delayTicks + delay })), tick);
     }
     this.hopCoin(feet, tick);
+    // A worm goes back to the sand.
+    if (ENEMY_STYLE[view.type].drawn === 'worm') {
+      const { x, y } = view.ground;
+      this.enemyEffects = addEnemyEffect(this.enemyEffects, { kind: 'sandBurst', x, y, radius: SAND_BURST_RADIUS * 1.5, startTick: tick });
+      return;
+    }
     // A ghost leaves no body behind: it rose away.
     if (this.level.enemyTypes[view.type].hidden) return;
     this.remains = addRemains(this.remains, {
@@ -2128,7 +2210,7 @@ export class GameScene extends Phaser.Scene {
       spriteTowerShots: this.spriteTowerShots,
     });
     for (const effect of this.enemyEffects) {
-      if (effect.kind === 'splitPuff') drawEnemyEffect(this.burstLayer, effect, this.game_.tick);
+      if (isGroundEffect(effect.kind)) drawEnemyEffect(this.burstLayer, effect, this.game_.tick);
     }
     // Brood mothers and their spiderlings walk on spider's legs, under their
     // bodies; only those on screen, give or take their reach.
@@ -2142,11 +2224,43 @@ export class GameScene extends Phaser.Scene {
       const moving = enemy.stunTicks === 0 && enemy.blockedBy === null;
       drawSpiderLegs(this.burstLayer, at.x, at.y, span, spiderLegs(this.game_.tick, enemy.id, moving, this.legSwings));
     }
+    this.drawOwnBodies(seen);
     this.upgradeGlows = this.upgradeGlows.filter((glow) => this.game_.tick - glow.tick < UPGRADE_GLOW_TICKS);
     for (const glow of this.upgradeGlows) {
       const t = (this.game_.tick - glow.tick) / UPGRADE_GLOW_TICKS;
       this.burstLayer.lineStyle(3, UPGRADE_GLOW_COLOR, 1 - t);
       this.burstLayer.strokeEllipse(glow.x, glow.y - 4, 20 + 24 * t, 8 + 10 * t);
+    }
+  }
+
+  /** What no sprite shows, under the units: a worm or its mound, and a drummer's drum. Only what is on screen. */
+  private drawOwnBodies(seen: Phaser.Geom.Rectangle): void {
+    const tick = this.game_.tick;
+    for (const enemy of this.game_.enemies) {
+      const style = ENEMY_STYLE[enemy.type];
+      const drums = this.level.enemyTypes[enemy.type].drums;
+      if (style.drawn !== 'worm' && !drums) continue;
+      const at = this.enemyPositions.get(enemy.id);
+      const view = this.enemyViews.get(enemy.id);
+      if (!at || !view || !isInView(seen, at.x, at.y, drums ? drums.radius : OWN_BODY_SPAN)) continue;
+      if (drums) {
+        drawDrum(this.burstLayer, at.x, at.y + 8, drums.radius, drumBeat(tick, enemy.id), enemy.stunTicks === 0);
+        continue;
+      }
+      const road = this.level.paths[enemy.path];
+      const body = wormTrail(enemy.distance, tick, enemy.id).map(({ distance, side }) => {
+        const point = pointAt(road, distance);
+        const next = pointAt(road, distance + 1);
+        return { x: point.x - (next.y - point.y) * side, y: point.y + (next.x - point.x) * side };
+      });
+      if (view.underground) {
+        drawMound(this.burstLayer, view.ground, body, style.radius);
+        continue;
+      }
+      const here = pointAt(road, enemy.distance);
+      const ahead = pointAt(road, enemy.distance + 1);
+      const flash = hitTint(ticksSinceHit(view.hits, tick)) !== null;
+      drawWorm(this.burstLayer, view.ground, body, style.radius, Math.atan2(ahead.y - here.y, ahead.x - here.x), flash);
     }
   }
 

@@ -21,6 +21,10 @@ import {
   SPIDER_LEGS_PER_SIDE,
   trackShield,
   isInView,
+  wormTrail,
+  WORM_SEGMENTS,
+  drumBeat,
+  DRUM_BEAT_TICKS,
 } from './enemyLooks';
 import { ENEMY_STYLE } from './styles';
 
@@ -223,6 +227,36 @@ describe('the looks of the heart of the abyss enemies', () => {
     expect(spiderLegs(3, 7, false)).toEqual(spiderLegs(9, 7, false));
     // Spiders side by side do not step in time.
     expect(spiderLegs(5, 7, true)).not.toEqual(spiderLegs(5, 8, true));
+  });
+});
+
+describe('the looks of the dunes and woods monsters', () => {
+  it('give each a colour no other enemy has', () => {
+    const types = ['sand_worm', 'drummer', 'forest_troll', 'swamp_witch'];
+    const others = ['necromancer', 'raised_skeleton', 'saboteur', 'shield_bearer', 'brood_mother', 'spiderling', 'portal_lord'];
+    const colors = [...types, ...others].map((type) => enemyTint(type)?.color);
+    for (const color of colors) expect(color).toBeDefined();
+    expect(new Set(colors).size).toBe(types.length + others.length);
+  });
+
+  it('trails a worm\'s body behind its head, wriggling with game time and never ahead of the start of the road', () => {
+    const body = wormTrail(300, 40, 7);
+    expect(body).toHaveLength(WORM_SEGMENTS);
+    for (let index = 1; index < body.length; index++) expect(body[index].distance).toBeLessThan(body[index - 1].distance);
+    expect(body[0].distance).toBeLessThan(300);
+    expect(wormTrail(300, 40, 7)).toEqual(body);
+    expect(wormTrail(300, 48, 7)).not.toEqual(body);
+    for (const { distance } of wormTrail(5, 40, 7)) expect(distance).toBeGreaterThanOrEqual(0);
+  });
+
+  it('beats a drum with game time, still in a pause and not all drummers at once', () => {
+    const beats = Array.from({ length: DRUM_BEAT_TICKS }, (_, tick) => drumBeat(tick, 1));
+    for (const beat of beats) {
+      expect(beat).toBeGreaterThanOrEqual(0);
+      expect(beat).toBeLessThan(1);
+    }
+    expect(drumBeat(5, 1)).toBe(drumBeat(5 + DRUM_BEAT_TICKS, 1));
+    expect(drumBeat(5, 1)).not.toBe(drumBeat(5, 2));
   });
 });
 

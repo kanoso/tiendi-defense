@@ -5,11 +5,13 @@ import type { Level } from '../core/simulation';
 import {
   ABYSS_SCENERY,
   decorationAttempts,
+  DESERT_SCENERY,
   fleckCount,
   GRASS_THEME,
   roadJunctions,
   RUINED_SCENERY,
   SNOWY_SCENERY,
+  WITHERED_SCENERY,
   type BoardTheme,
   type DrawnShape,
   type GroundCover,
@@ -19,6 +21,9 @@ import { GROUND_SCALE, PATH_WIDTH, SLOT_RADIUS } from './styles';
 /** Room kept clear at the top and bottom for the status bar and the hero cards. */
 const INTERFACE_TOP = 78;
 const INTERFACE_BOTTOM = 84;
+
+/** How far scenery keeps from the middle of a map's own buildings. */
+const STRUCTURE_CLEARANCE = 70;
 
 /** A fixed seed: the map looks the same in every game. */
 const DECORATION_SEED = 20;
@@ -95,6 +100,7 @@ function scatterDecorations(scene: Phaser.Scene, level: Level, theme: BoardTheme
     if (y < INTERFACE_TOP || y > level.height - INTERFACE_BOTTOM) return false;
     if (roadSamples.some((p) => Math.hypot(p.x - x, p.y - y) < PATH_WIDTH / 2 + 26)) return false;
     if (level.buildSlots.some((p) => Math.hypot(p.x - x, p.y - y) < SLOT_RADIUS + 26)) return false;
+    if (level.structures?.some((p) => Math.hypot(p.x - x, p.y - y) < STRUCTURE_CLEARANCE)) return false;
     return !level.heroes.some((p) => Math.hypot(p.x - x, p.y - y) < 34);
   };
 
@@ -128,22 +134,171 @@ const SHADOW = { width: 30, height: 9, alpha: 0.8 };
 
 /** Scenery drawn with shapes, standing on (`x`, `y`) at scale `s`, over a soft shadow. */
 function drawShape(g: Phaser.GameObjects.Graphics, shape: DrawnShape, x: number, y: number, s: number): void {
-  const snowy = shape === 'pine' || shape === 'rock' || shape === 'drift';
-  const abyssal = shape === 'fissure' || shape === 'spire' || shape === 'banner';
-  // A fissure is a crack in the ground: it casts no shadow.
-  if (shape !== 'fissure') {
-    g.fillStyle(snowy ? SNOWY_SCENERY.snowShade : abyssal ? ABYSS_SCENERY.shadow : RUINED_SCENERY.shadow, SHADOW.alpha);
+  const { shadow, draw } = DRAWN_SHAPES[shape];
+  if (shadow !== null) {
+    g.fillStyle(shadow, SHADOW.alpha);
     g.fillEllipse(x, y, SHADOW.width * s, SHADOW.height * s);
   }
-  if (shape === 'fissure') drawFissure(g, x, y, s);
-  else if (shape === 'spire') drawSpire(g, x, y, s);
-  else if (shape === 'banner') drawBanner(g, x, y, s);
-  else if (shape === 'pine') drawPine(g, x, y, s);
-  else if (shape === 'rock') drawRock(g, x, y, s);
-  else if (shape === 'drift') drawDrift(g, x, y, s);
-  else if (shape === 'pillar') drawPillar(g, x, y, s);
-  else if (shape === 'rubble') drawRubble(g, x, y, s);
-  else drawBrazier(g, x, y, s);
+  draw(g, x, y, s);
+}
+
+/** How each shape is drawn, and the color of its shadow: null for what lies flat on the ground. */
+const DRAWN_SHAPES: Record<
+  DrawnShape,
+  { shadow: number | null; draw: (g: Phaser.GameObjects.Graphics, x: number, y: number, s: number) => void }
+> = {
+  pine: { shadow: SNOWY_SCENERY.snowShade, draw: drawPine },
+  rock: { shadow: SNOWY_SCENERY.snowShade, draw: drawRock },
+  drift: { shadow: SNOWY_SCENERY.snowShade, draw: drawDrift },
+  pillar: { shadow: RUINED_SCENERY.shadow, draw: drawPillar },
+  rubble: { shadow: RUINED_SCENERY.shadow, draw: drawRubble },
+  brazier: { shadow: RUINED_SCENERY.shadow, draw: drawBrazier },
+  fissure: { shadow: null, draw: drawFissure },
+  spire: { shadow: ABYSS_SCENERY.shadow, draw: drawSpire },
+  banner: { shadow: ABYSS_SCENERY.shadow, draw: drawBanner },
+  ripple: { shadow: null, draw: drawRipple },
+  cactus: { shadow: DESERT_SCENERY.shadow, draw: drawCactus },
+  bones: { shadow: null, draw: drawBones },
+  buried: { shadow: DESERT_SCENERY.shadow, draw: drawBuried },
+  deadTree: { shadow: WITHERED_SCENERY.shadow, draw: drawDeadTree },
+  glowshroom: { shadow: WITHERED_SCENERY.shadow, draw: drawGlowshroom },
+  root: { shadow: null, draw: drawRoot },
+};
+
+/** Two crests the wind left in the sand, lit on top and shaded under. */
+function drawRipple(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = DESERT_SCENERY;
+  for (const [dx, dy, half] of [[-6, -5, 20], [7, 5, 16]] as const) {
+    for (const [lift, color] of [[2, colors.trough], [0, colors.crest]] as const) {
+      g.lineStyle(2 * s, color, 0.9);
+      g.beginPath();
+      for (let step = 0; step <= 8; step++) {
+        const along = (step / 8) * 2 - 1;
+        const px = x + (dx + along * half) * s;
+        const py = y + (dy + lift - 4 * Math.cos(along * Math.PI * 0.5)) * s;
+        if (step === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      }
+      g.strokePath();
+    }
+  }
+}
+
+/** A cactus with two arms and a flower. */
+function drawCactus(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = DESERT_SCENERY;
+  g.fillStyle(colors.cactusDark, 1);
+  g.fillRoundedRect(x - 5 * s, y - 32 * s, 10 * s, 32 * s, 4 * s);
+  g.fillRect(x - 13 * s, y - 17 * s, 9 * s, 5 * s);
+  g.fillRoundedRect(x - 14 * s, y - 25 * s, 6 * s, 13 * s, 2 * s);
+  g.fillRect(x + 4 * s, y - 13 * s, 9 * s, 5 * s);
+  g.fillRoundedRect(x + 8 * s, y - 22 * s, 6 * s, 14 * s, 2 * s);
+  g.fillStyle(colors.cactus, 1);
+  g.fillRoundedRect(x - 5 * s, y - 32 * s, 8 * s, 32 * s, 3 * s);
+  g.fillStyle(colors.cactusLight, 1);
+  g.fillRect(x - 3 * s, y - 28 * s, 2 * s, 26 * s);
+  g.fillStyle(colors.bloom, 1);
+  g.fillCircle(x, y - 33 * s, 3 * s);
+}
+
+/** A skull and the ribs of something large, bleached by the sun. */
+function drawBones(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = DESERT_SCENERY;
+  g.lineStyle(3 * s, colors.boneShade, 1);
+  g.lineBetween(x - 2 * s, y, x + 18 * s, y - 1 * s);
+  for (let rib = 0; rib < 3; rib++) {
+    const left = x + (3 + rib * 6) * s;
+    g.lineStyle(2 * s, colors.bone, 1);
+    g.lineBetween(left, y, left + 2 * s, y - (12 - rib * 2) * s);
+    g.lineBetween(left + 2 * s, y - (12 - rib * 2) * s, left + 5 * s, y - (13 - rib * 2) * s);
+  }
+  g.fillStyle(colors.bone, 1);
+  g.fillCircle(x - 9 * s, y - 5 * s, 6 * s);
+  g.fillRect(x - 13 * s, y - 2 * s, 7 * s, 4 * s);
+  g.fillStyle(colors.stoneDark, 1);
+  g.fillCircle(x - 11 * s, y - 5 * s, 1.6 * s);
+  g.fillCircle(x - 7 * s, y - 5 * s, 1.6 * s);
+}
+
+/** An arch of an old building, sunk to its shoulders in the sand. */
+function drawBuried(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = DESERT_SCENERY;
+  g.fillStyle(colors.stoneDark, 1);
+  g.fillRect(x - 15 * s, y - 17 * s, 9 * s, 17 * s);
+  g.fillRect(x + 6 * s, y - 24 * s, 9 * s, 24 * s);
+  g.fillStyle(colors.stone, 1);
+  g.fillRect(x - 15 * s, y - 17 * s, 7 * s, 17 * s);
+  g.fillRect(x + 6 * s, y - 24 * s, 7 * s, 24 * s);
+  g.fillStyle(colors.stoneLight, 1);
+  g.fillRect(x - 16 * s, y - 19 * s, 11 * s, 3 * s);
+  g.fillRect(x + 3 * s, y - 27 * s, 14 * s, 4 * s);
+  // The sand heaped up against it.
+  g.fillStyle(colors.trough, 1);
+  g.fillEllipse(x, y + 1 * s, 40 * s, 11 * s);
+  g.fillStyle(colors.crest, 1);
+  g.fillEllipse(x - 3 * s, y, 32 * s, 6 * s);
+}
+
+/** A bare tree: a crooked trunk and branches with nothing left on them. */
+function drawDeadTree(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = WITHERED_SCENERY;
+  const limbs = [
+    [0, 0, 1, -18, 7],
+    [1, -18, -3, -32, 5],
+    [0, -14, 12, -26, 4],
+    [12, -26, 13, -37, 2.5],
+    [12, -26, 20, -30, 2],
+    [-1, -22, -12, -30, 3],
+    [-12, -30, -13, -39, 2],
+    [-3, -32, 3, -43, 2.5],
+    [-3, -32, -8, -44, 2],
+  ] as const;
+  for (const [offset, color] of [[1, colors.barkDark], [0, colors.bark]] as const) {
+    for (const [fromX, fromY, toX, toY, width] of limbs) {
+      g.lineStyle(width * s, color, 1);
+      g.lineBetween(x + (fromX + offset) * s, y + fromY * s, x + (toX + offset) * s, y + toY * s);
+    }
+  }
+  g.lineStyle(1.5 * s, colors.barkLight, 1);
+  g.lineBetween(x - 2 * s, y - 1 * s, x - 1 * s, y - 17 * s);
+  g.fillStyle(colors.barkDark, 1);
+  g.fillTriangle(x - 8 * s, y, x + 9 * s, y, x, y - 8 * s);
+}
+
+/** Three mushrooms that glow in the dark. */
+function drawGlowshroom(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = WITHERED_SCENERY;
+  g.fillStyle(colors.glow, 0.1);
+  g.fillCircle(x, y - 7 * s, 24 * s);
+  g.fillStyle(colors.glow, 0.14);
+  g.fillCircle(x, y - 7 * s, 15 * s);
+  for (const [dx, height, cap] of [[-8, 8, 6], [8, 6, 5], [0, 14, 8]] as const) {
+    g.fillStyle(colors.stem, 1);
+    g.fillRect(x + (dx - 1.5) * s, y - height * s, 3 * s, height * s);
+    g.fillStyle(colors.cap, 1);
+    g.fillEllipse(x + dx * s, y - height * s, cap * 2 * s, cap * 1.1 * s);
+    g.fillStyle(colors.capLight, 1);
+    g.fillCircle(x + (dx - 2) * s, y - (height + 1) * s, 1.4 * s);
+  }
+}
+
+/** Roots breaking out of the ground and back into it. */
+function drawRoot(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number): void {
+  const colors = WITHERED_SCENERY;
+  for (const [dx, dy, half, rise] of [[-8, 0, 13, 9], [10, 4, 10, 6]] as const) {
+    for (const [offset, color, width] of [[1.5, colors.barkDark, 5], [0, colors.bark, 3.5], [-1, colors.barkLight, 1]] as const) {
+      g.lineStyle(width * s, color, 1);
+      g.beginPath();
+      for (let step = 0; step <= 8; step++) {
+        const along = (step / 8) * 2 - 1;
+        const px = x + (dx + along * half) * s;
+        const py = y + (dy + offset - rise * (1 - along * along)) * s;
+        if (step === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      }
+      g.strokePath();
+    }
+  }
 }
 
 /** A crack in the rock, glowing with lava, with violet light at its ends. */

@@ -332,6 +332,65 @@ describe('hashState', () => {
     });
   });
 
+  describe.each([
+    { id: 'cursed_dunes', wave: 15, wanted: ['sand_worm', 'drummer'] },
+    { id: 'withered_woods', wave: 13, wanted: ['sand_worm', 'drummer', 'forest_troll', 'swamp_witch'] },
+  ])('on $id, with its own monsters on the road', ({ id, wave, wanted }) => {
+    // Lives enough to see two waves through.
+    const level: Level = { ...findMap(id).level, startingGold: 6000, startingLives: 200 };
+
+    function play(seed: number, ticks = 5400) {
+      const game = createGame(level, seed);
+      game.waveIndex = wave - 1;
+      const seen = new Set<string>();
+      let underground = 0;
+      let cursed = 0;
+      for (let tick = 0; tick < ticks; tick++) {
+        const commands: Command[] = [];
+        if (game.phase === 'preparing') commands.push({ type: 'startWave' });
+        if (tick === 5) for (const slot of [0, 1, 2, 3, 4]) commands.push({ type: 'buildTower', slot, tower: slot === 4 ? 'cannon' : 'archery' });
+        if (tick === 6 || tick === 7) for (const slot of [0, 1, 2, 3, 4]) commands.push({ type: 'upgradeTower', slot });
+        if (tick === 600) commands.push({ type: 'moveHero', heroId: 2, x: 700, y: 300 });
+        step(game, level, commands);
+        for (const enemy of game.enemies) {
+          seen.add(enemy.type);
+          if (enemy.burrowed === true) underground++;
+        }
+        if (game.heroes.some((hero) => (hero.cursedTicks ?? 0) > 0)) cursed++;
+      }
+      return { game, seen, underground, cursed };
+    }
+
+    let first: ReturnType<typeof play> | null = null;
+    const once = () => (first ??= play(4));
+
+    it('brings them out and lets them act along the way', () => {
+      for (const enemy of wanted) expect(once().seen.has(enemy), enemy).toBe(true);
+      expect(once().underground).toBeGreaterThan(0);
+      if (wanted.includes('swamp_witch')) expect(once().cursed).toBeGreaterThan(0);
+    });
+
+    it('gives the same hash for the same seed and commands, and another with other luck', () => {
+      const again = play(4);
+      expect(hashState(again.game)).toBe(hashState(once().game));
+      expect(again.game).toEqual(once().game);
+      expect(hashState(play(5).game)).not.toBe(hashState(once().game));
+    });
+
+    it('survives the state being sent as text mid-wave, and plays on the same', () => {
+      const { game } = play(6, 900);
+      for (let tick = 0; tick < 3000 && !game.enemies.some((enemy) => enemy.burrowed === true); tick++) step(game, level);
+      expect(game.enemies.some((enemy) => enemy.burrowed === true)).toBe(true);
+      const copy = JSON.parse(JSON.stringify(game)) as GameState;
+      expect(hashState(copy)).toBe(hashState(game));
+      for (let i = 0; i < 600; i++) {
+        step(game, level);
+        step(copy, level);
+      }
+      expect(hashState(copy)).toBe(hashState(game));
+    });
+  });
+
   it('survives the state being sent as text and read back', () => {
     const game = play(5, 800);
     const copy = JSON.parse(JSON.stringify(game)) as GameState;

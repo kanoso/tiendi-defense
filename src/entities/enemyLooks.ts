@@ -98,7 +98,43 @@ const OWN_TINTS: Readonly<Record<string, Tint>> = {
   brood_mother: { fill: false, color: 0x8a5cc8 },
   spiderling: { fill: false, color: 0xd2a8ff },
   portal_lord: { fill: false, color: 0xff5a6a },
+  // The dunes' and the woods': a drummer is a soldier in orange, a forest troll
+  // an ogre gone green, a swamp witch a shaman in teal, a hatchling a small
+  // sickly zombie. A sand worm is drawn whole (see `drawWorm`), in this colour.
+  sand_worm: { fill: false, color: 0xb8484e },
+  drummer: { fill: false, color: 0xffa04d },
+  forest_troll: { fill: false, color: 0x8fd46a },
+  swamp_witch: { fill: false, color: 0x5fd8bc },
+  hatchling: { fill: false, color: 0xc9c65a },
 };
+
+/** How many rings a sand worm has behind its head, and how far apart they follow it, in px of road. */
+export const WORM_SEGMENTS = 5;
+const WORM_SPACING = 11;
+const WORM_WRIGGLE_TICKS = 36;
+const WORM_SWAY = 5;
+
+/** Where a ring of a worm's body is: how far along the road, and how far to the side of it. */
+export interface WormSegment {
+  distance: number;
+  side: number;
+}
+
+/** The body of a worm whose head is at `distance`, from the ring behind the head to its tail. */
+export function wormTrail(distance: number, tick: number, enemyId: number): WormSegment[] {
+  return Array.from({ length: WORM_SEGMENTS }, (_, index) => {
+    const phase = ((tick + enemyId * 7) / WORM_WRIGGLE_TICKS) * Math.PI * 2 - index * 1.1;
+    return { distance: Math.max(0, distance - WORM_SPACING * (index + 1)), side: Math.sin(phase) * WORM_SWAY };
+  });
+}
+
+/** How many ticks apart a drummer's beats are: what he quickens is seen in the ring each one sends out. */
+export const DRUM_BEAT_TICKS = 45;
+
+/** How far into a beat a drummer is, from 0 to 1. */
+export function drumBeat(tick: number, enemyId: number): number {
+  return ((tick + enemyId * 13) % DRUM_BEAT_TICKS) / DRUM_BEAT_TICKS;
+}
 
 /** Enemies that arrive, show up and die as bosses do: those the rules mark boss-like (see `EnemyType.bossLike`). */
 export function isBossLike(type: string): boolean {

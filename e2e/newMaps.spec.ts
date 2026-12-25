@@ -6,6 +6,7 @@ import {
   clickMenuOption,
   clickSlot,
   giveGold,
+  giveHeroesLevel,
   pagePoint,
   slotPosition,
   snapshot,
@@ -15,8 +16,9 @@ import {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 // A light smoke test of the maps built around the newer enemies, Pantano,
-// Fortaleza, Paso Helado, Ciudadela Caída and Corazón del Abismo, in a real browser. Their wave schedules are checked in full by the
-// unit tests in src/data/maps.test.ts.
+// Fortaleza, Paso Helado, Ciudadela Caída, Dunas Malditas, Bosque Marchito and
+// Corazón del Abismo, in a real browser. Their wave schedules are checked in
+// full by the unit tests in src/data/maps.test.ts.
 
 /** Waiting on a busy build machine: game ticks can come slowly. */
 const SLOW = { timeout: 30_000 };
@@ -263,6 +265,142 @@ test.describe('Ciudadela Caída', () => {
   });
 });
 
+/** The two maps with buildings of their own and the two towers only they offer. */
+const BUILT_UP_MAPS = [
+  { mapId: 'cursed_dunes', roads: 2, gates: 1, waves: 46, shrines: 1, nests: 1 },
+  { mapId: 'withered_woods', roads: 2, gates: 2, waves: 48, shrines: 1, nests: 2 },
+] as const;
+
+function drawn(page: Page): Promise<any> {
+  return page.evaluate(() => (window as any).__game.scene.getScene('game').describeEnemiesForTests());
+}
+
+/** Test setup only: enough lives to watch a wave nobody defends against. */
+async function giveLives(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    (window as any).__game.scene.getScene('game').game_.lives = 5000;
+  });
+}
+
+test.describe('Dunas Malditas and Bosque Marchito', () => {
+  for (const { mapId, roads, gates, waves, shrines, nests } of BUILT_UP_MAPS) {
+    test(`${mapId} loads its big world with its roads, waves, shrine and nests`, async ({ page }) => {
+      await openMap(page, mapId);
+      const shape = await page.evaluate(() => {
+        const scene: any = (window as any).__game.scene.getScene('game');
+        return {
+          roads: scene.level.paths.length,
+          waves: scene.level.waves.length,
+          hud: scene.hud.text,
+          gates: scene.gates.describeForTests().length,
+          world: scene.describeCameraForTests().world,
+        };
+      });
+      expect(shape).toMatchObject({ roads, waves, gates, world: { width: 1536, height: 864 } });
+      expect(shape.hud).toContain(`/${waves}`);
+      const { structures } = await drawn(page);
+      expect(structures.shrines).toHaveLength(shrines);
+      expect(structures.nests).toHaveLength(nests);
+    });
+
+    test(`${mapId} offers six towers, all of them in view, and builds the two of its own`, async ({ page }) => {
+      await openMap(page, mapId);
+      await giveGold(page, 5000);
+      for (const [slot, label, type] of [
+        [1, 'Fuego', 'fire'],
+        [2, 'Sísmica', 'seismic'],
+      ] as const) {
+        await expect.poll(async () => (await snapshot(page)).menu.length, SLOW).toBe(0);
+        const spot = await slotPosition(page, slot);
+        await page.evaluate((at) => (window as any).__game.scene.getScene('game').centerOn(at), spot);
+        await clickSlot(page, slot);
+        await expect.poll(async () => (await snapshot(page)).menu.length, SLOW).toBe(6);
+        const outside = await page.evaluate(() => {
+          const scene: any = (window as any).__game.scene.getScene('game');
+          const view = scene.cameras.main.worldView;
+          return scene.towerMenu.entries.filter(({ text }: any) => {
+            const box = text.getBounds();
+            return box.left < view.left || box.right > view.right || box.top < view.top || box.bottom > view.bottom;
+          }).length;
+        });
+        expect(outside).toBe(0);
+        await clickMenuOption(page, label);
+        await expect.poll(async () => (await towerOn(page, slot))?.type, SLOW).toBe(type);
+      }
+    });
+  }
+
+  test('the other maps still offer four towers', async ({ page }) => {
+    await openMap(page, 'fortress');
+    await clickSlot(page, 1);
+    await expect.poll(async () => (await snapshot(page)).menu.length, SLOW).toBe(4);
+  });
+
+  test('a sand worm goes under the sand on wave 6 of the dunes, and a drummer comes on wave 9', async ({ page }) => {
+    test.slow();
+    await openMap(page, 'cursed_dunes');
+    await giveLives(page);
+    await startWave(page, 6);
+    await page.waitForFunction(
+      () =>
+        (window as any).__game.scene
+          .getScene('game')
+          .describeEnemiesForTests()
+          .enemies.some((e: any) => e.type === 'sand_worm' && e.underground),
+      undefined,
+      { polling: 'raf', timeout: 75_000 },
+    );
+    await openMap(page, 'cursed_dunes');
+    await giveLives(page);
+    await startWave(page, 9);
+    await expectEnemy(page, 'drummer', 75_000);
+  });
+
+  test('a swamp witch curses a hero, and the hero card says so', async ({ page }) => {
+    test.slow();
+    await openMap(page, 'withered_woods');
+    await giveLives(page);
+    // Abilities learned, so the cards show their state and not the level they need.
+    await giveHeroesLevel(page, 4);
+    await startWave(page, 9);
+    await page.waitForFunction(
+      () => {
+        const scene = (window as any).__game.scene.getScene('game');
+        // Test setup only: the heroes, strong by now, do not kill her on the way.
+        for (const enemy of scene.game_.enemies) if (enemy.type === 'swamp_witch') enemy.hp = 100_000;
+        return scene.heroCards.cards.some((card: any) =>
+          card.abilityButtons.some((button: any) => button.text.text.includes('maldito')),
+        );
+      },
+      undefined,
+      { polling: 'raf', timeout: 75_000 },
+    );
+  });
+
+  test('a hero sent to a nest breaks it, for gold and a notice', async ({ page }) => {
+    test.slow();
+    await openMap(page, 'withered_woods');
+    await giveLives(page);
+    const [nest] = (await drawn(page)).structures.nests;
+    const goldBefore = (await snapshot(page)).gold;
+    await page.evaluate((at) => {
+      const scene = (window as any).__game.scene.getScene('game');
+      // Test setup only: the archer is already there and the nest is nearly down.
+      const archer = scene.game_.heroes.find((hero: any) => hero.id === 2);
+      archer.x = archer.targetX = at.x;
+      archer.y = archer.targetY = at.y + 70;
+      scene.game_.nests[0].hp = 20;
+    }, nest);
+    await startWave(page, 5);
+    await page.waitForFunction(() => (window as any).__game.scene.getScene('game').game_.nests[0].hp <= 0, undefined, {
+      polling: 'raf',
+      timeout: 75_000,
+    });
+    await expect.poll(async () => (await snapshot(page)).notice ?? '', SLOW).toContain('Nido destruido');
+    expect((await snapshot(page)).gold).toBeGreaterThan(goldBefore);
+  });
+});
+
 test.describe('Corazón del Abismo', () => {
   function camera(page: Page): Promise<any> {
     return page.evaluate(() => (window as any).__game.scene.getScene('game').describeCameraForTests());
@@ -358,6 +496,29 @@ test.describe('Corazón del Abismo', () => {
     await openMap(page, 'abyss_heart');
     await startWave(page, 50);
     await expectEnemy(page, 'portal_lord', EVENT_TIMEOUT);
+  });
+});
+
+test.describe('six towers with a finger', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+
+  test('the sixth option of the menu can be tapped', async ({ page }) => {
+    await openMap(page, 'cursed_dunes');
+    await giveGold(page, 5000);
+    const spot = await slotPosition(page, 1);
+    await page.evaluate((at) => (window as any).__game.scene.getScene('game').centerOn(at), spot);
+    const view = await cameraView(page);
+    const at = await pagePoint(page, spot.x - view.x, spot.y - view.y);
+    await page.touchscreen.tap(at.x, at.y);
+    await expect.poll(async () => (await snapshot(page)).menu.length, SLOW).toBe(6);
+    const option = await page.evaluate(() => {
+      const scene: any = (window as any).__game.scene.getScene('game');
+      const { x, y } = scene.towerMenu.entries[5].text.getCenter();
+      return { x: x - scene.cameras.main.worldView.x, y: y - scene.cameras.main.worldView.y };
+    });
+    const target = await pagePoint(page, option.x, option.y);
+    await page.touchscreen.tap(target.x, target.y);
+    await expect.poll(async () => (await towerOn(page, 1))?.type, SLOW).toBe('seismic');
   });
 });
 

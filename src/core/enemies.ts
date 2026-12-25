@@ -1,12 +1,14 @@
+import { BURN_PULSE_TICKS, dealDamage, putOut } from './combat';
 import { grantXp } from './heroes';
 import { length } from './path';
-import { distanceToExit, enemyPace, enemyPosition, isTowerWorking } from './queries';
+import { distanceToExit, enemyPace, enemyPosition, isAlive, isBurning, isCursed, isTowerWorking, marchBoosts } from './queries';
 import { nextFloat } from './rng';
-import { TICKS_PER_SECOND, type Enemy, type EnemyType, type GameState, type Level } from './types';
+import { TICKS_PER_SECOND, type DamageType, type Enemy, type EnemyType, type GameState, type Level } from './types';
 
 /** A fresh enemy of that type, at full health for the wave being fought. */
-function newEnemy(game: GameState, level: Level, type: string, path: number, distance: number, speed: number): Enemy {
-  const maxHp = Math.round(level.enemyTypes[type].maxHp * waveGrowth(game, level));
+export function newEnemy(game: GameState, level: Level, type: string, path: number, distance: number, speed: number): Enemy {
+  const { maxHp: baseHp, brood, burrow } = level.enemyTypes[type];
+  const maxHp = Math.round(baseHp * waveGrowth(game, level));
   return {
     id: game.nextEnemyId++,
     type,
@@ -20,8 +22,8 @@ function newEnemy(game: GameState, level: Level, type: string, path: number, dis
     slowTicks: 0,
     slowFactor: 1,
     stunTicks: 0,
-    // A brood mother walks a whole wait before her first egg.
-    healCooldownTicks: level.enemyTypes[type].brood?.intervalTicks ?? 0,
+    // A brood mother walks a whole wait before her first egg, and a worm a whole stretch before its first dive.
+    healCooldownTicks: brood?.intervalTicks ?? burrow?.surfaceTicks ?? 0,
     revived: false,
   };
 }
@@ -68,6 +70,8 @@ export function raiseFallen(game: GameState, level: Level): void {
 
 /** Advances enemies along the path. Those that reach the exit cost lives. */
 export function moveEnemies(game: GameState, level: Level): void {
+  // Who hears drums is settled before anyone moves: the order on the road does not matter.
+  const boosts = marchBoosts(game, level);
   const remaining: Enemy[] = [];
   for (const enemy of game.enemies) {
     // Stunned enemies stay put, and so do those an ability killed this tick.
@@ -75,8 +79,9 @@ export function moveEnemies(game: GameState, level: Level): void {
       remaining.push(enemy);
       continue;
     }
-    // A slow applies to whatever speed it walks at, an enraged one's included.
-    const pace = enemyPace(level, enemy) * (enemy.slowTicks > 0 ? enemy.slowFactor : 1);
+    // A slow applies to whatever speed it walks at, an enraged or drummed one's included.
+    const quickened = enemyPace(level, enemy) * (1 + (boosts.get(enemy.id) ?? 0));
+    const pace = quickened * (enemy.slowTicks > 0 ? enemy.slowFactor : 1);
     if (enemy.slowTicks > 0) enemy.slowTicks--;
     if (enemy.blockedBy === null) enemy.distance += (enemy.speed * pace) / TICKS_PER_SECOND;
     if (distanceToExit(level, enemy) <= 0) {
@@ -190,6 +195,90 @@ function countYoung(enemies: readonly Enemy[]): Map<number, number> {
   return counts;
 }
 
+/**
+ * Worms count down the stretch they are on and dive or come back up when it is
+ * over (see `Burrow`). One going under slips from the hero that held it. A
+ * stunned one stays as it is. Runs with the other traits, before the stuns tick
+ * down and the towers fire.
+ */
+export function burrowEnemies(game: GameState, level: Level): void {
+  for (const worm of game.enemies) {
+    const burrow = level.enemyTypes[worm.type].burrow;
+    if (!burrow || worm.stunTicks > 0 || worm.hp <= 0) continue;
+    if (worm.healCooldownTicks > 0) worm.healCooldownTicks--;
+    if (worm.healCooldownTicks > 0) continue;
+    worm.burrowed = worm.burrowed !== true;
+    worm.healCooldownTicks = worm.burrowed ? burrow.undergroundTicks : burrow.surfaceTicks;
+    if (worm.burrowed) {
+      worm.blockedBy = null;
+      putOut(worm);
+    }
+  }
+}
+
+/**
+ * Trolls nobody has hurt for a while give themselves some health back (see
+ * `Regen`), stunned or not. One at full health keeps it ready, and one on fire
+ * cannot, however long the fire lasts.
+ */
+export function regenerate(game: GameState, level: Level): void {
+  for (const troll of game.enemies) {
+    const regen = level.enemyTypes[troll.type].regen;
+    if (!regen) continue;
+    if (troll.healCooldownTicks > 0) troll.healCooldownTicks--;
+    if (troll.healCooldownTicks > 0 || isBurning(troll) || troll.hp <= 0 || troll.hp >= troll.maxHp) continue;
+    troll.hp = Math.min(troll.maxHp, troll.hp + Math.round(troll.maxHp * regen.hpFraction));
+    troll.healCooldownTicks = regen.intervalTicks;
+  }
+}
+
+/**
+ * Witches curse the nearest hero in their reach that is not cursed yet, in the
+ * order the enemies are listed (see `Curse`). One that is stunned, held by a
+ * hero or already dead does nothing, and one with no hero to curse keeps her
+ * spell ready.
+ */
+export function curseHeroes(game: GameState, level: Level): void {
+  for (const witch of game.enemies) {
+    const curse = level.enemyTypes[witch.type].curse;
+    if (!curse) continue;
+    if (witch.healCooldownTicks > 0) witch.healCooldownTicks--;
+    if (witch.healCooldownTicks > 0 || witch.stunTicks > 0 || witch.blockedBy !== null || witch.hp <= 0) continue;
+    const at = enemyPosition(level, witch);
+    let target: GameState['heroes'][number] | null = null;
+    let targetDistance = curse.radius;
+    for (const hero of game.heroes) {
+      if (!isAlive(hero) || isCursed(hero)) continue;
+      const distance = length(hero.x - at.x, hero.y - at.y);
+      // Between two just as near, the first in the list: the same on every machine.
+      if (distance > targetDistance || (target && distance === targetDistance)) continue;
+      target = hero;
+      targetDistance = distance;
+    }
+    if (!target) continue;
+    target.cursedTicks = curse.durationTicks;
+    witch.healCooldownTicks = curse.cooldownTicks;
+  }
+}
+
+/** Fire ignores armor, like the rest of a fire tower's damage. */
+const BURN_DAMAGE_TYPE: DamageType = 'magic';
+
+/**
+ * Enemies on fire are hurt on every beat, then their fire burns down a tick
+ * (see `Burn`). The beat is the game's own, so a fire renewed over and over
+ * still hurts. Runs before the heroes and towers attack.
+ */
+export function burnEnemies(game: GameState, level: Level): void {
+  const beat = game.tick % BURN_PULSE_TICKS === 0;
+  for (const enemy of game.enemies) {
+    if (!isBurning(enemy) || enemy.hp <= 0) continue;
+    if (beat) dealDamage(level, enemy, enemy.burnDamage!, BURN_DAMAGE_TYPE);
+    enemy.burnTicks!--;
+    if (enemy.burnTicks === 0) putOut(enemy);
+  }
+}
+
 /** Runs after enemies moved and attacked, so a stun covers whole ticks. */
 export function tickStuns(game: GameState): void {
   for (const enemy of game.enemies) {
@@ -258,6 +347,7 @@ export function collectBounties(game: GameState, level: Level): void {
       // other way down from getting back up with it. Absent stays absent.
       if (enemy.shield !== undefined) enemy.shield = 0;
       if (enemy.shieldTicks !== undefined) enemy.shieldTicks = 0;
+      putOut(enemy);
       game.rising.push({ enemy, ticksLeft: type.revive.delayTicks });
       continue;
     }

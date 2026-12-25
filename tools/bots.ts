@@ -4,7 +4,10 @@ import {
   createGame,
   distanceToExit,
   enemyPosition,
+  isAlive,
+  isNestStanding,
   isOver,
+  nestsOf,
   slotClearCost,
   step,
   towerAt,
@@ -14,8 +17,9 @@ import {
   type Level,
 } from '../src/core/simulation';
 
-// Scripted players used to measure balance. None of them ever moves a hero, so
-// they are a floor: a person who positions heroes well should do better.
+// Scripted players used to measure balance. None of them ever moves a hero,
+// except the ones that send one to tear down nests, so they are a floor: a
+// person who positions heroes well should do better.
 
 export interface Bot {
   name: string;
@@ -29,6 +33,12 @@ export interface Bot {
    * the build order is done and no upgrade or branch is affordable. Missing for none.
    */
   extraSpots?: readonly { slot: number; tower: string }[];
+  /**
+   * The hero type it sends to tear down the nests, one after another, from
+   * wave `fromWave` (counted from 1) on; the hero then walks back to where it
+   * started. Missing to leave the nests alone.
+   */
+  raid?: { hero: string; fromWave: number };
 }
 
 export interface Result {
@@ -44,6 +54,8 @@ export interface Result {
   leaks: Record<string, number>;
   /** Gold never spent, when the game ended. */
   goldLeft: number;
+  /** The wave each nest was destroyed on, in order. */
+  nestsDownOn: number[];
 }
 
 /** Longer than any campaign: the longest, on the fallen citadel, runs past half an hour. */
@@ -54,6 +66,7 @@ export function play(level: Level, bot: Bot, seed: number): Result {
   const livesByWave: number[] = [];
 
   const leaks: Record<string, number> = {};
+  const nestsDownOn: number[] = [];
 
   while (!isOver(game) && game.tick < MAX_TICKS) {
     const wasFighting = game.phase === 'wave';
@@ -70,6 +83,8 @@ export function play(level: Level, bot: Bot, seed: number): Result {
         if (!game.enemies.includes(enemy) && !lying) leaks[enemy.type] = (leaks[enemy.type] ?? 0) + 1;
       }
     }
+    const down = (game.nests ?? []).filter((nest) => nest.hp <= 0).length;
+    while (nestsDownOn.length < down) nestsDownOn.push(game.waveIndex + 1);
     if (wasFighting && game.phase !== 'wave') livesByWave.push(game.lives);
   }
 
@@ -82,6 +97,7 @@ export function play(level: Level, bot: Bot, seed: number): Result {
     minutes: game.tick / 3600,
     score: game.score,
     goldLeft: game.gold,
+    nestsDownOn,
   };
 }
 
@@ -107,6 +123,9 @@ export function decide(game: GameState, level: Level, bot: Bot): Command[] {
       if (spend) commands.push(spend);
     }
   }
+
+  const raid = raidNests(game, level, bot);
+  if (raid) commands.push(raid);
 
   if (bot.usesAbilities) {
     for (const hero of game.heroes) {
@@ -135,6 +154,20 @@ export function decide(game: GameState, level: Level, bot: Bot): Command[] {
     }
   }
   return commands;
+}
+
+/** How close to a nest the raider stops, in px: within reach of any hero. */
+const RAID_DISTANCE = 25;
+
+/** Sends the raider beside the first nest standing, or back to its spot once none is. Null when it is already on its way. */
+function raidNests(game: GameState, level: Level, bot: Bot): Command | null {
+  if (!bot.raid || game.waveIndex + 1 < bot.raid.fromWave) return null;
+  const index = level.heroes.findIndex((spawn) => spawn.type === bot.raid!.hero);
+  const hero = game.heroes[index];
+  if (!hero || !isAlive(hero)) return null;
+  const nest = nestsOf(level).find((_, at) => isNestStanding(game, at));
+  const { x, y } = nest ? { x: nest.x + RAID_DISTANCE, y: nest.y } : level.heroes[index];
+  return hero.targetX === x && hero.targetY === y ? null : { type: 'moveHero', heroId: hero.id, x, y };
 }
 
 /**

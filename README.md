@@ -13,12 +13,16 @@ de los Robles (arquera), Maese Orlan (mago) y Grajo, el Sanador (soporte).
 - Elige una dificultad y un mapa. Ganar un mapa abre el siguiente.
 - Construye torres en los círculos con `+` y ubica a tus héroes.
 - Inicia cada oleada. Si un enemigo llega a la salida, pierdes vidas.
+- La campaña tiene diez mapas. Los dos penúltimos, Dunas Malditas y Bosque
+  Marchito, suman dos torres propias (Fuego y Sísmica), santuarios que curan a
+  los héroes cercanos y nidos que solo un héroe puede destruir.
 - Las estrellas que ganas sirven para mejorar a los héroes de forma permanente.
 - En el modo **Sin fin** las oleadas no terminan: cuenta el puntaje, y se guarda
   el récord de cada mapa.
 
 | Acción | Control |
 |---|---|
+| Abrir un mapa desde el menú | Teclas `1` a `9` y `0` para el décimo, o clic en su tarjeta |
 | Elegir héroe | Teclas `1` a `4` o clic sobre él |
 | Mover héroe | Clic en el mapa |
 | Habilidades | `Q` y `W` |

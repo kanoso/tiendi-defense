@@ -69,11 +69,15 @@ export function totalStars(progress: Progress): number {
     .reduce((sum, stars) => sum + stars, 0);
 }
 
-/** `mapIds` is the order maps are played in. A map opens when the one before it is won. */
+/**
+ * `mapIds` is the order maps are played in. A map opens when the one before it
+ * is won, and stays open for whoever already won it: maps added in between
+ * later never close it again.
+ */
 export function isUnlocked(progress: Progress, mapIds: readonly string[], mapId: string): boolean {
   const index = mapIds.indexOf(mapId);
   if (index === -1) return false;
-  return index === 0 || bestStars(progress, mapIds[index - 1]) > 0;
+  return index === 0 || bestStars(progress, mapId) > 0 || bestStars(progress, mapIds[index - 1]) > 0;
 }
 
 // --- hero ranks ----------------------------------------------------------

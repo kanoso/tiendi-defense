@@ -27,7 +27,9 @@ Cada tipo de torre tiene su forma y su material, para reconocerla de un vistazo:
 la arquería es una caseta de madera con tejado rojo; el cañón, una torre baja y
 ancha de piedra oscura con un cañón encima y troneras; el hielo, piedra azulada con
 escarcha, carámbanos y cristales; la arcana, piedra violeta bajo una aguja con un
-orbe. Cada nivel la agranda y le da mejor material y partes nuevas (el nivel 1 es
+orbe; el fuego, un horno de ladrillo rojo con un cuenco de llamas encima; la
+sísmica, piedra ocre bajo un pórtico de madera del que cuelga una gran pesa de
+hierro. Cada nivel la agranda y le da mejor material y partes nuevas (el nivel 1 es
 humilde: madera sobre zancos, piedra tosca, un pedestal; el 3 es la versión
 fortificada), y los niveles 1 a 3 llevan su número en romanos (I, II, III) en un
 paño al frente. Los niveles 4 y 5 son los de rama: la torre crece otra vez (la
@@ -359,9 +361,9 @@ node tools/render.mjs explosions/firework-burst --sheet --no-actor --fps 15
 python tools/fx-cut.py firework-burst.png firework-burst.json firework.png firework.json firework 0 46 24 40 184 196 --fade 6
 ```
 
-`fire/torch` no se usa: el arte de las torres (`tools/tower-art.py`) no tiene
-antorchas ni braseros donde ponerlo, y una llama dibujada a 1x sobre torres a 2x
-quedaría fuera de escala.
+`fire/torch` no se usa: una llama dibujada a 1x sobre torres a 2x quedaría fuera
+de escala. La torre de fuego trae sus llamas dibujadas en su propio sprite
+(`tools/tower-art.py`).
 
 `arcane-beam.png` se exportó con el rayo más largo que el de pixelfx, para que
 llegue tan lejos como dispara Desintegrar (200 px): en

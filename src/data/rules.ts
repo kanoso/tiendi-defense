@@ -242,6 +242,74 @@ const enemyTypes: Record<string, EnemyType> = {
     xp: 1,
     summoned: true,
   },
+  // Gusano de arena: tough and steady. Every four seconds in the open it goes
+  // under the sand for three, where nothing can pick, hit or hold it, and keeps
+  // walking. Only a seismic tower reaches it there, and throws it back up.
+  sand_worm: {
+    ...plainEnemy,
+    maxHp: 780,
+    speed: 44,
+    bounty: 16,
+    livesCost: 2,
+    damage: 18,
+    attackIntervalTicks: 65,
+    xp: 12,
+    burrow: { surfaceTicks: 4 * TICKS_PER_SECOND, undergroundTicks: 3 * TICKS_PER_SECOND },
+  },
+  // Tamborilero: frail. While he lives and is not stunned, the enemies within
+  // 100 px of him (never himself) walk a third faster. Kill him first.
+  drummer: {
+    ...plainEnemy,
+    maxHp: 380,
+    speed: 48,
+    bounty: 13,
+    livesCost: 1,
+    damage: 6,
+    attackIntervalTicks: 60,
+    xp: 9,
+    drums: { radius: 100, boost: 0.35 },
+  },
+  // Trol del bosque: tough. Three seconds after the last hit it starts healing,
+  // a twelfth of its health every second. Fire keeps it from healing.
+  forest_troll: {
+    ...plainEnemy,
+    maxHp: 1050,
+    speed: 40,
+    bounty: 20,
+    livesCost: 2,
+    damage: 24,
+    attackIntervalTicks: 75,
+    xp: 15,
+    regen: { delayTicks: 3 * TICKS_PER_SECOND, intervalTicks: TICKS_PER_SECOND, hpFraction: 0.08 },
+  },
+  // Bruja del pantano: every nine seconds curses the nearest hero within
+  // 150 px, who cannot use abilities for five. Stunned or held by a hero, she
+  // cannot. Shrugs off part of magic damage.
+  swamp_witch: {
+    ...plainEnemy,
+    maxHp: 420,
+    speed: 46,
+    bounty: 15,
+    livesCost: 1,
+    damage: 8,
+    attackIntervalTicks: 60,
+    xp: 11,
+    magicResist: 0.3,
+    curse: { radius: 150, durationTicks: 5 * TICKS_PER_SECOND, cooldownTicks: 9 * TICKS_PER_SECOND },
+  },
+  // Cría: only a nest sends one. Weak, and worth nothing, so a nest left alone
+  // is never a way to farm gold; nothing is raised from it.
+  hatchling: {
+    ...plainEnemy,
+    maxHp: 55,
+    speed: 80,
+    bounty: 0,
+    livesCost: 1,
+    damage: 3,
+    attackIntervalTicks: 45,
+    xp: 0,
+    summoned: true,
+  },
   // El Señor del Portal: the last enemy of the campaign, alone on the final
   // wave of the Corazón del Abismo. Four bosses in one, slow as a siege:
   // armored against both kinds of damage, and stuns and freezes on him last a
@@ -518,6 +586,46 @@ const towerTypes: Record<string, TowerType> = {
       branch('desintegrar', 'Desintegrar', 'Daño enorme, disparo lento', { damageType: 'magic' }, [
         { cost: 330, damage: 420, range: 185, attackIntervalTicks: 130 },
         { cost: 550, damage: 750, range: 200, attackIntervalTicks: 140 },
+      ]),
+    ],
+  },
+  // The two below are only offered by the maps that name them (`Level.specialTowers`).
+  // Short range. Sets one enemy after another on fire, flyers too; fires never add up.
+  fire: {
+    special: true,
+    levels: levels({ attackIntervalTicks: 45, damageType: 'magic' }, [
+      { cost: 100, damage: 10, range: 105, burn: { damage: 4, durationTicks: 180 } },
+      { cost: 80, damage: 16, range: 112, burn: { damage: 6, durationTicks: 180 } },
+      { cost: 120, damage: 24, range: 120, burn: { damage: 9, durationTicks: 180 } },
+    ]),
+    branches: [
+      branch('lanzallamas', 'Lanzallamas', 'Quema a todos en una zona', { damageType: 'magic' }, [
+        { cost: 300, damage: 19, range: 125, splashRadius: 50, attackIntervalTicks: 40, burn: { damage: 12, durationTicks: 150 } },
+        { cost: 470, damage: 27, range: 135, splashRadius: 60, attackIntervalTicks: 36, burn: { damage: 18, durationTicks: 150 } },
+      ]),
+      branch('brea', 'Brea', 'Arde el doble y frena al que quema', { damageType: 'magic' }, [
+        { cost: 280, damage: 26, range: 135, slowFactor: 0.6, slowTicks: 120, attackIntervalTicks: 45, burn: { damage: 15, durationTicks: 360 } },
+        { cost: 440, damage: 40, range: 150, slowFactor: 0.5, slowTicks: 150, attackIntervalTicks: 40, burn: { damage: 22, durationTicks: 360 } },
+      ]),
+    ],
+  },
+  // Aims at nobody: a slow pulse that hurts and stuns everything on the ground
+  // around it, and throws up a worm hiding under it. Never flyers.
+  seismic: {
+    special: true,
+    levels: levels({ attackIntervalTicks: 150, hitsFlying: false, quake: true }, [
+      { cost: 130, damage: 24, range: 95, stunTicks: 20 },
+      { cost: 100, damage: 40, range: 102, stunTicks: 25 },
+      { cost: 150, damage: 62, range: 110, stunTicks: 30 },
+    ]),
+    branches: [
+      branch('terremoto', 'Terremoto', 'Sacude mucho más lejos', { hitsFlying: false, quake: true }, [
+        { cost: 310, damage: 75, range: 145, stunTicks: 32, attackIntervalTicks: 150 },
+        { cost: 480, damage: 105, range: 170, stunTicks: 36, attackIntervalTicks: 145 },
+      ]),
+      branch('martillo', 'Martillo', 'Más daño y aturde más tiempo', { hitsFlying: false, quake: true }, [
+        { cost: 320, damage: 135, range: 115, stunTicks: 55, attackIntervalTicks: 150 },
+        { cost: 500, damage: 205, range: 122, stunTicks: 68, attackIntervalTicks: 150 },
       ]),
     ],
   },

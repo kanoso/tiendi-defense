@@ -13,7 +13,7 @@ import { decide, type Bot } from './bots';
 
 /**
  * The most a 3-tick turn may take, in ms, of the 50 ms it lasts: far above
- * what a turn costs today (under 3 ms), so only a real slowdown trips it,
+ * what a turn costs today (under 6 ms), so only a real slowdown trips it,
  * not a busy machine.
  */
 const WORST_TURN_CEILING_MS = 15;
@@ -21,6 +21,8 @@ const WORST_TURN_CEILING_MS = 15;
 /** The heaviest late waves of the biggest maps: the most enemies at once. */
 const MEASURED = [
   { map: 'fallen_citadel', firstWave: 40, lastWave: 45 },
+  { map: 'cursed_dunes', firstWave: 41, lastWave: 46 },
+  { map: 'withered_woods', firstWave: 43, lastWave: 48 },
   { map: 'abyss_heart', firstWave: 44, lastWave: 50 },
 ] as const;
 
@@ -44,6 +46,20 @@ const bot: Bot = {
   })),
 };
 
+/** The same build with the towers some maps add, which burn and shake crowds. */
+const specialBot: Bot = {
+  ...bot,
+  name: 'full build, special towers',
+  build: bot.build.map((entry) =>
+    entry.slot === 1 || entry.slot === 4
+      ? { ...entry, tower: 'fire' }
+      : entry.slot === 0 || entry.slot === 7
+        ? { ...entry, tower: 'seismic' }
+        : entry,
+  ),
+  branches: { ...bot.branches, fire: 'lanzallamas', seismic: 'terremoto' },
+};
+
 it.each(MEASURED)('prints what the late waves of $map cost the co-op server', ({ map, firstWave, lastWave }) => {
   // Hard, with a full room: the most health the server ever simulates.
   const level = coopLevel(map, 'hard', MAX_PLAYERS);
@@ -59,7 +75,7 @@ it.each(MEASURED)('prints what the late waves of $map cost the co-op server', ({
   let worstTurn = 0;
   let mostEnemies = 0;
   while (!isOver(game) && game.waveIndex < lastWave) {
-    const commands = decide(game, level, bot);
+    const commands = decide(game, level, level.specialTowers?.includes('fire') ? specialBot : bot);
     const before = performance.now();
     step(game, level, commands);
     const cost = performance.now() - before;

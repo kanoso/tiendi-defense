@@ -98,7 +98,7 @@ const MOTION_TITLE_WIDTH = 170;
 const MOTION_WIDTH = 84;
 const MOTION_GAP = 8;
 
-const MAP_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
+const MAP_KEYS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'ZERO'];
 
 // Positions are centers, in pixels of the 960 x 540 stage. They are kept so the
 // browser tests can click what is on screen.

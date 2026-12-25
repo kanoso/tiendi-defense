@@ -231,6 +231,9 @@ describe('traitPulse', () => {
     const bearer = { shield: { radius: 90, amount: 50, intervalTicks: 240, durationTicks: 360 } };
     expect(traitPulse(healer as never)).toEqual({ kind: 'healPulse', radius: 80, intervalTicks: 120 });
     expect(traitPulse(bearer as never)).toEqual({ kind: 'shieldPulse', radius: 90, intervalTicks: 240 });
+    // A witch's curse shows the reach she casts it over.
+    const witch = { curse: { radius: 150, durationTicks: 240, cooldownTicks: 600 } };
+    expect(traitPulse(witch as never)).toEqual({ kind: 'cursePulse', radius: 150, intervalTicks: 600 });
     expect(traitPulse({} as never)).toBeNull();
   });
 

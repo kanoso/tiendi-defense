@@ -107,6 +107,12 @@ describe('isUnlocked', () => {
     expect(isUnlocked(progress, MAPS, 'crossroads')).toBe(false);
   });
 
+  it('keeps a map open once it was won itself, even if a new map was put before it', () => {
+    const progress = recordVictory(emptyProgress(), 'crossroads', 'hard', 1);
+    expect(isUnlocked(progress, MAPS, 'crossroads')).toBe(true);
+    expect(isUnlocked(progress, MAPS, 'canyon')).toBe(false);
+  });
+
   it('never opens a map that does not exist', () => {
     expect(isUnlocked(emptyProgress(), MAPS, 'nowhere')).toBe(false);
   });

@@ -19,6 +19,11 @@ const NEW_ENEMIES = [
   'shield_bearer',
   'brood_mother',
   'spiderling',
+  'sand_worm',
+  'drummer',
+  'forest_troll',
+  'swamp_witch',
+  'hatchling',
   'portal_lord',
 ];
 

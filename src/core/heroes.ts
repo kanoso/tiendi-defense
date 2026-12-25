@@ -1,6 +1,7 @@
 import { strike } from './combat';
+import { strikeNest } from './structures';
 import { length, type Point } from './path';
-import { enemyPosition, heroMaxHp, heroPower, isAlive, isMoving, levelForXp } from './queries';
+import { enemyPosition, heroMaxHp, heroPower, isAlive, isCursed, isMoving, isUnderground, levelForXp } from './queries';
 import { TICKS_PER_SECOND, type Enemy, type GameState, type Hero, type Level } from './types';
 
 /** Respawn timers, cooldowns and walking. Runs in every phase. */
@@ -14,6 +15,7 @@ export function updateHeroes(game: GameState, level: Level): void {
       if (isAlive(hero)) hero.hp = heroMaxHp(level, hero);
       continue;
     }
+    if (isCursed(hero)) hero.cursedTicks!--;
     if (hero.cooldownTicks > 0) hero.cooldownTicks--;
     if (hero.healCooldownTicks > 0) hero.healCooldownTicks--;
     if (!isMoving(hero)) continue;
@@ -43,9 +45,15 @@ function killHero(game: GameState, level: Level, hero: Hero): void {
   hero.healCooldownTicks = 0;
   hero.lastShot = null;
   hero.lastHeal = null;
+  liftCurse(hero);
   for (const enemy of game.enemies) {
     if (enemy.blockedBy === hero.id) enemy.blockedBy = null;
   }
+}
+
+/** No curse outlasts the hero's life or the wave. One never cursed stays without the field. */
+function liftCurse(hero: Hero): void {
+  if (isCursed(hero)) hero.cursedTicks = 0;
 }
 
 /**
@@ -66,7 +74,7 @@ export function updateBlocks(game: GameState, level: Level): void {
     if (!canBlock) continue;
 
     for (const enemy of game.enemies) {
-      if (enemy.blockedBy !== null || level.enemyTypes[enemy.type].flying) continue;
+      if (enemy.blockedBy !== null || level.enemyTypes[enemy.type].flying || isUnderground(enemy)) continue;
       const position = enemyPosition(level, enemy);
       if (length(position.x - hero.x, position.y - hero.y) > type.range) continue;
 
@@ -139,14 +147,17 @@ export function healWithHeroes(game: GameState, level: Level): void {
   }
 }
 
-/** Heroes hold their fire while walking, so where they stand is a real choice. */
+/**
+ * Heroes hold their fire while walking, so where they stand is a real choice.
+ * One with no enemy to fight attacks a nest in its reach, if there is one.
+ */
 export function attackWithHeroes(game: GameState, level: Level): void {
   for (const hero of game.heroes) {
     if (!isAlive(hero) || hero.cooldownTicks > 0 || isMoving(hero)) continue;
 
     const type = level.heroTypes[hero.type];
     const damage = type.damage * heroPower(level, hero);
-    const shot = strike(game, level, hero, { ...type, damage });
+    const shot = strike(game, level, hero, { ...type, damage }) ?? strikeNest(game, level, hero, type.range, damage);
     if (!shot) continue;
     hero.cooldownTicks = type.attackIntervalTicks;
     hero.lastShot = shot;
@@ -173,5 +184,6 @@ export function grantXp(game: GameState, level: Level, at: Point, xp: number): v
 export function restoreHeroes(game: GameState, level: Level): void {
   for (const hero of game.heroes) {
     if (isAlive(hero)) hero.hp = heroMaxHp(level, hero);
+    liftCurse(hero);
   }
 }

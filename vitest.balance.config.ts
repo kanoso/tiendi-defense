@@ -7,6 +7,6 @@ export default defineConfig({
     // Let the report print straight to the terminal.
     disableConsoleIntercept: true,
     // The report plays dozens of whole games; it needs far more than a unit test.
-    testTimeout: 300_000,
+    testTimeout: 1_800_000,
   },
 });

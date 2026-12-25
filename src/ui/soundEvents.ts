@@ -33,6 +33,9 @@ const TOWER_SHOTS: Partial<Record<string, { shot: TowerShotSound; branches?: Rec
   cannon: { shot: 'shotCannon', branches: { mortero: 'shotMortar' } },
   ice: { shot: 'shotIce' },
   arcane: { shot: 'shotArcane', branches: { rayo: 'shotLightning', desintegrar: 'shotBeam' } },
+  // A rush of flame and a thump on the ground, out of the sounds there are.
+  fire: { shot: 'shotBeam' },
+  seismic: { shot: 'shotMortar' },
 };
 
 /** The sound a tower's shot makes: its branch's, else its kind's. Heroes keep the plain shot. */

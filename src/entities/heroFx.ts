@@ -256,6 +256,17 @@ const TOWER_LINES: ReadonlySet<string> = new Set(['arcane/rayo']);
 /** Shots shown only by the faint ring of the area they reach, with no sprite and no drawn shot. */
 const TOWER_RING_ONLY: ReadonlySet<string> = new Set(['ice/ventisca']);
 
+/**
+ * Towers whose shot the game draws whole, in every branch: a jet of flame that
+ * reaches as far as its target, and a shake of the ground as wide as its range.
+ * No fixed sheet can follow either.
+ */
+const TOWER_DRAWN: Partial<Record<string, 'flames' | 'quake'>> = { fire: 'flames', seismic: 'quake' };
+
+export function towerShotDrawn(towerType: string): 'flames' | 'quake' | null {
+  return TOWER_DRAWN[towerType] ?? null;
+}
+
 export function towerShotRingOnly(towerType: string, branch: string | null): boolean {
   return TOWER_RING_ONLY.has(towerFxKey(towerType, branch));
 }

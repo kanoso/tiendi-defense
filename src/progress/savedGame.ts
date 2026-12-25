@@ -1,4 +1,4 @@
-import { step, type GameState, type Level } from '../core/simulation';
+import { isTowerOffered, nestsOf, step, type GameState, type Level } from '../core/simulation';
 import { withStateDefaults } from '../core/stateDefaults';
 import { applyDifficulty, DIFFICULTY_IDS, findDifficulty, type DifficultyId } from '../data/difficulty';
 import { asEndless } from '../data/endless';
@@ -136,6 +136,7 @@ function isPlayableState(state: unknown, level: Level): boolean {
   // Saves from before spots could be cleared have none cleared.
   const cleared = state.clearedSlots === undefined ? [] : state.clearedSlots;
   if (!areClearedSlotsOf(cleared, level)) return false;
+  if (!areNestsOf(state.nests, level)) return false;
   return areHeroesOf(state.heroes, level) && areTowersOf(state.towers, level, cleared as number[]);
 }
 
@@ -150,6 +151,21 @@ function areClearedSlotsOf(cleared: unknown, level: Level): boolean {
       Object.hasOwn(level.buildSlots, slot) &&
       level.buildSlots[slot].clearCost !== undefined &&
       cleared.indexOf(slot) === index,
+  );
+}
+
+/** One for each nest of the map, in order. A save that says nothing about them finds them all standing. */
+function areNestsOf(nests: unknown, level: Level): boolean {
+  if (nests === undefined) return true;
+  const known = nestsOf(level);
+  if (!Array.isArray(nests) || nests.length !== known.length) return false;
+  return nests.every(
+    (nest: unknown, index) =>
+      isData(nest) &&
+      isNumber(nest.hp) &&
+      nest.hp >= 0 &&
+      nest.hp <= known[index].maxHp &&
+      isWhole(nest.cooldownTicks, 0, known[index].intervalTicks),
   );
 }
 
@@ -169,6 +185,8 @@ function areHeroesOf(heroes: unknown, level: Level): boolean {
       Array.isArray(hero.abilityCooldowns) &&
       hero.abilityCooldowns.length === type.abilities.length &&
       hero.abilityCooldowns.every(isTicks) &&
+      // Between waves nobody is cursed; saves from before witches do not say.
+      (hero.cursedTicks === undefined || hero.cursedTicks === 0) &&
       isNullOr(hero.lastShot, isShot) &&
       isNullOr(hero.lastHeal, isShot) &&
       isNullOr(hero.lastCast, isData)
@@ -181,8 +199,8 @@ function areTowersOf(towers: unknown, level: Level, cleared: readonly number[]):
   if (!Array.isArray(towers)) return false;
   const slots = new Set<number>();
   return towers.every((tower: unknown) => {
-    // Own keys only: a name like "constructor" must not find something built in.
-    if (!isData(tower) || typeof tower.type !== 'string' || !Object.hasOwn(level.towerTypes, tower.type)) return false;
+    // Own keys only (a name like "constructor" must not find something built in), and only what the map offers.
+    if (!isData(tower) || typeof tower.type !== 'string' || !isTowerOffered(level, tower.type)) return false;
     const type = level.towerTypes[tower.type];
     if (!isWhole(tower.slot, 0, level.buildSlots.length - 1) || slots.has(tower.slot)) return false;
     slots.add(tower.slot);

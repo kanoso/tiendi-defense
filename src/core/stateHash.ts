@@ -57,6 +57,9 @@ export function hashState(game: GameState): number {
       hero.healCooldownTicks,
       ...hero.abilityCooldowns,
     );
+    // Only a cursed hero adds to the hash, as with towers and enemies.
+    const cursed = hero.cursedTicks ?? 0;
+    if (cursed > 0) hash.numbers(-1, cursed);
   }
 
   hash.numbers(game.towers.length);
@@ -86,6 +89,12 @@ export function hashState(game: GameState): number {
       zone.damage,
     );
   }
+
+  // Only a map with nests has them in its state, and in its hash.
+  if (game.nests && game.nests.length > 0) {
+    hash.numbers(game.nests.length);
+    for (const nest of game.nests) hash.numbers(nest.hp, nest.cooldownTicks);
+  }
   return hash.value;
 }
 
@@ -106,13 +115,16 @@ function hashEnemy(hash: Fnv1a, enemy: Enemy): void {
     enemy.healCooldownTicks,
     enemy.revived ? 1 : 0,
   );
-  // Only an enemy with a shield, or laid by a brood mother, adds to the hash:
-  // without them the number is the one versions from before them compute, so
-  // they can share a room. The marks keep the two apart.
+  // Only an enemy with a shield, laid by a brood mother, under the ground,
+  // on fire or sent by a nest adds to the hash: without them the number is the one versions from before them compute, so
+  // they can share a room. The marks keep them apart.
   const shield = enemy.shield ?? 0;
   const shieldTicks = enemy.shieldTicks ?? 0;
   if (shield > 0 || shieldTicks > 0) hash.numbers(-1, shield, shieldTicks);
   if (enemy.mother !== undefined) hash.numbers(-2, enemy.mother);
+  if (enemy.burrowed === true) hash.numbers(-3);
+  if ((enemy.burnTicks ?? 0) > 0) hash.numbers(-5, enemy.burnTicks!, enemy.burnDamage ?? 0);
+  if (enemy.nest !== undefined) hash.numbers(-4, enemy.nest);
 }
 
 /** FNV-1a, 32 bits: small, fast and identical on every JavaScript engine. */

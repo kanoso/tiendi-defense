@@ -3,13 +3,14 @@ import {
   canUseAbility,
   heroMaxHp,
   isAlive,
+  isCursed,
   TICKS_PER_SECOND,
   type GameState,
   type Hero,
   type Level,
 } from '../core/simulation';
 import type { Aim } from '../entities/overlay';
-import { ABILITY_KEYS, FONT, HERO_STYLE, SELECTION_COLOR } from '../entities/styles';
+import { ABILITY_KEYS, CURSE_COLOR, FONT, HERO_STYLE, SELECTION_COLOR } from '../entities/styles';
 import { GAME_HEIGHT, GAME_WIDTH } from '../data/rules';
 import { setColorIfChanged } from './text';
 
@@ -132,8 +133,9 @@ export class HeroCards {
         const ready = mine && canUseAbility(game, this.level, hero, index);
         const aiming = aim?.heroId === hero.id && aim.ability === index;
         button.text.setText(`${ABILITY_KEYS[index]} ${this.abilityStatus(hero, index, aiming)}`);
-        setColorIfChanged(button.text, ready ? '#ffe066' : '#a9b3a0');
-        button.frame.setStrokeStyle(aiming ? 2 : 1, ready ? SELECTION_COLOR : DIM_BORDER);
+        const cursed = isAlive(hero) && isCursed(hero);
+        setColorIfChanged(button.text, ready ? '#ffe066' : cursed ? '#d9b3ff' : '#a9b3a0');
+        button.frame.setStrokeStyle(aiming || cursed ? 2 : 1, ready ? SELECTION_COLOR : cursed ? CURSE_COLOR : DIM_BORDER);
       });
 
       // Health between the name and the buttons.
@@ -152,6 +154,8 @@ export class HeroCards {
     const unlockLevel = this.level.heroTypes[hero.type].abilities[index].unlockLevel;
     if (hero.level < unlockLevel) return `nivel ${unlockLevel}`;
     if (!isAlive(hero)) return 'caído';
+    // For as long as a witch's curse lasts, whatever the ability's own wait.
+    if (isCursed(hero)) return `maldito ${Math.ceil(hero.cursedTicks! / TICKS_PER_SECOND)}`;
     const cooldown = hero.abilityCooldowns[index];
     if (cooldown > 0) return `${Math.ceil(cooldown / TICKS_PER_SECOND)} s`;
     return aiming ? 'apunta' : 'lista';

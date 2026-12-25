@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { EnemyType } from '../core/simulation';
-import { HEAL_COLOR } from './styles';
+import { CURSE_COLOR, HEAL_COLOR } from './styles';
 import { deathPose, type FallPose, type Tint } from './unitMotion';
 
 // How the enemies with traits of their own look: a shaman's heal, a skeleton
@@ -59,12 +59,21 @@ export function trackCooldownRestart(
   return { cooldown, eventTick: kept };
 }
 
-export type EnemyEffectKind = 'healPulse' | 'splitPuff' | 'rageFlare' | 'raise' | 'shieldPulse' | 'shieldBreak';
+export type EnemyEffectKind =
+  | 'healPulse'
+  | 'splitPuff'
+  | 'rageFlare'
+  | 'raise'
+  | 'shieldPulse'
+  | 'shieldBreak'
+  | 'cursePulse'
+  | 'sandBurst';
 
 /**
  * A moment drawn on the map: a shaman's heal, a zombie bursting, a berserker
  * enraging, a necromancer raising a skeleton, a shield bearer shielding those
- * round him or a shield breaking. Drawn only.
+ * round him, a shield breaking, a witch casting her curse or a worm going
+ * through the sand. Drawn only.
  */
 export interface EnemyEffect {
   kind: EnemyEffectKind;
@@ -74,6 +83,11 @@ export interface EnemyEffect {
   startTick: number;
 }
 
+/** Effects that belong to the ground: drawn under the units, by the scene (see `BURST_DEPTH`). */
+export function isGroundEffect(kind: EnemyEffectKind): boolean {
+  return kind === 'splitPuff' || kind === 'sandBurst';
+}
+
 export const ENEMY_EFFECT_TICKS: Record<EnemyEffectKind, number> = {
   healPulse: 30,
   splitPuff: 36,
@@ -81,6 +95,8 @@ export const ENEMY_EFFECT_TICKS: Record<EnemyEffectKind, number> = {
   raise: 40,
   shieldPulse: 30,
   shieldBreak: 16,
+  cursePulse: 36,
+  sandBurst: 30,
 };
 
 /** The gold of a shield bearer's shields: the bubble, his pulse and a shield breaking. */
@@ -91,9 +107,9 @@ export const SHIELD_BUBBLE_MARGIN = 6;
 export const SHIELD_BREAK_REACH = 14;
 const SHIELD_SHARDS = 6;
 
-/** The pulse an enemy's trait plays each time it acts: a healer's heal or a shield bearer's shields. */
+/** The pulse an enemy's trait plays each time it acts: a healer's heal, a shield bearer's shields or a witch's curse. */
 export interface TraitPulse {
-  kind: 'healPulse' | 'shieldPulse';
+  kind: 'healPulse' | 'shieldPulse' | 'cursePulse';
   radius: number;
   /** Ticks its cooldown starts over at, to date the pulse from what is left (see `trackCooldownRestart`). */
   intervalTicks: number;
@@ -107,6 +123,7 @@ export function traitPulse(type: EnemyType): TraitPulse | null {
   if (pulse === undefined) {
     if (type.healAura) pulse = { kind: 'healPulse', radius: type.healAura.radius, intervalTicks: type.healAura.intervalTicks };
     else if (type.shield) pulse = { kind: 'shieldPulse', radius: type.shield.radius, intervalTicks: type.shield.intervalTicks };
+    else if (type.curse) pulse = { kind: 'cursePulse', radius: type.curse.radius, intervalTicks: type.curse.cooldownTicks };
     else pulse = null;
     traitPulses.set(type, pulse);
   }
@@ -198,6 +215,107 @@ export function drawSpiderLegs(
   }
 }
 
+/** The sand and earth a worm throws up, and the skin of its body. */
+const SAND_COLOR = 0xf2dca4;
+const SAND_SHADE = 0x9a7340;
+const SAND_CLODS = 10;
+const WORM_SKIN = 0xb8484e;
+const WORM_BELLY = 0xf2b48c;
+const WORM_EDGE = 0x4a1c22;
+const WORM_MOUTH = 0x3a1418;
+
+/**
+ * A sand worm in the open: `body` are its rings from the one behind the head to
+ * the tail, `head` its head, `radius` px to its side, looking along `facing`
+ * radians. White all over while `flash`, as a unit that was just hit.
+ */
+export function drawWorm(
+  g: Phaser.GameObjects.Graphics,
+  head: { x: number; y: number },
+  body: readonly { x: number; y: number }[],
+  radius: number,
+  facing: number,
+  flash: boolean,
+): void {
+  for (let i = body.length - 1; i >= 0; i--) {
+    const size = radius * (0.92 - (i / body.length) * 0.5);
+    g.fillStyle(WORM_EDGE, 1);
+    g.fillCircle(body[i].x, body[i].y, size + 1.5);
+    g.fillStyle(flash ? 0xffffff : WORM_SKIN, 1);
+    g.fillCircle(body[i].x, body[i].y, size);
+    g.fillStyle(flash ? 0xffffff : WORM_BELLY, 1);
+    g.fillEllipse(body[i].x, body[i].y - size * 0.35, size * 1.2, size * 0.6);
+  }
+  g.fillStyle(WORM_EDGE, 1);
+  g.fillCircle(head.x, head.y, radius + 2);
+  g.fillStyle(flash ? 0xffffff : WORM_SKIN, 1);
+  g.fillCircle(head.x, head.y, radius);
+  // A round mouth full of teeth at the front.
+  const mouth = { x: head.x + Math.cos(facing) * radius * 0.35, y: head.y + Math.sin(facing) * radius * 0.35 };
+  g.fillStyle(WORM_MOUTH, 1);
+  g.fillCircle(mouth.x, mouth.y, radius * 0.6);
+  g.fillStyle(0xfff4dc, 1);
+  for (let tooth = 0; tooth < 8; tooth++) {
+    const angle = (tooth / 8) * Math.PI * 2;
+    g.fillCircle(mouth.x + Math.cos(angle) * radius * 0.48, mouth.y + Math.sin(angle) * radius * 0.48, radius * 0.12);
+  }
+}
+
+/** The mound of a worm on the move under the ground, over the same places as `drawWorm`: loose earth, cracked on top. */
+export function drawMound(
+  g: Phaser.GameObjects.Graphics,
+  head: { x: number; y: number },
+  body: readonly { x: number; y: number }[],
+  radius: number,
+): void {
+  for (let i = body.length - 1; i >= 0; i--) {
+    const fade = 1 - i / (body.length + 1);
+    g.fillStyle(SAND_SHADE, 0.55 * fade);
+    g.fillEllipse(body[i].x, body[i].y + 5, radius * 1.7 * fade, radius * 0.8 * fade);
+  }
+  g.fillStyle(WORM_EDGE, 0.75);
+  g.fillEllipse(head.x, head.y + 7, radius * 3.3, radius * 1.8);
+  g.fillStyle(SAND_SHADE, 1);
+  g.fillEllipse(head.x, head.y + 4, radius * 3, radius * 1.7);
+  g.fillStyle(SAND_COLOR, 1);
+  g.fillEllipse(head.x - 2, head.y + 1, radius * 2.3, radius * 1.1);
+  g.lineStyle(2, WORM_EDGE, 0.8);
+  g.lineBetween(head.x - radius * 0.6, head.y + 4, head.x - radius * 0.1, head.y + 1);
+  g.lineBetween(head.x - radius * 0.1, head.y + 1, head.x + radius * 0.5, head.y + 5);
+}
+
+const DRUM_COLOR = 0xff9d3c;
+const DRUM_SKIN = 0xf4e2bc;
+const DRUM_WOOD = 0x8a3f28;
+
+/**
+ * The drum a drummer carries in front of him, at (`x`, `y`), and the ring its
+ * last beat sends out to the edge of its reach: `beat` goes from 0 to 1.
+ * Silent (`beating` false) while he is stunned.
+ */
+export function drawDrum(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  reach: number,
+  beat: number,
+  beating: boolean,
+): void {
+  if (beating) {
+    g.lineStyle(2, DRUM_COLOR, 0.4 * (1 - beat));
+    g.strokeCircle(x, y, reach * (0.2 + 0.8 * beat));
+  }
+  const thump = beating ? Math.max(0, 1 - beat * 4) * 2 : 0;
+  g.fillStyle(WORM_MOUTH, 1);
+  g.fillRect(x - 10, y + 3, 20, 11);
+  g.fillStyle(DRUM_WOOD, 1);
+  g.fillRect(x - 9, y + 4, 18, 9);
+  g.fillStyle(WORM_MOUTH, 1);
+  g.fillEllipse(x, y + 3, 22 + thump, 9 + thump);
+  g.fillStyle(DRUM_SKIN, 1);
+  g.fillEllipse(x, y + 3, 19 + thump, 7 + thump);
+}
+
 const PUFF_COLOR = 0xd9e2c4;
 const PUFF_SHADE = 0x6f7a5a;
 const PUFF_BLOBS = 9;
@@ -237,6 +355,31 @@ export function drawEnemyEffect(g: Phaser.GameObjects.Graphics, effect: EnemyEff
     g.fillCircle(effect.x, effect.y, radius);
     g.lineStyle(2, SHIELD_COLOR, 0.8 * fade);
     g.strokeCircle(effect.x, effect.y, radius);
+    return;
+  }
+  if (effect.kind === 'cursePulse') {
+    // A violet ring closes in from the edge of her reach, with sparks caught in it.
+    const radius = effect.radius * (1 - 0.8 * t);
+    g.lineStyle(3, CURSE_COLOR, 0.8 * fade);
+    g.strokeCircle(effect.x, effect.y, radius);
+    g.fillStyle(CURSE_COLOR, 0.9 * fade);
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2 + t * 2;
+      g.fillCircle(effect.x + Math.cos(angle) * radius, effect.y + Math.sin(angle) * radius, 3);
+    }
+    return;
+  }
+  if (effect.kind === 'sandBurst') {
+    // Sand thrown up round a hole as a worm goes through it.
+    g.fillStyle(SAND_SHADE, 0.6 * fade);
+    g.fillEllipse(effect.x, effect.y, effect.radius * 2.2, effect.radius);
+    for (let i = 0; i < SAND_CLODS; i++) {
+      const angle = (i / SAND_CLODS) * Math.PI * 2 + 0.2;
+      const reach = effect.radius * (0.4 + 0.9 * t);
+      const hop = Math.sin(Math.PI * t) * effect.radius * (0.9 + 0.4 * (i % 3));
+      g.fillStyle(i % 2 === 0 ? SAND_COLOR : SAND_SHADE, 0.95 * fade);
+      g.fillCircle(effect.x + Math.cos(angle) * reach, effect.y + Math.sin(angle) * reach * 0.5 - hop, 2 + 2 * fade);
+    }
     return;
   }
   if (effect.kind === 'shieldBreak') {

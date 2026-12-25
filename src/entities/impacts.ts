@@ -140,7 +140,12 @@ export function abilityImpact(heroType: string, ability: number): TimedImpact | 
 const CANNON_SHAKE: Impact = { stopTicks: 0, shakeTicks: 6, amp: 1 };
 const MORTAR_SHAKE: Impact = { stopTicks: 0, shakeTicks: 10, amp: 2 };
 
+/** A seismic tower striking the ground: slow enough to shake it a little every time. The hammer hits harder. */
+const QUAKE_SHAKE: Impact = { stopTicks: 0, shakeTicks: 8, amp: 1 };
+const HAMMER_SHAKE: Impact = { stopTicks: 0, shakeTicks: 12, amp: 2 };
+
 export function towerImpact(towerType: string, branch: string | null): TimedImpact | null {
+  if (towerType === 'seismic') return { delayTicks: 0, impact: branch === 'martillo' ? HAMMER_SHAKE : QUAKE_SHAKE };
   if (towerType !== 'cannon') return null;
   return {
     delayTicks: towerShotLanding(towerType, branch),

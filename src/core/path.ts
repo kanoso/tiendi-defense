@@ -33,6 +33,26 @@ export function createPath(points: readonly Point[]): Path {
   return { points, segmentLengths, length: total };
 }
 
+/** The point of the road nearest to `point`: how far along the road it is, and how far away. */
+export function nearestOnPath(path: Path, point: Point): { distance: number; away: number } {
+  let best = { distance: 0, away: Number.POSITIVE_INFINITY };
+  let walked = 0;
+  for (let i = 0; i < path.segmentLengths.length; i++) {
+    const segment = path.segmentLengths[i];
+    const from = path.points[i];
+    const to = path.points[i + 1];
+    if (segment > 0) {
+      const along = ((point.x - from.x) * (to.x - from.x) + (point.y - from.y) * (to.y - from.y)) / segment;
+      const t = Math.min(segment, Math.max(0, along)) / segment;
+      const away = length(point.x - (from.x + (to.x - from.x) * t), point.y - (from.y + (to.y - from.y) * t));
+      // On a tie the earlier stretch wins, the same on every machine.
+      if (away < best.away) best = { distance: walked + segment * t, away };
+    }
+    walked += segment;
+  }
+  return best;
+}
+
 /** Position after travelling `distance` from the start, clamped to the path ends. */
 export function pointAt(path: Path, distance: number): Point {
   const first = path.points[0];

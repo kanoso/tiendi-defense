@@ -1,8 +1,9 @@
-import { strike } from './combat';
+import { shakeGround, strike } from './combat';
 import {
   branchCost,
   isRevealed,
   isSlotBlocked,
+  isTowerOffered,
   isTowerWorking,
   sellValue,
   slotClearCost,
@@ -13,11 +14,11 @@ import {
 import type { Enemy, GameState, Level } from './types';
 
 // Requests that cannot be honoured (no gold, slot taken or blocked, unknown
-// tower or branch, nothing to clear) do nothing.
+// tower or branch, a tower the map does not offer, nothing to clear) do nothing.
 
 export function buildTower(game: GameState, level: Level, slot: number, towerType: string): void {
   if (!Object.hasOwn(level.buildSlots, slot)) return;
-  if (!Object.hasOwn(level.towerTypes, towerType)) return;
+  if (!isTowerOffered(level, towerType)) return;
   if (towerAt(game, slot) || isSlotBlocked(game, level, slot)) return;
   const cost = level.towerTypes[towerType].levels[0].cost;
   if (game.gold < cost) return;
@@ -97,7 +98,8 @@ export function attackWithTowers(game: GameState, level: Level): void {
     if (tower.cooldownTicks > 0 || !isTowerWorking(tower)) continue;
 
     const stats = towerStats(level, tower);
-    const shot = strike(game, level, level.buildSlots[tower.slot], stats, canTarget);
+    const attack = stats.quake === true ? shakeGround : strike;
+    const shot = attack(game, level, level.buildSlots[tower.slot], stats, canTarget);
     if (!shot) continue;
     tower.cooldownTicks = stats.attackIntervalTicks;
     tower.lastShot = shot;

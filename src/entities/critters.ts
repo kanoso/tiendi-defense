@@ -17,6 +17,8 @@ export const MAP_CRITTERS: Readonly<Record<string, readonly CritterKind[]>> = {
   fortress: ['bat', 'bird'],
   frozen_pass: ['bird'],
   fallen_citadel: ['bat'],
+  cursed_dunes: ['bird'],
+  withered_woods: ['bat'],
   abyss_heart: ['bat'],
 };
 

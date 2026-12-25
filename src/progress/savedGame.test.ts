@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, step, type GameState } from '../core/simulation';
+import { createGame, nestsOf, step, type GameState } from '../core/simulation';
 import {
   continueLabel,
   describeSavedGame,
@@ -60,7 +60,7 @@ describe('a saved game', () => {
 });
 
 describe('a saved game on the newest maps', () => {
-  for (const mapId of ['swamp', 'fortress', 'frozen_pass', 'fallen_citadel', 'abyss_heart']) {
+  for (const mapId of ['swamp', 'fortress', 'frozen_pass', 'fallen_citadel', 'cursed_dunes', 'withered_woods', 'abyss_heart']) {
     for (const mode of ['campaign', 'endless'] as const) {
       it(`${mapId} ${mode}: reads back as saved, specialized towers and cleared spots included, and plays on the same`, () => {
         const level = playerLevel(mapId, 'hard', mode, {});
@@ -109,6 +109,65 @@ describe('a saved game on the newest maps', () => {
       state: createGame(pass, 1),
     });
     expect(describeSavedGame(onPass)).toBe('Paso Helado · Normal · oleada 1/40');
+  });
+
+  it('turns down a save with a hero still cursed: no curse outlasts its wave', () => {
+    const level = playerLevel('withered_woods', 'normal', 'campaign', {});
+    const game = createGame(level, 1);
+    game.waveIndex = 3;
+    const save = () => makeSavedGame({ gameId: 'w', mapId: 'withered_woods', difficulty: 'normal', mode: 'campaign', state: game });
+    game.heroes[0].cursedTicks = 0;
+    expect(parseSavedGame(roundTrip(save()))).not.toBeNull();
+    game.heroes[0].cursedTicks = 40;
+    expect(parseSavedGame(roundTrip(save()))).toBeNull();
+  });
+
+  describe('with nests and special towers', () => {
+    const level = playerLevel('cursed_dunes', 'normal', 'campaign', {});
+    const maxHp = nestsOf(level)[0].maxHp;
+    const saved = (change: (state: GameState) => void, mapId = 'cursed_dunes') => {
+      const on = playerLevel(mapId, 'normal', 'campaign', {});
+      const state = createGame(on, 1);
+      state.waveIndex = 3;
+      change(state);
+      return parseSavedGame(roundTrip(makeSavedGame({ gameId: 'n', mapId, difficulty: 'normal', mode: 'campaign', state })));
+    };
+
+    it('keeps the damage done to a nest, and one destroyed stays destroyed', () => {
+      expect(saved((state) => (state.nests![0].hp = 123))!.state.nests![0].hp).toBe(123);
+      expect(saved((state) => (state.nests![0].hp = 0))!.state.nests![0].hp).toBe(0);
+    });
+
+    it('reads a save that says nothing about them as every nest standing', () => {
+      const back = saved((state) => delete state.nests)!;
+      expect(back).not.toBeNull();
+      step(back.state, level);
+      expect(back.state.nests).toEqual(createGame(level, 1).nests);
+    });
+
+    it('turns down nests that cannot be', () => {
+      expect(saved((state) => (state.nests![0].hp = maxHp + 1))).toBeNull();
+      expect(saved((state) => (state.nests![0].hp = -1))).toBeNull();
+      expect(saved((state) => (state.nests![0].cooldownTicks = 1e9))).toBeNull();
+      expect(saved((state) => (state.nests = []))).toBeNull();
+      expect(saved((state) => state.nests!.push({ hp: 1, cooldownTicks: 0 }))).toBeNull();
+      expect(saved((state) => ((state as { nests: unknown }).nests = 'none'))).toBeNull();
+      expect(saved((state) => (state.nests = [{ hp: 1, cooldownTicks: 0 }]), 'meadow')).toBeNull();
+    });
+
+    it('takes a special tower only on a map that offers it', () => {
+      const tower = (type: string, extra = {}) => (state: GameState) => {
+        state.nextTowerId = 2;
+        state.towers.push({ id: 1, slot: 0, type, level: 0, branch: null, invested: 100, cooldownTicks: 0, lastShot: null, ...extra });
+      };
+      expect(saved(tower('fire'))).not.toBeNull();
+      expect(saved(tower('fire', { level: 4, branch: 'brea', invested: 900 }))).not.toBeNull();
+      expect(saved(tower('seismic', { level: 3, branch: 'martillo' }))).not.toBeNull();
+      expect(saved(tower('seismic', { level: 3, branch: 'brea' }))).toBeNull();
+      expect(saved(tower('fire', { invested: 99_999 }))).toBeNull();
+      for (const type of ['fire', 'seismic']) expect(saved(tower(type), 'abyss_heart'), type).toBeNull();
+      expect(saved(tower('archery', { invested: 70 }), 'abyss_heart')).not.toBeNull();
+    });
   });
 
   it('reads back a game saved on the fallen citadel after its necromancers and saboteurs, and plays on the same', () => {

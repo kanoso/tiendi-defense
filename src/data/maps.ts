@@ -1,9 +1,11 @@
 import { createPath } from '../core/path';
-import type { Level } from '../core/simulation';
+import { TICKS_PER_SECOND, type Level } from '../core/simulation';
 import type { EndlessGroup } from '../core/waves';
 import {
   abyssHeartEndless,
   abyssHeartWaves,
+  cursedDunesEndless,
+  cursedDunesWaves,
   fallenCitadelEndless,
   fallenCitadelWaves,
   fortressEndless,
@@ -12,6 +14,8 @@ import {
   frozenPassWaves,
   swampEndless,
   swampWaves,
+  witheredWoodsEndless,
+  witheredWoodsWaves,
 } from './mapWaves';
 import { GAME_HEIGHT, GAME_WIDTH, sharedRules, standardWaves } from './rules';
 
@@ -373,7 +377,7 @@ const LOWER_CITY = [
 /**
  * A ruined citadel on a world larger than the screen: three gates, west, north
  * and east, whose roads meet at the plaza, and one long road from there through
- * the lower city. More slots than any other map. Necromancers and saboteurs.
+ * the lower city. More slots than any map before it. Necromancers and saboteurs.
  */
 const fallenCitadel: GameMap = {
   id: 'fallen_citadel',
@@ -433,9 +437,195 @@ const fallenCitadel: GameMap = {
   },
 };
 
-/** The heart of the abyss's world: the largest, about two and a half screens. The view scrolls over it. */
-const ABYSS_WORLD = { width: 1536, height: 864 };
-const ABYSS_EDGE = offscreen(ABYSS_WORLD);
+/** The largest worlds, about two and a half screens: the dunes, the woods and the heart of the abyss. The view scrolls over them. */
+const LARGE_WORLD = { width: 1536, height: 864 };
+const LARGE_EDGE = offscreen(LARGE_WORLD);
+
+/** The towers the dunes and the woods offer besides the ones every map has. */
+const NEW_TOWERS = ['fire', 'seismic'];
+
+/** What every nest and shrine has in common. Where they stand, and how tough a nest is, is up to each map. */
+const NEST = { kind: 'nest', enemy: 'hatchling', intervalTicks: 7 * TICKS_PER_SECOND, maxAlive: 3, fromWave: 5 } as const;
+const SHRINE = { kind: 'shrine', radius: 100, healAmount: 8, intervalTicks: TICKS_PER_SECOND } as const;
+
+// One road comes down from the north, winds west and back, and splits at a
+// fork in the middle of the world. The west road mirrors the east one, so both
+// are as long. Everything walks the first half; after the fork each tower
+// covers one road, or stands between the two.
+const DUNES_FORK = { x: 768, y: 450 };
+const DUNES_TRUNK = [
+  { x: 1040, y: LARGE_EDGE.top },
+  { x: 1040, y: 140 },
+  { x: 500, y: 140 },
+  { x: 500, y: 300 },
+  { x: DUNES_FORK.x, y: 300 },
+  DUNES_FORK,
+];
+
+/** One entrance from the north, one road, and a fork: two roads to two exits, west and east. Sand worms and drummers. */
+const cursedDunes: GameMap = {
+  id: 'cursed_dunes',
+  name: 'Dunas Malditas',
+  blurb: 'Un camino que se parte en dos entre las dunas: gusanos que avanzan bajo la arena y tambores que apuran a la Horda.',
+  endlessExtras: cursedDunesEndless,
+  endlessHpGrowth: 0.033,
+  level: {
+    ...sharedRules,
+    ...LARGE_WORLD,
+    towerBranches: true,
+    specialTowers: NEW_TOWERS,
+    startingGold: 220,
+    waveHpGrowth: 0.032,
+    waves: cursedDunesWaves,
+    paths: [
+      // West.
+      createPath([
+        ...DUNES_TRUNK,
+        { x: 450, y: 450 },
+        { x: 450, y: 590 },
+        { x: 640, y: 590 },
+        { x: 640, y: 740 },
+        { x: LARGE_EDGE.left, y: 740 },
+      ]),
+      // East.
+      createPath([
+        ...DUNES_TRUNK,
+        { x: 1086, y: 450 },
+        { x: 1086, y: 590 },
+        { x: 896, y: 590 },
+        { x: 896, y: 740 },
+        { x: LARGE_EDGE.right, y: 740 },
+      ]),
+    ],
+    heroes: [
+      // At the fork, which everything walks through, and around it.
+      { type: 'warrior', x: DUNES_FORK.x, y: DUNES_FORK.y },
+      { type: 'archer', x: DUNES_FORK.x, y: 590 },
+      { type: 'mage', x: DUNES_FORK.x, y: 300 },
+      { type: 'support', x: 640, y: DUNES_FORK.y },
+    ],
+    buildSlots: [
+      // Over the road before the fork and the fork itself, and beside and
+      // between the two roads after it.
+      { x: 700, y: 380 },
+      { x: 640, y: 220 },
+      { x: 836, y: 380 },
+      { x: 768, y: 520 },
+      { x: 560, y: 520 },
+      { x: 976, y: 520 },
+      { x: 768, y: 660 },
+      { x: 740, y: 220 },
+      // Further out: the last bends and exits of both roads, and the way in.
+      { x: 540, y: 670 },
+      { x: 996, y: 670 },
+      { x: 420, y: 220 },
+      { x: 900, y: 220 },
+      { x: 300, y: 660 },
+      { x: 1236, y: 660 },
+      // Blocked by rubble until the player pays to clear it, dearer each time.
+      { x: 380, y: 520, clearCost: 150 },
+      { x: 1156, y: 520, clearCost: 200 },
+      { x: 1120, y: 90, clearCost: 250 },
+      { x: 600, y: 70, clearCost: 300 },
+      { x: 160, y: 660, clearCost: 350 },
+      { x: 1376, y: 660, clearCost: 400 },
+    ],
+    structures: [
+      // An oasis a short walk from the fork.
+      { ...SHRINE, x: 940, y: 330 },
+      // Far from the fork, over the road's first bend: whoever goes to tear it
+      // down leaves the crossing without a hero.
+      { ...NEST, x: 320, y: 230, maxHp: 900, bounty: 150 },
+    ],
+  },
+};
+
+/** Where the two roads of the withered woods cross, each going straight on. */
+const WOODS_CLEARING = { x: 768, y: 430 };
+
+/** Two gates, west and north, whose roads cross at a clearing in the middle and leave by the east and the west. Trolls and witches. */
+const witheredWoods: GameMap = {
+  id: 'withered_woods',
+  name: 'Bosque Marchito',
+  blurb: 'Dos caminos que se cruzan en un claro del bosque muerto: trols que se curan solos y brujas que callan a los héroes.',
+  endlessExtras: witheredWoodsEndless,
+  endlessHpGrowth: 0.031,
+  level: {
+    ...sharedRules,
+    ...LARGE_WORLD,
+    towerBranches: true,
+    specialTowers: NEW_TOWERS,
+    // Two gates to hold from the first waves.
+    startingGold: 360,
+    waveHpGrowth: 0.026,
+    waves: witheredWoodsWaves,
+    paths: [
+      // From the west gate, across the clearing, to the east.
+      createPath([
+        { x: LARGE_EDGE.left, y: 200 },
+        { x: 310, y: 200 },
+        { x: 310, y: WOODS_CLEARING.y },
+        WOODS_CLEARING,
+        { x: 1200, y: WOODS_CLEARING.y },
+        { x: 1200, y: 620 },
+        { x: 960, y: 620 },
+        { x: 960, y: 770 },
+        { x: LARGE_EDGE.right, y: 770 },
+      ]),
+      // From the north gate, across the clearing, to the west.
+      createPath([
+        { x: 1220, y: LARGE_EDGE.top },
+        { x: 1220, y: 200 },
+        { x: WOODS_CLEARING.x, y: 200 },
+        WOODS_CLEARING,
+        { x: WOODS_CLEARING.x, y: 700 },
+        { x: 430, y: 700 },
+        { x: 430, y: 575 },
+        { x: LARGE_EDGE.left, y: 575 },
+      ]),
+    ],
+    heroes: [
+      // In the clearing, where both roads pass, and on its arms.
+      { type: 'warrior', x: WOODS_CLEARING.x, y: WOODS_CLEARING.y },
+      { type: 'archer', x: WOODS_CLEARING.x, y: 310 },
+      { type: 'mage', x: WOODS_CLEARING.x, y: 550 },
+      { type: 'support', x: 640, y: WOODS_CLEARING.y },
+    ],
+    buildSlots: [
+      // In the four corners of the crossing, reaching both roads.
+      { x: 688, y: 350 },
+      { x: 848, y: 350 },
+      { x: 688, y: 510 },
+      { x: 848, y: 510 },
+      // Along the arms of the crossing.
+      { x: 860, y: 270 },
+      { x: 560, y: 510 },
+      { x: 980, y: 510 },
+      { x: 660, y: 620 },
+      // Further out: the bends each road takes before and after it.
+      { x: 390, y: 330 },
+      { x: 1110, y: 520 },
+      { x: 1060, y: 690 },
+      { x: 530, y: 630 },
+      { x: 300, y: 640 },
+      { x: 1300, y: 690 },
+      // Blocked by fallen rock until the player pays to clear it, dearer each time.
+      { x: 1130, y: 280, clearCost: 150 },
+      { x: 860, y: 620, clearCost: 200 },
+      { x: 400, y: 510, clearCost: 250 },
+      { x: 980, y: 120, clearCost: 300 },
+      { x: 160, y: 280, clearCost: 350 },
+      { x: 160, y: 655, clearCost: 400 },
+    ],
+    structures: [
+      // A ring of old stones a short walk west of the clearing.
+      { ...SHRINE, x: 540, y: 270 },
+      // One nest over each road, near its gate.
+      { ...NEST, x: 1350, y: 170, maxHp: 1000, bounty: 160 },
+      { ...NEST, x: 180, y: 420, maxHp: 1000, bounty: 160 },
+    ],
+  },
+};
 
 /** The Horde's portal, a little above the middle of the world: the only road start inside a world. */
 const ABYSS_PORTAL = { x: 768, y: 400 };
@@ -461,17 +651,17 @@ const WEST_DESCENT = [
   { x: ABYSS_WEST_ROAD_X, y: ABYSS_PLAZA_Y },
   { x: ABYSS_WEST_ROAD_X, y: ABYSS_TURN_Y },
   { x: 540, y: ABYSS_TURN_Y },
-  { x: 540, y: ABYSS_EDGE.bottom },
+  { x: 540, y: LARGE_EDGE.bottom },
 ];
 const EAST_DESCENT = [
   { x: ABYSS_EAST_ROAD_X, y: ABYSS_PLAZA_Y },
   { x: ABYSS_EAST_ROAD_X, y: ABYSS_TURN_Y },
   { x: 996, y: ABYSS_TURN_Y },
-  { x: 996, y: ABYSS_EDGE.bottom },
+  { x: 996, y: LARGE_EDGE.bottom },
 ];
 
 /**
- * The Horde's own portal, on the largest world: two roads out of the portal
+ * The Horde's own portal, on one of the largest worlds: two roads out of the portal
  * near the middle fork west and east and run down either side of it to two
  * exits, and two gates low on the sides send roads winding up to join them.
  * The last map, where shield bearers and brood mothers first appear and the
@@ -487,7 +677,7 @@ const abyssHeart: GameMap = {
   endlessHpGrowth: 0.021,
   level: {
     ...sharedRules,
-    ...ABYSS_WORLD,
+    ...LARGE_WORLD,
     towerBranches: true,
     // Two roads to hold, and a portal in the middle, from the first waves.
     startingGold: 450,
@@ -500,7 +690,7 @@ const abyssHeart: GameMap = {
       createPath([ABYSS_PORTAL, ABYSS_FORK, ...EAST_DESCENT]),
       // West gate.
       createPath([
-        { x: ABYSS_EDGE.left, y: ABYSS_GATE_Y },
+        { x: LARGE_EDGE.left, y: ABYSS_GATE_Y },
         { x: 320, y: ABYSS_GATE_Y },
         { x: 320, y: 420 },
         { x: 500, y: 420 },
@@ -509,7 +699,7 @@ const abyssHeart: GameMap = {
       ]),
       // East gate.
       createPath([
-        { x: ABYSS_EDGE.right, y: ABYSS_GATE_Y },
+        { x: LARGE_EDGE.right, y: ABYSS_GATE_Y },
         { x: 1216, y: ABYSS_GATE_Y },
         { x: 1216, y: 420 },
         { x: 1036, y: 420 },
@@ -556,7 +746,18 @@ const abyssHeart: GameMap = {
 };
 
 /** In the order they are played: winning one opens the next. */
-export const MAPS: readonly GameMap[] = [meadow, canyon, crossroads, swamp, fortress, frozenPass, fallenCitadel, abyssHeart];
+export const MAPS: readonly GameMap[] = [
+  meadow,
+  canyon,
+  crossroads,
+  swamp,
+  fortress,
+  frozenPass,
+  fallenCitadel,
+  cursedDunes,
+  witheredWoods,
+  abyssHeart,
+];
 
 export const MAP_IDS: readonly string[] = MAPS.map((map) => map.id);
 
