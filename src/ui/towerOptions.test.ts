@@ -21,6 +21,16 @@ describe('the options of a build slot', () => {
     expect(labels(gameWith([]))).toEqual(['Arquería  70', 'Cañón  110', 'Hielo  90', 'Arcana  140']);
   });
 
+  it('offers the special towers too, after the rest, only on the maps that have them', () => {
+    for (const map of MAPS) {
+      const game = createGame(map.level, 1);
+      const built = towerOptions(game, map.level, 0).map((option) => option.command.type === 'buildTower' && option.command.tower);
+      const special = map.level.specialTowers ?? [];
+      expect(built, map.id).toEqual(['archery', 'cannon', 'ice', 'arcane', ...special]);
+      expect(special.length, map.id).toBe(['cursed_dunes', 'withered_woods'].includes(map.id) ? 2 : 0);
+    }
+  });
+
   it('offers upgrading and selling a tower below its last base level', () => {
     expect(labels(gameWith([build]))).toEqual(['Mejorar  60', 'Vender  +42']);
   });

@@ -123,6 +123,21 @@ export class AccountStore {
   }
 }
 
+/** How far ahead of this server's clock a device's may be and still be believed. */
+const MAX_CLOCK_AHEAD_MS = 24 * 60 * 60_000;
+
+function fieldOf(raw: unknown, name: string): unknown {
+  return typeof raw === 'object' && raw !== null && Object.hasOwn(raw, name) ? (raw as Record<string, unknown>)[name] : undefined;
+}
+
+/** When a game this version cannot read says it was saved, or null when it does not say, or cannot be right. */
+function unreadableSavedAt(raw: unknown): number | null {
+  const savedAt = fieldOf(raw, 'savedAt');
+  if (typeof savedAt !== 'string') return null;
+  const at = Date.parse(savedAt);
+  return Number.isNaN(at) || at > Date.now() + MAX_CLOCK_AHEAD_MS ? null : at;
+}
+
 /**
  * The game an account left between waves: one per account, apart from its
  * progress so neither overwrites the other. Only playable games are kept.
@@ -134,16 +149,23 @@ export class SavedGameStore {
 
   async load(accountKey: string): Promise<SavedGame | null> {
     try {
-      return parseSavedGame(JSON.parse(await readFileInTurn(this.fileOf(accountKey))));
+      return parseSavedGame(await this.read(accountKey));
     } catch {
       return null;
     }
   }
 
-  /** Keeps `game` unless the account already has one saved later. Gives back the one kept. */
-  put(accountKey: string, game: SavedGame): Promise<SavedGame> {
+  /**
+   * Keeps `game` unless the account already has one saved later. Gives back the
+   * one kept, or null when that is a game this version cannot read, such as one
+   * on a map a later version added: it waits there for a version that can.
+   */
+  put(accountKey: string, game: SavedGame): Promise<SavedGame | null> {
     return this.queued(accountKey, async () => {
-      const kept = newerSavedGame(await this.load(accountKey), game)!;
+      const raw = await this.read(accountKey);
+      const current = parseSavedGame(raw);
+      if (!current && (unreadableSavedAt(raw) ?? Number.NEGATIVE_INFINITY) >= Date.parse(game.savedAt)) return null;
+      const kept = newerSavedGame(current, game)!;
       if (kept === game) {
         await mkdir(this.dir, { recursive: true });
         await writeFileAtomic(this.fileOf(accountKey), JSON.stringify(game));
@@ -152,11 +174,31 @@ export class SavedGameStore {
     });
   }
 
-  /** Clears the saved game, but only if it is the game that ended. */
+  /** Clears the saved game, but only if it is the game that ended, readable here or not. */
   remove(accountKey: string, gameId: string): Promise<void> {
     return this.queued(accountKey, async () => {
-      if ((await this.load(accountKey))?.gameId === gameId) await rm(this.fileOf(accountKey), { force: true });
+      if (fieldOf(await this.read(accountKey), 'gameId') === gameId) await rm(this.fileOf(accountKey), { force: true });
     });
+  }
+
+  /**
+   * What the account's file holds, unchecked: null without a file, or when it is
+   * not even JSON. A file that is there but cannot be opened is an error, so
+   * nothing is ever written over a game nobody could look at.
+   */
+  private async read(accountKey: string): Promise<unknown> {
+    let text: string;
+    try {
+      text = await readFileInTurn(this.fileOf(accountKey));
+    } catch (error) {
+      if ((error as { code?: unknown } | null)?.code === 'ENOENT') return null;
+      throw error;
+    }
+    try {
+      return JSON.parse(text);
+    } catch {
+      return null;
+    }
   }
 
   private fileOf(accountKey: string): string {

@@ -39,7 +39,7 @@ describe('critterRandom', () => {
 describe('MAP_CRITTERS', () => {
   it('gives every map its creatures: bats only over the dark maps, butterflies only over the bright ones', () => {
     for (const map of MAPS) expect(MAP_CRITTERS[map.id], map.id).toBeDefined();
-    for (const dark of ['swamp', 'fortress', 'fallen_citadel', 'abyss_heart']) expect(MAP_CRITTERS[dark]).not.toContain('butterfly');
+    for (const dark of ['swamp', 'fortress', 'fallen_citadel', 'withered_woods', 'abyss_heart']) expect(MAP_CRITTERS[dark]).not.toContain('butterfly');
     for (const bright of ['meadow', 'canyon', 'crossroads']) expect(MAP_CRITTERS[bright]).not.toContain('bat');
     expect(MAP_CRITTERS.swamp).toContain('bat');
     expect(MAP_CRITTERS.meadow).toContain('butterfly');

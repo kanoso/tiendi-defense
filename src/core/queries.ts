@@ -1,5 +1,5 @@
-import { length, pointAt, type Point } from './path';
-import type { Enemy, GameState, Hero, Level, Tower, TowerBranch, TowerLevel } from './types';
+import { length, nearestOnPath, pointAt, type Point } from './path';
+import type { Enemy, GameState, Hero, Level, Nest, Shrine, Tower, TowerBranch, TowerLevel } from './types';
 import { buildEndlessWave, type Wave } from './waves';
 
 // Read-only questions about the state. Safe to call from the renderer.
@@ -16,6 +16,16 @@ export function enemyPosition(level: Level, enemy: Enemy): Point {
 /** How far an enemy still has to walk to reach the exit of its path. */
 export function distanceToExit(level: Level, enemy: Enemy): number {
   return level.paths[enemy.path].length - enemy.distance;
+}
+
+/** Whether it is under the ground, where nothing can touch or hold it (see `Burrow`). */
+export function isUnderground(enemy: Enemy): boolean {
+  return enemy.burrowed === true;
+}
+
+/** Whether it is on fire (see `Burn`). */
+export function isBurning(enemy: Enemy): boolean {
+  return (enemy.burnTicks ?? 0) > 0;
 }
 
 /**
@@ -49,11 +59,37 @@ export function enemyPace(level: Level, enemy: Enemy): number {
 }
 
 /**
- * The fastest an enemy can walk, in px a second: its own speed, or for one that
- * enrages the speed it reaches near death.
+ * How much faster each enemy walks to the drums it hears, by its id: the best
+ * boost among the living, unstunned drummers around it, never its own. Those
+ * that hear none are missing.
  */
-export function topSpeed(level: Level, enemy: Enemy): number {
-  return enemy.speed * (1 + (level.enemyTypes[enemy.type].enrage?.maxBoost ?? 0));
+export function marchBoosts(game: GameState, level: Level): Map<number, number> {
+  const boosts = new Map<number, number>();
+  for (const drummer of game.enemies) {
+    const drums = level.enemyTypes[drummer.type].drums;
+    if (!drums || drummer.stunTicks > 0 || drummer.hp <= 0) continue;
+    const center = enemyPosition(level, drummer);
+    for (const other of game.enemies) {
+      if (other === drummer || (boosts.get(other.id) ?? 0) >= drums.boost) continue;
+      const at = enemyPosition(level, other);
+      if (length(at.x - center.x, at.y - center.y) <= drums.radius) boosts.set(other.id, drums.boost);
+    }
+  }
+  return boosts;
+}
+
+/** How much faster than its own speed an enemy walks before any slow, with the boost of the drums it hears (see `marchBoosts`). */
+export function marchPace(level: Level, enemy: Enemy, boosts: ReadonlyMap<number, number>): number {
+  return enemyPace(level, enemy) * (1 + (boosts.get(enemy.id) ?? 0));
+}
+
+/**
+ * The fastest an enemy can walk, in px a second: its own speed, or for one that
+ * enrages the speed it reaches near death, quickened by the boost of the drums
+ * it may hear.
+ */
+export function topSpeed(level: Level, enemy: Enemy, drumBoost = 0): number {
+  return enemy.speed * (1 + (level.enemyTypes[enemy.type].enrage?.maxBoost ?? 0)) * (1 + drumBoost);
 }
 
 /** The wave with that number: scripted while they last, generated afterwards. */
@@ -74,6 +110,11 @@ export function isOver(game: GameState): boolean {
 
 export function isAlive(hero: Hero): boolean {
   return hero.respawnTicks === 0;
+}
+
+/** Whether a witch's curse keeps it from using abilities. */
+export function isCursed(hero: Hero): boolean {
+  return (hero.cursedTicks ?? 0) > 0;
 }
 
 export function isMoving(hero: Hero): boolean {
@@ -108,6 +149,7 @@ export function canUseAbility(game: GameState, level: Level, hero: Hero, index: 
   return (
     game.phase === 'wave' &&
     isAlive(hero) &&
+    !isCursed(hero) &&
     hero.level >= abilities[index].unlockLevel &&
     hero.abilityCooldowns[index] === 0
   );
@@ -126,9 +168,46 @@ export function slotClearCost(game: GameState, level: Level, slot: number): numb
   return cost;
 }
 
+/** The nests of a level, in the order `GameState.nests` keeps them. */
+export function nestsOf(level: Level): Nest[] {
+  return (level.structures ?? []).filter((structure): structure is Nest => structure.kind === 'nest');
+}
+
+export function shrinesOf(level: Level): Shrine[] {
+  return (level.structures ?? []).filter((structure): structure is Shrine => structure.kind === 'shrine');
+}
+
+/** Whether a living hero stands within that shrine's reach, its edge included. */
+export function isAtShrine(shrine: Shrine, hero: Hero): boolean {
+  return isAlive(hero) && length(hero.x - shrine.x, hero.y - shrine.y) <= shrine.radius;
+}
+
+/** Whether that nest has not been destroyed yet. */
+export function isNestStanding(game: GameState, index: number): boolean {
+  return (game.nests?.[index]?.hp ?? 0) > 0;
+}
+
+/** Where the enemies of each nest step onto a road: the nearest point of the nearest one, the first between two as near. */
+export function nestSpots(level: Level): { path: number; distance: number; away: number }[] {
+  return nestsOf(level).map((nest) => {
+    let best = { path: 0, distance: 0, away: Number.POSITIVE_INFINITY };
+    level.paths.forEach((road, path) => {
+      const near = nearestOnPath(road, nest);
+      if (near.away < best.away) best = { path, ...near };
+    });
+    return best;
+  });
+}
+
 /** Whether a tower can fire: not put out of action by a saboteur. */
 export function isTowerWorking(tower: Tower): boolean {
   return (tower.disabledTicks ?? 0) <= 0;
+}
+
+/** Whether that kind of tower may be built on this map. Never one the game does not know. */
+export function isTowerOffered(level: Level, towerType: string): boolean {
+  if (!Object.hasOwn(level.towerTypes, towerType)) return false;
+  return level.towerTypes[towerType].special !== true || (level.specialTowers?.includes(towerType) ?? false);
 }
 
 export function towerAt(game: GameState, slot: number): Tower | undefined {

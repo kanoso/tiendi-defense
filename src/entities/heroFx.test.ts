@@ -40,6 +40,7 @@ import {
   lobHeight,
   lobShadow,
   towerShotLine,
+  towerShotDrawn,
   towerShotRingOnly,
   CHAIN_LINE_TICKS,
   chainLineAlpha,
@@ -188,12 +189,12 @@ describe('tower effects', () => {
   });
 
   it('plays every other branch as a sprite: none is forgotten', () => {
-    // Every branch is played as a sprite or shown by its ring alone: none forgotten.
+    // Every branch is played as a sprite, shown by its ring alone, or drawn whole: none forgotten.
     const all = Object.entries(towerTypes).flatMap(([type, tower]) =>
       (tower.branches ?? []).map((b) => [type, b.id] as const),
     );
     const left = all
-      .filter(([type, branch]) => towerShotFx(type, branch).length === 0 && !towerShotRingOnly(type, branch))
+      .filter(([type, branch]) => towerShotFx(type, branch).length === 0 && !towerShotRingOnly(type, branch) && !towerShotDrawn(type))
       .map(([, branch]) => branch);
     expect(left).toEqual([]);
   });

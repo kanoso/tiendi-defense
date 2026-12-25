@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { findMap, MAPS } from '../data/maps';
 import { length } from './path';
-import { createGame, step, type Command, type GameState, type Level } from './simulation';
+import { createGame, nestsOf, step, type Command, type GameState, type Level } from './simulation';
 import { hashState } from './stateHash';
 
 // Online play has every browser run the same simulation and expects the same
@@ -329,6 +329,154 @@ describe('hashState', () => {
         step(copy, abyss);
       }
       expect(hashState(copy)).toBe(hashState(game));
+    });
+  });
+
+  describe.each([
+    { id: 'cursed_dunes', wave: 15, wanted: ['sand_worm', 'drummer'] },
+    { id: 'withered_woods', wave: 13, wanted: ['sand_worm', 'drummer', 'forest_troll', 'swamp_witch'] },
+  ])('on $id, with its own monsters on the road', ({ id, wave, wanted }) => {
+    // Lives enough to see two waves through.
+    const level: Level = { ...findMap(id).level, startingGold: 6000, startingLives: 200 };
+
+    function play(seed: number, ticks = 5400) {
+      const game = createGame(level, seed);
+      game.waveIndex = wave - 1;
+      const seen = new Set<string>();
+      let underground = 0;
+      let cursed = 0;
+      for (let tick = 0; tick < ticks; tick++) {
+        const commands: Command[] = [];
+        if (game.phase === 'preparing') commands.push({ type: 'startWave' });
+        if (tick === 5) for (const slot of [0, 1, 2, 3, 4]) commands.push({ type: 'buildTower', slot, tower: slot === 4 ? 'cannon' : 'archery' });
+        if (tick === 6 || tick === 7) for (const slot of [0, 1, 2, 3, 4]) commands.push({ type: 'upgradeTower', slot });
+        if (tick === 600) commands.push({ type: 'moveHero', heroId: 2, x: 700, y: 300 });
+        step(game, level, commands);
+        for (const enemy of game.enemies) {
+          seen.add(enemy.type);
+          if (enemy.burrowed === true) underground++;
+        }
+        if (game.heroes.some((hero) => (hero.cursedTicks ?? 0) > 0)) cursed++;
+      }
+      return { game, seen, underground, cursed };
+    }
+
+    let first: ReturnType<typeof play> | null = null;
+    const once = () => (first ??= play(4));
+
+    it('brings them out and lets them act along the way', () => {
+      for (const enemy of wanted) expect(once().seen.has(enemy), enemy).toBe(true);
+      expect(once().underground).toBeGreaterThan(0);
+      if (wanted.includes('swamp_witch')) expect(once().cursed).toBeGreaterThan(0);
+    });
+
+    it('gives the same hash for the same seed and commands, and another with other luck', () => {
+      const again = play(4);
+      expect(hashState(again.game)).toBe(hashState(once().game));
+      expect(again.game).toEqual(once().game);
+      expect(hashState(play(5).game)).not.toBe(hashState(once().game));
+    });
+
+    it('survives the state being sent as text mid-wave, and plays on the same', () => {
+      const { game } = play(6, 900);
+      for (let tick = 0; tick < 3000 && !game.enemies.some((enemy) => enemy.burrowed === true); tick++) step(game, level);
+      expect(game.enemies.some((enemy) => enemy.burrowed === true)).toBe(true);
+      const copy = JSON.parse(JSON.stringify(game)) as GameState;
+      expect(hashState(copy)).toBe(hashState(game));
+      for (let i = 0; i < 600; i++) {
+        step(game, level);
+        step(copy, level);
+      }
+      expect(hashState(copy)).toBe(hashState(game));
+    });
+  });
+
+  // The slots by the road a worm comes up on, and the nest the archer tears down.
+  describe.each([
+    { id: 'cursed_dunes', wave: 15, fire: [0, 1, 4], seismic: [2, 3, 7], nest: 0 },
+    { id: 'withered_woods', wave: 13, fire: [0, 3, 5], seismic: [1, 2, 4], nest: 1 },
+  ])('on $id, with its own towers built and a nest torn down', ({ id, wave, fire, seismic, nest }) => {
+    const map = findMap(id).level;
+    // Nests weak enough to fall within the wave, whichever map it is.
+    const level: Level = {
+      ...map,
+      startingGold: 9000,
+      startingLives: 500,
+      structures: map.structures!.map((structure) => (structure.kind === 'nest' ? { ...structure, maxHp: 60 } : structure)),
+    };
+    const spot = nestsOf(level)[nest];
+
+    function commandsAt(tick: number, game: GameState): Command[] {
+      const commands: Command[] = [];
+      if (game.phase === 'preparing') commands.push({ type: 'startWave' });
+      if (tick === 5) {
+        for (const slot of fire) commands.push({ type: 'buildTower', slot, tower: 'fire' });
+        for (const slot of seismic) commands.push({ type: 'buildTower', slot, tower: 'seismic' });
+        commands.push({ type: 'moveHero', heroId: 2, x: spot.x, y: spot.y + 60 });
+      }
+      if (tick === 6 || tick === 7) for (const slot of [...fire, ...seismic]) commands.push({ type: 'upgradeTower', slot });
+      if (tick === 8) {
+        commands.push({ type: 'specializeTower', slot: fire[0], branch: 'lanzallamas' }, { type: 'specializeTower', slot: fire[1], branch: 'brea' });
+        commands.push({ type: 'specializeTower', slot: seismic[0], branch: 'martillo' }, { type: 'specializeTower', slot: seismic[1], branch: 'terremoto' });
+      }
+      return commands;
+    }
+
+    /** Steps the game once and says which worms a quake threw up before their time below was over. */
+    function advance(game: GameState, tick: number): number[] {
+      const below = new Set(game.enemies.filter((enemy) => enemy.burrowed === true && enemy.healCooldownTicks > 2).map((enemy) => enemy.id));
+      step(game, level, commandsAt(tick, game));
+      return game.enemies.filter((enemy) => below.has(enemy.id) && enemy.burrowed !== true).map((enemy) => enemy.id);
+    }
+
+    function play(seed: number, ticks = 4200) {
+      const game = createGame(level, seed);
+      game.waveIndex = wave - 1;
+      const seen = { burning: 0, thrownUp: 0, nestFell: -1 };
+      /** The first moment mid-wave with a thrown up worm in the open, enemies on fire and the nest down, as text. */
+      let snapshot: { tick: number; text: string } | null = null;
+      const thrownUp = new Set<number>();
+      for (let tick = 0; tick < ticks; tick++) {
+        for (const worm of advance(game, tick)) thrownUp.add(worm);
+        const burning = game.enemies.some((enemy) => (enemy.burnTicks ?? 0) > 0);
+        if (burning) seen.burning++;
+        if (seen.nestFell < 0 && game.nests![nest].hp <= 0) seen.nestFell = tick;
+        const wormInTheOpen = game.enemies.some((enemy) => thrownUp.has(enemy.id) && enemy.burrowed !== true);
+        if (!snapshot && game.phase === 'wave' && burning && wormInTheOpen && seen.nestFell >= 0) snapshot = { tick, text: JSON.stringify(game) };
+      }
+      seen.thrownUp = thrownUp.size;
+      return { game, seen, snapshot: snapshot as { tick: number; text: string } | null };
+    }
+
+    let first: ReturnType<typeof play> | null = null;
+    const once = () => (first ??= play(4));
+
+    it('sets enemies on fire, throws worms up and loses its nest along the way', () => {
+      const { game, seen } = once();
+      expect(game.towers.map((tower) => tower.type).sort()).toEqual(['fire', 'fire', 'fire', 'seismic', 'seismic', 'seismic']);
+      expect(new Set(game.towers.map((tower) => tower.branch))).toEqual(new Set(['lanzallamas', 'brea', 'martillo', 'terremoto', null]));
+      expect(seen.burning).toBeGreaterThan(0);
+      expect(seen.thrownUp).toBeGreaterThan(0);
+      expect(seen.nestFell).toBeGreaterThan(0);
+    });
+
+    it('gives the same game for the same seed and commands, and another with other luck', () => {
+      const again = play(4);
+      expect(hashState(again.game)).toBe(hashState(once().game));
+      expect(again.game).toEqual(once().game);
+      expect(hashState(play(5).game)).not.toBe(hashState(once().game));
+    });
+
+    it('plays on the same from a copy sent as text mid-wave, with all of that going on', () => {
+      const { game, snapshot } = once();
+      expect(snapshot).not.toBeNull();
+      const copy = JSON.parse(snapshot!.text) as GameState;
+      expect(copy.phase).toBe('wave');
+      expect(copy.nests![nest].hp).toBe(0);
+      expect(copy.enemies.some((enemy) => (enemy.burnTicks ?? 0) > 0)).toBe(true);
+      for (let tick = snapshot!.tick + 1; tick < 4200; tick++) advance(copy, tick);
+      expect(hashState(copy)).toBe(hashState(game));
+      expect(copy).toEqual(game);
     });
   });
 

@@ -163,6 +163,8 @@ describe('towerShotSound', () => {
     expect(towerShotSound('arcane', null)).toBe('shotArcane');
     expect(towerShotSound('arcane', 'rayo')).toBe('shotLightning');
     expect(towerShotSound('arcane', 'desintegrar')).toBe('shotBeam');
+    for (const branch of [null, 'lanzallamas', 'brea']) expect(towerShotSound('fire', branch)).toBe('shotBeam');
+    for (const branch of [null, 'terremoto', 'martillo']) expect(towerShotSound('seismic', branch)).toBe('shotMortar');
   });
 
   it('falls back to the plain shot for a tower it does not know', () => {

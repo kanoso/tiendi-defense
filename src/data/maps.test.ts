@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { waveAt, type Level } from '../core/simulation';
+import { nestsOf, nestSpots, waveAt, type Level } from '../core/simulation';
 import type { Wave } from '../core/waves';
-import { pointAt } from '../core/path';
+import { nearestOnPath, pointAt } from '../core/path';
 import { asEndless, endlessRules } from './endless';
 import { playerLevel } from '../progress/savedGame';
 import { DIFFICULTY_IDS } from './difficulty';
@@ -9,17 +9,23 @@ import { findMap, isKnownMap, MAP_IDS, MAPS } from './maps';
 import { emptyProgress, isUnlocked, recordVictory, totalStars } from '../progress/progress';
 import { GAME_HEIGHT, GAME_WIDTH, standardWaves } from './rules';
 
-// The campaign: eight maps played in order. The first three are the original
+// The campaign: ten maps played in order. The first three are the original
 // ones and stay as they were; the others bring the new enemies and branches,
-// and the last two are worlds larger than the screen.
+// and the last four are worlds larger than the screen.
 
 const NEW_ENEMIES = ['shaman', 'skeleton', 'big_zombie', 'ogre'];
-/** The enemies the frozen pass brings in. The fallen citadel sends them too. */
+/** The enemies the frozen pass brings in. The maps after it send them too. */
 const FROST_ENEMIES = ['ghost', 'berserker'];
-/** The enemies only the fallen citadel sends, and what its necromancers raise. */
+/** The enemies the fallen citadel brings in. The maps after it send them too. */
 const CITADEL_ENEMIES = ['necromancer', 'saboteur'];
+/** The enemies the cursed dunes bring in. The withered woods send them too, and the abyss does not. */
+const DUNES_ENEMIES = ['sand_worm', 'drummer'];
+/** The enemies only the withered woods send. */
+const WOODS_ENEMIES = ['forest_troll', 'swamp_witch'];
 /** The enemies only the heart of the abyss sends, and what its brood mothers lay. */
 const ABYSS_ENEMIES = ['shield_bearer', 'brood_mother'];
+
+const samePoint = (p: { x: number; y: number }, q: { x: number; y: number }): boolean => p.x === q.x && p.y === q.y;
 
 const sentBy = (waves: readonly Wave[]): Set<string> =>
   new Set(waves.flatMap((wave) => wave.map((group) => group.enemy)));
@@ -29,7 +35,7 @@ const countsOf = (waves: readonly Wave[], enemy: string): number[] =>
   waves.map((wave) => wave.filter((group) => group.enemy === enemy).reduce((sum, group) => sum + group.count, 0));
 
 describe('the campaign', () => {
-  it('plays eight maps in a fixed order', () => {
+  it('plays ten maps in a fixed order', () => {
     expect(MAP_IDS).toEqual([
       'meadow',
       'canyon',
@@ -38,6 +44,8 @@ describe('the campaign', () => {
       'fortress',
       'frozen_pass',
       'fallen_citadel',
+      'cursed_dunes',
+      'withered_woods',
       'abyss_heart',
     ]);
   });
@@ -52,12 +60,12 @@ describe('the campaign', () => {
     }
   });
 
-  it('holds 72 stars: three per map and difficulty', () => {
+  it('holds 90 stars: three per map and difficulty', () => {
     let progress = emptyProgress();
     for (const id of MAP_IDS) {
       for (const difficulty of DIFFICULTY_IDS) progress = recordVictory(progress, id, difficulty, 3);
     }
-    expect(totalStars(progress)).toBe(72);
+    expect(totalStars(progress)).toBe(90);
   });
 
   it('gives every map a Spanish name and a line for the picker', () => {
@@ -65,6 +73,8 @@ describe('the campaign', () => {
     expect(findMap('fortress').name).toBe('Fortaleza');
     expect(findMap('frozen_pass').name).toBe('Paso Helado');
     expect(findMap('fallen_citadel').name).toBe('Ciudadela Caída');
+    expect(findMap('cursed_dunes').name).toBe('Dunas Malditas');
+    expect(findMap('withered_woods').name).toBe('Bosque Marchito');
     expect(findMap('abyss_heart').name).toBe('Corazón del Abismo');
     for (const map of MAPS) expect(map.blurb.length, map.id).toBeGreaterThan(10);
   });
@@ -123,6 +133,8 @@ describe('endless mode on the newest maps', () => {
     ['fortress', 1.5],
     ['frozen_pass', 1.3],
     ['fallen_citadel', 1.3],
+    ['cursed_dunes', 1.3],
+    ['withered_woods', 1.3],
     ['abyss_heart', 1.3],
   ] as const) {
     it(`${id}: weighs at least ${share} times the shared schedule from wave 25 on, and keeps growing`, () => {
@@ -399,7 +411,7 @@ describe('the frozen pass', () => {
 
 describe('the ghost and the berserker', () => {
   it('stay out of the first five maps, in their campaigns and in endless mode', () => {
-    for (const id of MAP_IDS.filter((mapId) => !['frozen_pass', 'fallen_citadel', 'abyss_heart'].includes(mapId))) {
+    for (const id of MAP_IDS.slice(0, 5)) {
       const map = findMap(id);
       for (const enemy of FROST_ENEMIES) expect(sentBy(map.level.waves).has(enemy), `${id} ${enemy}`).toBe(false);
       const endless = playerLevel(id, 'normal', 'endless', {});
@@ -599,7 +611,7 @@ describe('the fallen citadel', () => {
 
 describe('the necromancer and the saboteur', () => {
   it('stay out of the first six maps, in their campaigns and in endless mode', () => {
-    for (const id of MAP_IDS.filter((mapId) => mapId !== 'fallen_citadel' && mapId !== 'abyss_heart')) {
+    for (const id of MAP_IDS.slice(0, 6)) {
       const map = findMap(id);
       for (const enemy of [...CITADEL_ENEMIES, 'raised_skeleton']) expect(sentBy(map.level.waves).has(enemy), `${id} ${enemy}`).toBe(false);
       const endless = playerLevel(id, 'normal', 'endless', {});
@@ -616,6 +628,175 @@ describe('the necromancer and the saboteur', () => {
     for (const map of MAPS) {
       for (const group of map.endlessExtras ?? []) expect(group.enemy, map.id).not.toBe('raised_skeleton');
     }
+  });
+});
+
+describe('the cursed dunes', () => {
+  const dunes = findMap('cursed_dunes');
+  const { level } = dunes;
+  const { paths } = level;
+
+  it('open once the fallen citadel is won, and not before', () => {
+    let progress = emptyProgress();
+    for (const id of MAP_IDS.slice(0, 6)) progress = recordVictory(progress, id, 'easy', 1);
+    expect(isUnlocked(progress, MAP_IDS, 'cursed_dunes')).toBe(false);
+    progress = recordVictory(progress, 'fallen_citadel', 'normal', 1);
+    expect(isUnlocked(progress, MAP_IDS, 'cursed_dunes')).toBe(true);
+  });
+
+  it('bring the Horde in from the north by one road, which splits in two towards a west and an east exit', () => {
+    expect(paths).toHaveLength(2);
+    const [west, east] = paths.map((path) => path.points);
+    expect(west[0]).toEqual(east[0]);
+    expect(west[0].y).toBeLessThan(0);
+    expect(west[west.length - 1].x).toBeLessThan(0);
+    expect(east[east.length - 1].x).toBeGreaterThan(level.width);
+    // Once they part they never meet again.
+    const fork = west.findIndex((p, index) => !samePoint(p, east[index]));
+    expect(fork).toBeGreaterThanOrEqual(3);
+    for (const p of west.slice(fork)) expect(east.slice(fork).some((q) => samePoint(p, q)), `${p.x},${p.y}`).toBe(false);
+  });
+
+  it('are as long to either exit, so neither road is the short way', () => {
+    expect(paths[0].length).toBeCloseTo(paths[1].length, 5);
+  });
+
+  it('are forty-six waves long', () => {
+    expect(level.waves).toHaveLength(46);
+  });
+});
+
+describe('the withered woods', () => {
+  const woods = findMap('withered_woods');
+  const { level } = woods;
+  const { paths } = level;
+
+  it('open once the cursed dunes are won, and not before', () => {
+    let progress = emptyProgress();
+    for (const id of MAP_IDS.slice(0, 7)) progress = recordVictory(progress, id, 'easy', 1);
+    expect(isUnlocked(progress, MAP_IDS, 'withered_woods')).toBe(false);
+    progress = recordVictory(progress, 'cursed_dunes', 'normal', 1);
+    expect(isUnlocked(progress, MAP_IDS, 'withered_woods')).toBe(true);
+  });
+
+  it('have two gates, west and north, whose roads cross once at a clearing and leave by different sides', () => {
+    expect(paths).toHaveLength(2);
+    const [west, north] = paths.map((path) => path.points);
+    expect(west[0].x).toBeLessThan(0);
+    expect(north[0].y).toBeLessThan(0);
+    expect(west[west.length - 1].x).toBeGreaterThan(level.width);
+    expect(north[north.length - 1].x).toBeLessThan(0);
+    const shared = west.filter((p) => north.some((q) => samePoint(p, q)));
+    expect(shared).toHaveLength(1);
+    // They cross there rather than join: each goes straight on.
+    for (const points of [west, north]) {
+      const at = points.findIndex((p) => samePoint(p, shared[0]));
+      const [before, after] = [points[at - 1], points[at + 1]];
+      const straight = (before.x === after.x && before.x === shared[0].x) || (before.y === after.y && before.y === shared[0].y);
+      expect(straight).toBe(true);
+    }
+    // Near the middle of the world, where it can be held from every side.
+    expect(Math.abs(shared[0].x - level.width / 2)).toBeLessThanOrEqual(level.width * 0.1);
+    expect(Math.abs(shared[0].y - level.height / 2)).toBeLessThanOrEqual(level.height * 0.1);
+  });
+
+  it('put the first four slots round the crossing, in reach of both roads', () => {
+    const [west, north] = paths.map((path) => Array.from({ length: Math.ceil(path.length / 4) + 1 }, (_, i) => pointAt(path, i * 4)));
+    for (const slot of level.buildSlots.slice(0, 4)) {
+      for (const road of [west, north]) {
+        expect(Math.min(...road.map((p) => Math.hypot(p.x - slot.x, p.y - slot.y))), `${slot.x},${slot.y}`).toBeLessThanOrEqual(90);
+      }
+    }
+  });
+
+  it('are forty-eight waves long', () => {
+    expect(level.waves).toHaveLength(48);
+  });
+});
+
+describe.each(['cursed_dunes', 'withered_woods'])('%s, between the citadel and the abyss', (id) => {
+  const map = findMap(id);
+  const { level } = map;
+  const { waves, paths } = level;
+  const everyRoad = new Set(paths.map((_, index) => index));
+  const roadsOf = (wave: Wave) => new Set(wave.map((group) => group.path ?? 0));
+
+  const own = id === 'cursed_dunes' ? DUNES_ENEMIES : [...DUNES_ENEMIES, ...WOODS_ENEMIES];
+
+  it('is played on a world as large as the abyss, with as many slots: fourteen open and six blocked', () => {
+    expect(map.id).toBe(id);
+    const abyss = findMap('abyss_heart').level;
+    expect({ width: level.width, height: level.height }).toEqual({ width: abyss.width, height: abyss.height });
+    expect(level.buildSlots.filter((slot) => slot.clearCost === undefined)).toHaveLength(14);
+    expect(level.buildSlots.flatMap((slot) => slot.clearCost ?? [])).toEqual([150, 200, 250, 300, 350, 400]);
+  });
+
+  it('keeps stretches of road that do not meet a road and its edges apart', () => {
+    const ROAD_AND_EDGES = 46 + 8;
+    const stretches = paths.flatMap(({ points }) => points.slice(1).map((to, index) => ({ from: points[index], to })));
+    const sample = ({ from, to }: (typeof stretches)[number]) =>
+      Array.from({ length: 61 }, (_, t) => ({ x: from.x + ((to.x - from.x) * t) / 60, y: from.y + ((to.y - from.y) * t) / 60 }));
+    for (const a of stretches) {
+      for (const b of stretches) {
+        const touching = [a.from, a.to].some((p) => [b.from, b.to].some((q) => samePoint(p, q)));
+        if (touching) continue;
+        const other = sample(b);
+        const nearest = Math.min(...sample(a).flatMap((p) => other.map((q) => Math.hypot(p.x - q.x, p.y - q.y))));
+        expect(nearest, `${JSON.stringify(a)} and ${JSON.stringify(b)}`).toBeGreaterThan(ROAD_AND_EDGES);
+      }
+    }
+  });
+
+  it('has branches and a health growth of its own', () => {
+    expect(level.towerBranches).toBe(true);
+    for (const other of MAPS.filter((candidate) => candidate !== map)) {
+      expect(level.waveHpGrowth, other.id).not.toBe(other.level.waveHpGrowth);
+    }
+  });
+
+  it('mixes every enemy up to the citadel ones with its own, and leaves the abyss its own', () => {
+    const sent = sentBy(waves);
+    for (const enemy of ['soldier', 'runner', 'armored', 'flyer', 'boss', ...NEW_ENEMIES, ...FROST_ENEMIES, ...CITADEL_ENEMIES, ...own]) {
+      expect(sent.has(enemy), enemy).toBe(true);
+    }
+    for (const enemy of [...ABYSS_ENEMIES, 'raised_skeleton', 'portal_lord']) expect(sent.has(enemy), enemy).toBe(false);
+  });
+
+  it('brings its own two in between waves 5 and 12, a few at first and more later', () => {
+    for (const enemy of id === 'cursed_dunes' ? DUNES_ENEMIES : WOODS_ENEMIES) {
+      const counts = countsOf(waves, enemy);
+      const first = counts.findIndex((count) => count > 0);
+      expect(first + 1, enemy).toBeGreaterThanOrEqual(5);
+      expect(first + 1, enemy).toBeLessThanOrEqual(12);
+      expect(counts[first], enemy).toBeLessThanOrEqual(3);
+      expect(Math.max(...counts), enemy).toBeGreaterThanOrEqual(3 * counts[first]);
+      expect(waves[first].some((group) => !own.includes(group.enemy)), enemy).toBe(true);
+    }
+  });
+
+  it('sends its first boss on wave 10, one at least every fifth wave after, and ends with a siege down every road', () => {
+    const bossWaves = countsOf(waves, 'boss').flatMap((count, index) => (count > 0 ? [index + 1] : []));
+    expect(bossWaves[0]).toBe(10);
+    for (let wave = 10; wave <= waves.length; wave += 5) expect(bossWaves, `wave ${wave}`).toContain(wave);
+    const finale = waves[waves.length - 1];
+    expect(countsOf([finale], 'boss')[0]).toBeGreaterThanOrEqual(4);
+    expect(roadsOf(finale.filter((group) => group.enemy === 'boss'))).toEqual(everyRoad);
+    const escort = new Set(finale.filter((group) => group.enemy !== 'boss').map((group) => group.enemy));
+    for (const enemy of [...FROST_ENEMIES, ...CITADEL_ENEMIES, ...own]) expect(escort.has(enemy), enemy).toBe(true);
+  });
+
+  it('sends every wave from the third on down both roads', () => {
+    for (let index = 2; index < waves.length; index++) expect(roadsOf(waves[index]), `wave ${index + 1}`).toEqual(everyRoad);
+  });
+
+  it('adds its own crowd to endless mode, down both roads, growing faster than its campaign', () => {
+    const added = new Set((map.endlessExtras ?? []).map((group) => group.enemy));
+    for (const enemy of [...CITADEL_ENEMIES, ...FROST_ENEMIES, ...NEW_ENEMIES, ...own, 'boss']) expect(added.has(enemy), enemy).toBe(true);
+    expect(map.endlessHpGrowth).toBeGreaterThan(level.waveHpGrowth);
+    const endless = playerLevel(id, 'normal', 'endless', {});
+    const roads = new Set<number>();
+    for (let index = 0; index < 30; index++) for (const group of waveAt(endless, index)) roads.add(group.path ?? 0);
+    expect(roads).toEqual(everyRoad);
   });
 });
 
@@ -636,24 +817,31 @@ describe('the heart of the abyss', () => {
         y: from.y + ((to.y - from.y) * t) / steps,
       }));
     });
-  const same = (p: { x: number; y: number }, q: { x: number; y: number }) => p.x === q.x && p.y === q.y;
 
-  it('is the last map, and opens once the fallen citadel is won, and not before', () => {
+  it('is the last map, and opens once the withered woods are won, and not before', () => {
     expect(MAP_IDS[MAP_IDS.length - 1]).toBe('abyss_heart');
     let progress = emptyProgress();
-    for (const id of MAP_IDS.slice(0, 6)) progress = recordVictory(progress, id, 'easy', 1);
+    for (const id of MAP_IDS.slice(0, 8)) progress = recordVictory(progress, id, 'easy', 1);
     expect(isUnlocked(progress, MAP_IDS, 'abyss_heart')).toBe(false);
-    progress = recordVictory(progress, 'fallen_citadel', 'normal', 1);
+    progress = recordVictory(progress, 'withered_woods', 'normal', 1);
     expect(isUnlocked(progress, MAP_IDS, 'abyss_heart')).toBe(true);
   });
 
-  it('is played on the largest world yet: a landscape one of 2.4 to 2.8 screens', () => {
+  it('stays open for whoever won it when it came right after the citadel', () => {
+    let progress = emptyProgress();
+    for (const id of [...MAP_IDS.slice(0, 7), 'abyss_heart']) progress = recordVictory(progress, id, 'normal', 1);
+    expect(isUnlocked(progress, MAP_IDS, 'abyss_heart')).toBe(true);
+    expect(isUnlocked(progress, MAP_IDS, 'cursed_dunes')).toBe(true);
+    expect(isUnlocked(progress, MAP_IDS, 'withered_woods')).toBe(false);
+  });
+
+  it('is played on a landscape world of 2.4 to 2.8 screens, and none is larger', () => {
     const area = (level.width * level.height) / (GAME_WIDTH * GAME_HEIGHT);
     expect(area).toBeGreaterThanOrEqual(2.4);
     expect(area).toBeLessThanOrEqual(2.8);
     expect(level.width).toBeGreaterThan(level.height);
     for (const map of MAPS.filter((candidate) => candidate !== abyss)) {
-      expect(level.width * level.height, map.id).toBeGreaterThan(map.level.width * map.level.height);
+      expect(level.width * level.height, map.id).toBeGreaterThanOrEqual(map.level.width * map.level.height);
     }
   });
 
@@ -681,9 +869,9 @@ describe('the heart of the abyss', () => {
       for (let b = a + 1; b < paths.length; b++) {
         const one = paths[a].points;
         const two = paths[b].points;
-        const join = one.find((p) => two.some((q) => same(p, q)));
+        const join = one.find((p) => two.some((q) => samePoint(p, q)));
         const before = (points: readonly { x: number; y: number }[]) =>
-          join ? points.slice(0, points.findIndex((p) => same(p, join)) + 1) : points;
+          join ? points.slice(0, points.findIndex((p) => samePoint(p, join)) + 1) : points;
         const other = sample(before(two));
         for (const p of sample(before(one))) {
           if (join && Math.hypot(p.x - join.x, p.y - join.y) < 2 * ROAD_AND_EDGES) continue;
@@ -694,7 +882,7 @@ describe('the heart of the abyss', () => {
     }
   });
 
-  it('has more build slots than any other map: fourteen open and six blocked, each blocked one dearer', () => {
+  it('has fourteen open and six blocked build slots, each blocked one dearer, and no map has more', () => {
     const open = level.buildSlots.filter((slot) => slot.clearCost === undefined);
     const blocked = level.buildSlots.flatMap((slot) => (slot.clearCost === undefined ? [] : [slot.clearCost]));
     expect(open).toHaveLength(14);
@@ -703,7 +891,7 @@ describe('the heart of the abyss', () => {
     expect(level.buildSlots.slice(0, 14).every((slot) => slot.clearCost === undefined)).toBe(true);
     for (let index = 1; index < blocked.length; index++) expect(blocked[index]).toBeGreaterThan(blocked[index - 1]);
     for (const map of MAPS.filter((candidate) => candidate !== abyss)) {
-      expect(level.buildSlots.length, map.id).toBeGreaterThan(map.level.buildSlots.length);
+      expect(level.buildSlots.length, map.id).toBeGreaterThanOrEqual(map.level.buildSlots.length);
     }
   });
 
@@ -796,7 +984,7 @@ describe('the heart of the abyss', () => {
 });
 
 describe('the shield bearer and the brood mother', () => {
-  it('stay out of the first seven maps, in their campaigns and in endless mode', () => {
+  it('stay out of every map before the abyss, in their campaigns and in endless mode', () => {
     for (const id of MAP_IDS.filter((mapId) => mapId !== 'abyss_heart')) {
       const map = findMap(id);
       for (const enemy of [...ABYSS_ENEMIES, 'spiderling', 'portal_lord']) expect(sentBy(map.level.waves).has(enemy), `${id} ${enemy}`).toBe(false);
@@ -811,5 +999,86 @@ describe('the shield bearer and the brood mother', () => {
 
   it('are not part of the shared endless schedule', () => {
     for (const group of endlessRules.groups) expect([...ABYSS_ENEMIES, 'portal_lord'].includes(group.enemy), group.enemy).toBe(false);
+  });
+});
+
+describe('the monsters of the dunes and the woods', () => {
+  const homes: Record<string, string[]> = {
+    sand_worm: ['cursed_dunes', 'withered_woods'],
+    drummer: ['cursed_dunes', 'withered_woods'],
+    forest_troll: ['withered_woods'],
+    swamp_witch: ['withered_woods'],
+  };
+
+  it('are sent only by the maps built around them, in their campaigns and in endless mode', () => {
+    for (const map of MAPS) {
+      const endless = playerLevel(map.id, 'normal', 'endless', {});
+      const endlessWaves = Array.from({ length: 80 }, (_, index) => waveAt(endless, index));
+      for (const [enemy, maps] of Object.entries(homes)) {
+        expect(sentBy(map.level.waves).has(enemy), `${map.id} ${enemy}`).toBe(maps.includes(map.id));
+        expect(sentBy(endlessWaves).has(enemy), `${map.id} endless ${enemy}`).toBe(maps.includes(map.id));
+      }
+    }
+  });
+
+  it('are not part of the shared endless schedule', () => {
+    for (const group of endlessRules.groups) expect(Object.keys(homes)).not.toContain(group.enemy);
+  });
+});
+
+describe('the buildings and special towers of a map', () => {
+  const NEW_MAPS = ['cursed_dunes', 'withered_woods'];
+
+  it('exist only on the dunes and the woods', () => {
+    for (const map of MAPS) {
+      const isNew = NEW_MAPS.includes(map.id);
+      expect(map.level.structures !== undefined, map.id).toBe(isNew);
+      expect(map.level.specialTowers, map.id).toEqual(isNew ? ['fire', 'seismic'] : undefined);
+    }
+  });
+
+  it.each(NEW_MAPS)('%s: one or two of each kind, clear of roads, slots, heroes, each other and the edges', (id) => {
+    const { level } = findMap(id);
+    const structures = level.structures!;
+    for (const kind of ['shrine', 'nest']) {
+      const count = structures.filter((structure) => structure.kind === kind).length;
+      expect(count, kind).toBeGreaterThanOrEqual(1);
+      expect(count, kind).toBeLessThanOrEqual(2);
+    }
+    for (const at of structures) {
+      const label = `${at.kind} at ${at.x},${at.y}`;
+      const away = (p: { x: number; y: number }) => Math.hypot(p.x - at.x, p.y - at.y);
+      for (const road of level.paths) expect(nearestOnPath(road, at).away, label).toBeGreaterThanOrEqual(90);
+      for (const slot of level.buildSlots) expect(away(slot), label).toBeGreaterThanOrEqual(90);
+      for (const hero of level.heroes) expect(away(hero), label).toBeGreaterThanOrEqual(90);
+      for (const other of structures) if (other !== at) expect(away(other), label).toBeGreaterThanOrEqual(150);
+      expect(Math.min(at.x, level.width - at.x), label).toBeGreaterThanOrEqual(60);
+      expect(Math.min(at.y, level.height - at.y), label).toBeGreaterThanOrEqual(60);
+    }
+  });
+
+  it.each(NEW_MAPS)('%s: a nest is out of reach of where the heroes start, so tearing it down means sending one', (id) => {
+    const { level } = findMap(id);
+    for (const nest of nestsOf(level)) {
+      for (const hero of level.heroes) {
+        const reach = level.heroTypes[hero.type].range;
+        expect(Math.hypot(hero.x - nest.x, hero.y - nest.y), hero.type).toBeGreaterThan(reach + 100);
+      }
+      // The first waves teach the map before it wakes.
+      expect(nest.fromWave).toBeGreaterThanOrEqual(4);
+    }
+    // What it sends still has to walk past the crossing the heroes and the first slots guard.
+    for (const spot of nestSpots(level)) expect(level.paths[spot.path].length - spot.distance).toBeGreaterThan(1500);
+  });
+
+  it('nests send only their own hatchling, which no wave sends and which pays nothing', () => {
+    for (const map of MAPS) {
+      for (const nest of nestsOf(map.level)) {
+        expect(nest.enemy).toBe('hatchling');
+        expect(map.level.enemyTypes[nest.enemy]).toMatchObject({ bounty: 0, xp: 0, summoned: true });
+      }
+      expect(sentBy(map.level.waves).has('hatchling'), map.id).toBe(false);
+      for (const group of map.endlessExtras ?? []) expect(group.enemy, map.id).not.toBe('hatchling');
+    }
   });
 });

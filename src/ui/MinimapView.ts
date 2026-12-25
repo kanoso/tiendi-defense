@@ -1,12 +1,14 @@
 import type Phaser from 'phaser';
 import type { Point } from '../core/path';
-import { isAlive, type GameState, type Level } from '../core/simulation';
+import { isAlive, isNestStanding, nestsOf, shrinesOf, type GameState, type Level, type Nest } from '../core/simulation';
 import {
   HERO_STYLE,
   PATH_WIDTH,
   VIEW_AID_BOSS_COLOR,
   VIEW_AID_ENEMY_COLOR,
+  VIEW_AID_NEST_COLOR,
   VIEW_AID_PANEL_COLOR,
+  VIEW_AID_SHRINE_COLOR,
 } from '../entities/styles';
 import { isBossLike } from '../entities/enemyLooks';
 import type { Size, View } from './camera';
@@ -26,13 +28,14 @@ const MIN_ROAD_WIDTH = 2;
 
 /**
  * The whole world in small, fixed to the bottom left corner of the screen, on a
- * map larger than it: roads and slots drawn once, then towers, heroes and
- * enemies as dots and a frame round what is on screen, every frame. A tap on it
+ * map larger than it: roads, slots and shrines drawn once, then towers, nests
+ * still standing, heroes and enemies as marks and a frame round what is on screen, every frame. A tap on it
  * jumps the view there. Only maps that scroll have one.
  */
 export class MinimapView {
   readonly layout: MinimapLayout;
   private readonly dots: Phaser.GameObjects.Graphics;
+  private readonly nests: readonly Nest[];
 
   constructor(
     scene: Phaser.Scene,
@@ -61,6 +64,14 @@ export class MinimapView {
       const at = toMinimap(slot, this.layout);
       board.fillRect(at.x - 1, at.y - 1, 2, 2);
     }
+    // A shrine is a cross, a nest (drawn while it stands) a triangle.
+    board.fillStyle(VIEW_AID_SHRINE_COLOR, 1);
+    for (const shrine of shrinesOf(level)) {
+      const at = toMinimap(shrine, this.layout);
+      board.fillRect(at.x - 1, at.y - 4, 2, 8);
+      board.fillRect(at.x - 4, at.y - 1, 8, 2);
+    }
+    this.nests = nestsOf(level);
     this.dots = scene.add.graphics().setScrollFactor(0).setDepth(MINIMAP_DEPTH + 0.1);
   }
 
@@ -84,6 +95,13 @@ export class MinimapView {
       const slot = this.level.buildSlots[tower.slot];
       g.fillRect(left + slot.x * scale - 2, top + slot.y * scale - 2, 4, 4);
     }
+    g.fillStyle(VIEW_AID_NEST_COLOR, 1);
+    this.nests.forEach((nest, index) => {
+      if (!isNestStanding(game, index)) return;
+      const x = left + nest.x * scale;
+      const y = top + nest.y * scale;
+      g.fillTriangle(x - 4, y + 3, x + 4, y + 3, x, y - 4);
+    });
     for (const enemy of game.enemies) {
       const at = positions.get(enemy.id);
       if (!at) continue;

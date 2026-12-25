@@ -188,6 +188,12 @@ describe('impacts of the game', () => {
     expect(mortero.delayTicks).toBe(towerShotLanding('cannon', 'mortero'));
     expect(mortero.impact.amp).toBeGreaterThan(cannon.impact.amp);
     expect(cannon.impact.stopTicks + mortero.impact.stopTicks).toBe(0);
+    // A seismic tower shakes it as it strikes the ground, the hammer the most; fire never does.
+    const seismic = towerImpact('seismic', null)!;
+    expect(seismic).toMatchObject({ delayTicks: 0, impact: { stopTicks: 0 } });
+    expect(towerImpact('seismic', 'martillo')!.impact.amp).toBeGreaterThan(seismic.impact.amp);
+    expect(towerImpact('seismic', 'terremoto')).toEqual(seismic);
+    expect(towerImpact('fire', 'lanzallamas')).toBeNull();
     expect(towerImpact('archery', null)).toBeNull();
     expect(towerImpact('arcane', 'rayo')).toBeNull();
   });

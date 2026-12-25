@@ -1,5 +1,5 @@
 import { it } from 'vitest';
-import type { Level } from '../src/core/simulation';
+import { nestsOf, type Level } from '../src/core/simulation';
 import { applyDifficulty, DIFFICULTIES } from '../src/data/difficulty';
 import { asEndless } from '../src/data/endless';
 import { MAPS } from '../src/data/maps';
@@ -44,6 +44,24 @@ const EXTRA_SPOTS = [
 /** What goes on the spots past the first twelve, on the maps larger than the screen. */
 const MORE_SPOT_TOWERS = ['archery', 'cannon', 'arcane', 'ice'];
 
+/** The mix with the two special towers in it, on the maps that offer them: fire by the bends, seismic at the busiest spot. */
+const SPECIAL_TOWERS = [
+  { slot: 1, tower: 'archery' },
+  { slot: 2, tower: 'archery' },
+  { slot: 0, tower: 'fire' },
+  { slot: 4, tower: 'arcane' },
+  { slot: 5, tower: 'archery' },
+  { slot: 3, tower: 'seismic' },
+  { slot: 6, tower: 'arcane' },
+  { slot: 7, tower: 'fire' },
+];
+
+/** One kind of tower on every slot: none should do better than a mix. */
+const ALL_OF = (tower: string) => MIXED_TOWERS.map(({ slot }) => ({ slot, tower }));
+
+const BRANCHES = { archery: 'lluvia', cannon: 'bombarda', ice: 'escarcha', arcane: 'rayo' };
+const SPECIAL_BRANCHES = { ...BRANCHES, fire: 'lanzallamas', seismic: 'terremoto' };
+
 const BOTS: Bot[] = [
   { name: 'does nothing', build: [], usesAbilities: false },
   { name: 'abilities only', build: [], usesAbilities: true },
@@ -57,9 +75,25 @@ const BOTS: Bot[] = [
     name: 'mixed + branches + abilities',
     build: MIXED_TOWERS,
     usesAbilities: true,
-    branches: { archery: 'lluvia', cannon: 'bombarda', ice: 'escarcha', arcane: 'rayo' },
+    branches: BRANCHES,
     extraSpots: EXTRA_SPOTS,
   },
+];
+/** The strongest player with only the towers every map has, who leaves the nests alone. */
+const BEST = BOTS[BOTS.length - 1];
+
+/** Players for what only some maps have: a nest to send a hero to, and the special towers. */
+const RAIDER: Bot = { ...BEST, name: 'the same, sending the archer to the nests', raid: { hero: 'archer', fromWave: 6 } };
+const SPECIAL_BOTS: Bot[] = [
+  { ...BEST, name: 'special towers in the mix', build: SPECIAL_TOWERS, branches: SPECIAL_BRANCHES },
+  {
+    ...BEST,
+    name: 'special towers in the mix, the other branches',
+    build: SPECIAL_TOWERS,
+    branches: { ...BRANCHES, fire: 'brea', seismic: 'martillo' },
+  },
+  { ...BEST, name: 'fire on the first eight slots', build: ALL_OF('fire'), branches: SPECIAL_BRANCHES },
+  { ...BEST, name: 'seismic on the first eight slots', build: ALL_OF('seismic'), branches: SPECIAL_BRANCHES },
 ];
 
 const SEEDS = [3, 5, 11];
@@ -73,11 +107,13 @@ it('prints how far each scripted player gets on each map', () => {
   for (const map of REPORTED) {
     lines.push('', `=== ${map.name} · ${map.level.waves.length} waves · seeds ${SEEDS.join(', ')}`);
     for (const bot of BOTS) lines.push(...report(map.level, bot));
+    if (nestsOf(map.level).length > 0) lines.push(...report(map.level, RAIDER));
+    if (map.level.specialTowers) for (const bot of SPECIAL_BOTS) lines.push(...report(map.level, bot));
   }
   // Difficulties and permanent hero ranks, measured with the strongest scripted
   // player on the first map and on the maps with branches, which are built
   // around the newer enemies and balanced on their own.
-  const best = BOTS[BOTS.length - 1];
+  const best = BEST;
   const maxRanks = Object.fromEntries(
     Object.keys(MAPS[0].level.heroTypes).map((type) => [type, MAX_HERO_RANK]),
   );
@@ -90,6 +126,7 @@ it('prints how far each scripted player gets on each map', () => {
       lines.push('', `=== ${map.name} · ${difficulty.name} · ${onLevel(level, best).name}`);
       lines.push(...report(level, { ...best, name: 'heroes without ranks' }));
       lines.push(...report(applyHeroRanks(level, maxRanks), { ...best, name: 'heroes at top rank' }));
+      if (map.level.specialTowers) lines.push(...report(level, { ...SPECIAL_BOTS[0], name: 'special towers, heroes without ranks' }));
     }
   }
   // Endless mode has no victory: what matters is how long the best player lasts.
@@ -140,7 +177,8 @@ function report(level: Level, given: Bot): string[] {
     lines.push(
       `  ${outcome.padEnd(15)} ${result.minutes.toFixed(1).padStart(4)} min  ` +
         `levels ${result.heroLevels.join('')}  lives ${result.livesByWave.join(',')}`,
-      `  ${''.padEnd(15)} leaked: ${leaks || 'nothing'}  gold left ${result.goldLeft}`,
+      `  ${''.padEnd(15)} leaked: ${leaks || 'nothing'}  gold left ${result.goldLeft}` +
+        (result.nestsDownOn.length > 0 ? `  nests down on wave ${result.nestsDownOn.join(', ')}` : ''),
     );
   }
   return lines;

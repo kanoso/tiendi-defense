@@ -1,11 +1,15 @@
 import { updateZones } from './abilities';
 import { applyCommand } from './commands';
 import {
+  burnEnemies,
+  burrowEnemies,
   collectBounties,
+  curseHeroes,
   healWithEnemies,
   layBroods,
   moveEnemies,
   raiseFallen,
+  regenerate,
   sabotageTowers,
   shieldWithEnemies,
   spawnDueEnemies,
@@ -21,6 +25,7 @@ import {
 } from './heroes';
 import { isLastWave, isOver, levelForXp, maxHpAt } from './queries';
 import { createRng } from './rng';
+import { ensureNests, freshNests, healWithShrines, restNests, sendFromNests } from './structures';
 import { attackWithTowers, repairTowers, tickTowerCooldowns } from './towers';
 import type { Command, GameState, Level } from './types';
 
@@ -30,6 +35,7 @@ export * from './queries';
 
 export function createGame(level: Level, seed: number): GameState {
   const startingLevel = levelForXp(level, 0);
+  const nests = freshNests(level);
   return {
     tick: 0,
     phase: 'preparing',
@@ -61,6 +67,8 @@ export function createGame(level: Level, seed: number): GameState {
     towers: [],
     clearedSlots: [],
     zones: [],
+    // A map without nests has no such field, so its state is what it always was.
+    ...(nests && { nests }),
     lives: level.startingLives,
     gold: level.startingGold,
     score: 0,
@@ -75,10 +83,12 @@ export function createGame(level: Level, seed: number): GameState {
 export function step(game: GameState, level: Level, commands: readonly Command[] = []): void {
   if (isOver(game)) return;
 
+  ensureNests(game, level);
   for (const command of commands) applyCommand(game, level, command);
   game.tick++;
   updateHeroes(game, level);
   tickTowerCooldowns(game);
+  healWithShrines(game, level);
 
   if (game.phase !== 'wave') return;
   spawnDueEnemies(game, level);
@@ -96,6 +106,11 @@ export function step(game: GameState, level: Level, commands: readonly Command[]
   shieldWithEnemies(game, level);
   sabotageTowers(game, level);
   layBroods(game, level);
+  burrowEnemies(game, level);
+  regenerate(game, level);
+  curseHeroes(game, level);
+  sendFromNests(game, level);
+  burnEnemies(game, level);
   tickStuns(game);
   healWithHeroes(game, level);
   attackWithHeroes(game, level);
@@ -108,6 +123,7 @@ function finishWaveIfCleared(game: GameState, level: Level): void {
   if (game.spawnQueue.length > 0 || game.enemies.length > 0 || game.rising.length > 0) return;
   restoreHeroes(game, level);
   repairTowers(game);
+  restNests(game, level);
   game.zones = [];
   game.score += level.scorePerWave;
   if (isLastWave(level, game.waveIndex)) {

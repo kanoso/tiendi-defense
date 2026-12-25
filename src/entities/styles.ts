@@ -32,6 +32,8 @@ export const SLOW_COLOR = 0x9be7ff;
 export const STUN_COLOR = 0xffe066;
 export const HEAL_COLOR = 0x7dff9b;
 export const STORM_COLOR = 0xd980fa;
+/** What a witch's curse shows in: her pulse, the mark on the hero and its card. */
+export const CURSE_COLOR = 0xb06bff;
 export const SELECTION_COLOR = 0xffe066;
 
 /**
@@ -42,6 +44,11 @@ export interface EnemyStyle {
   radius: number;
   sprite: UnitName;
   scale: number;
+  /**
+   * Drawn whole by the game instead of with its sprite, which only measures it:
+   * a sand worm, or the mound it raises under the sand. Missing for the rest.
+   */
+  drawn?: 'worm';
   /** Legs drawn under its body as it walks: a spider's. Missing for none. */
   legs?: 'spider';
   /** What the notice says when it comes onto the map as a boss, instead of the usual line. */
@@ -73,6 +80,12 @@ export const ENEMY_STYLE: Record<string, EnemyStyle> = {
   shield_bearer: { radius: 15, sprite: 'enemy-armored', scale: 2 },
   brood_mother: { radius: 20, sprite: 'enemy-big-zombie', scale: 2, legs: 'spider' },
   spiderling: { radius: 7, sprite: 'enemy-tiny-zombie', scale: 1.3, legs: 'spider' },
+  // Those of the dunes and the woods, and the small ones a nest sends: see `enemyLooks`.
+  sand_worm: { radius: 16, sprite: 'enemy-tiny-zombie', scale: 2, drawn: 'worm' },
+  drummer: { radius: 13, sprite: 'enemy-soldier', scale: 2 },
+  forest_troll: { radius: 21, sprite: 'enemy-ogre', scale: 2 },
+  swamp_witch: { radius: 13, sprite: 'enemy-shaman', scale: 2 },
+  hatchling: { radius: 8, sprite: 'enemy-tiny-zombie', scale: 1.6 },
   portal_lord: {
     radius: 32,
     sprite: 'enemy-boss',
@@ -152,11 +165,21 @@ export const LIGHTNING_COLOR = 0xd9c2ff;
 export const VIEW_AID_PANEL_COLOR = 0x10140d;
 export const VIEW_AID_ENEMY_COLOR = 0xff5040;
 export const VIEW_AID_BOSS_COLOR = 0xd06bff;
+export const VIEW_AID_SHRINE_COLOR = 0x5fe0c8;
+export const VIEW_AID_NEST_COLOR = 0xff9a3c;
 /** How an enemy frozen by an ice tower is coloured. */
 export const FROZEN_TINT = 0x7fd4ff;
 
+export interface BranchStyle {
+  color: number;
+  /** Its fire is burning tar, darker and thick with smoke. */
+  tar?: boolean;
+  /** Its blows on the ground shake the screen harder. */
+  heavy?: boolean;
+}
+
 /** The colour that marks a tower specialized into each branch: its badge and its banner (tools/tower-art.py). */
-export const BRANCH_STYLE: Record<string, { color: number }> = {
+export const BRANCH_STYLE: Record<string, BranchStyle> = {
   ballesta: { color: 0xf0c060 },
   lluvia: { color: 0x9be36b },
   mortero: { color: 0xe08a4a },
@@ -165,6 +188,10 @@ export const BRANCH_STYLE: Record<string, { color: number }> = {
   escarcha: { color: 0x6fd3ff },
   rayo: { color: 0xc9a6ff },
   desintegrar: { color: 0xff7ad9 },
+  lanzallamas: { color: 0xff8a1f },
+  brea: { color: 0x6a5580, tar: true },
+  terremoto: { color: 0xb07a40 },
+  martillo: { color: 0x8fb0c8, heavy: true },
 };
 
 /** What each kind of tower is called on screen. Each also has art of its own (see `towerArt`). */
@@ -173,6 +200,8 @@ export const TOWER_STYLE: Record<string, { name: string }> = {
   cannon: { name: 'Cañón' },
   ice: { name: 'Hielo' },
   arcane: { name: 'Arcana' },
+  fire: { name: 'Fuego' },
+  seismic: { name: 'Sísmica' },
 };
 
 /** The levels a tower has art for: three base levels and the two levels of a branch. */

@@ -50,8 +50,16 @@ export interface EnemyType {
   shield?: ShieldAura;
   /** Lays small enemies behind it on the road as it walks. */
   brood?: Brood;
+  /** Goes under the ground on a cycle, out of everyone's reach while it is there. */
+  burrow?: Burrow;
+  /** Quickens the other enemies around it. */
+  drums?: Drums;
+  /** Heals itself once nothing has hurt it for a while. */
+  regen?: Regen;
+  /** Keeps the nearest hero in its reach from using abilities for a while. */
+  curse?: Curse;
   /**
-   * Brought onto the road by another enemy rather than sent by a wave. Nothing
+   * Brought onto the road by another enemy or a nest rather than sent by a wave. Nothing
    * is raised from its death. Missing means no.
    */
   summoned?: boolean;
@@ -71,7 +79,7 @@ export interface EnemyType {
  * Its wait is kept in `Enemy.healCooldownTicks`.
  */
 /** The traits that keep their wait in `Enemy.healCooldownTicks`: an enemy type has at most one. */
-export const TIMED_TRAITS = ['healAura', 'raise', 'sabotage', 'shield', 'brood'] as const;
+export const TIMED_TRAITS = ['healAura', 'raise', 'sabotage', 'shield', 'brood', 'burrow', 'regen', 'curse'] as const;
 
 export interface Raise {
   radius: number;
@@ -125,6 +133,52 @@ export interface Brood {
   intervalTicks: number;
   max: number;
   behind: number;
+}
+
+/**
+ * Walks `surfaceTicks` in the open, then `undergroundTicks` under it, over and
+ * over. Underground nothing can pick, hit, slow, stun or block it, but it keeps
+ * walking; going under frees it from the hero that held it. A stun stops the
+ * wait. What is left of the stretch it is on is kept in
+ * `Enemy.healCooldownTicks`, and where it is in `Enemy.burrowed`.
+ */
+export interface Burrow {
+  surfaceTicks: number;
+  undergroundTicks: number;
+}
+
+/**
+ * While it lives and is not stunned, every other enemy within `radius` (edge
+ * included) walks `boost` faster, as a fraction. Boosts never add up: the best
+ * one in reach counts. Slows apply on top. Nothing is kept in the state.
+ */
+export interface Drums {
+  radius: number;
+  boost: number;
+}
+
+/**
+ * Gives itself back `hpFraction` of its full health every `intervalTicks`, the
+ * first time `delayTicks` after the last hit that did any damage. Its wait is
+ * kept in `Enemy.healCooldownTicks`.
+ */
+export interface Regen {
+  delayTicks: number;
+  intervalTicks: number;
+  hpFraction: number;
+}
+
+/**
+ * A witch that is neither stunned nor held by a hero, and whose spell is ready,
+ * curses the nearest living hero within `radius` that is not cursed yet (the
+ * first in the list when two are as near): it cannot use abilities for
+ * `durationTicks`. She then waits `cooldownTicks`, kept in
+ * `Enemy.healCooldownTicks`; the curse is kept in `Hero.cursedTicks`.
+ */
+export interface Curse {
+  radius: number;
+  durationTicks: number;
+  cooldownTicks: number;
 }
 
 export interface Hidden {
@@ -250,6 +304,26 @@ export interface TowerLevel {
   chainJumps?: number;
   /** Furthest a jump can reach from the last enemy hit. */
   chainRange?: number;
+  /** Sets everything it hits on fire, splash included. */
+  burn?: Burn;
+  /**
+   * It aims at nobody: it shakes the ground, hitting and stunning (`stunTicks`)
+   * everything on it within `range`, a buried worm included, which it throws up
+   * to the surface. It takes someone it can see, or a buried worm, to set it off.
+   */
+  quake?: boolean;
+}
+
+/**
+ * Fire on an enemy: `damage`, magic, on every beat (see
+ * `BURN_PULSE_TICKS`) for `durationTicks`. Two fires never add up: one as strong
+ * or stronger takes over, with its own time, and a weaker one changes nothing.
+ * While it burns, a troll does not heal itself. Going under the ground, or lying
+ * down to rise again, puts it out. Kept in `Enemy.burnTicks` and `burnDamage`.
+ */
+export interface Burn {
+  damage: number;
+  durationTicks: number;
 }
 
 /**
@@ -272,6 +346,8 @@ export interface TowerType {
   branches?: readonly TowerBranch[];
   /** At any level or branch, shows hidden enemies near it to every tower. Missing means no. */
   reveals?: boolean;
+  /** Only maps that name it in `Level.specialTowers` offer it. Missing for a tower every map has. */
+  special?: boolean;
 }
 
 /** A place where a tower may be built. */
@@ -282,6 +358,42 @@ export interface BuildSlot extends Point {
    */
   clearCost?: number;
 }
+
+/**
+ * A holy place: every `intervalTicks` it gives `healAmount` health back to each
+ * living hero within `radius` (edge included). Always on; nothing destroys it.
+ */
+export interface Shrine extends Point {
+  kind: 'shrine';
+  /** How it is drawn: an oasis among ruins, or a circle of old standing stones. The rules never read it. */
+  look: 'oasis' | 'stones';
+  radius: number;
+  healAmount: number;
+  intervalTicks: number;
+}
+
+/**
+ * An enemy nest. During a wave it sends one `enemy` every `intervalTicks` onto
+ * the nearest point of the nearest road, never with more than `maxAlive` of its
+ * own on the map, only from wave `fromWave` (counted from 1, the first when
+ * missing) and only while the wave has enemies of its own left. Heroes
+ * in reach attack it when they have no enemy to fight; towers and abilities
+ * never do. Destroyed, it pays `bounty` gold and stays down for the rest of the
+ * game. Its health is kept in `GameState.nests`.
+ */
+export interface Nest extends Point {
+  kind: 'nest';
+  maxHp: number;
+  bounty: number;
+  /** Key into the level's enemy types: what it sends. */
+  enemy: string;
+  intervalTicks: number;
+  maxAlive: number;
+  fromWave?: number;
+}
+
+/** A building that is part of the map, with an effect of its own. */
+export type Structure = Shrine | Nest;
 
 export interface HeroSpawn {
   type: string;
@@ -323,6 +435,8 @@ export interface Level {
    * new ones only ever go at the end: saved games and bots refer to the others.
    */
   buildSlots: readonly BuildSlot[];
+  /** Buildings that stand on the map from the start. Missing for none. */
+  structures?: readonly Structure[];
   /** Fraction of the gold invested in a tower that selling it gives back. */
   sellRefund: number;
   /**
@@ -331,6 +445,11 @@ export interface Level {
    * save) keep it, and keep upgrading within it, either way.
    */
   towerBranches?: boolean;
+  /**
+   * The special towers (see `TowerType.special`) that may be built here. Missing
+   * for none: an order to build one is refused, wherever it comes from.
+   */
+  specialTowers?: readonly string[];
 }
 
 // --- game state: everything that changes while playing ---
@@ -357,7 +476,8 @@ export interface Enemy {
   /**
    * Ticks until its trait can act again: a heal aura's next heal, a
    * necromancer's next raise, a saboteur's next sabotage, a bearer's next
-   * shields, a brood mother's next egg. Unused by the others.
+   * shields, a brood mother's next egg, a worm's next dive or return, a
+   * troll's next healing, a witch's next curse. Unused by the others.
    *
    * One counter for all of them, so an enemy type may have at most one of
    * these timed traits (`TIMED_TRAITS`): two would share and reset each
@@ -375,6 +495,13 @@ export interface Enemy {
   shieldTicks?: number;
   /** Id of the brood mother that laid it (see `Brood`), kept after she dies. */
   mother?: number;
+  /** Whether it is under the ground right now (see `Burrow`). */
+  burrowed?: boolean;
+  /** Ticks of fire left on it, and what each beat of it takes (see `Burn`). */
+  burnTicks?: number;
+  burnDamage?: number;
+  /** Which nest sent it, by its place in `GameState.nests`. */
+  nest?: number;
 }
 
 /** A killed enemy that will get back up. Off the road meanwhile: nothing can touch it. */
@@ -419,6 +546,11 @@ export interface Hero {
   healCooldownTicks: number;
   /** Ticks until each ability is ready again, in the order of the hero type's abilities. */
   abilityCooldowns: number[];
+  /**
+   * Ticks left cursed by a witch, unable to use abilities. Zero or missing
+   * while it is not. Always zero between waves.
+   */
+  cursedTicks?: number;
   lastShot: Shot | null;
   lastHeal: Shot | null;
   lastCast: Cast | null;
@@ -464,6 +596,14 @@ export interface Zone extends AbilityZone {
   hitsFlying: boolean;
 }
 
+/** How a nest of the level is doing. */
+export interface NestState {
+  /** Zero once destroyed. Kept between waves. */
+  hp: number;
+  /** Ticks until it can send its next enemy. A wave starts with a whole wait ahead. */
+  cooldownTicks: number;
+}
+
 export type Phase = 'preparing' | 'wave' | 'won' | 'lost';
 
 export interface GameState {
@@ -484,6 +624,8 @@ export interface GameState {
   /** Slots that started blocked and were cleared, by index, in increasing order. */
   clearedSlots: number[];
   zones: Zone[];
+  /** One for each nest among the level's structures, in order. Missing on a map without nests. */
+  nests?: NestState[];
   lives: number;
   gold: number;
   score: number;

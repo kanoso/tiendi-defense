@@ -481,7 +481,7 @@ describe('the necromancer and the saboteur on the real rules', () => {
   });
 
   it('stay out of the first six maps, in their campaigns', () => {
-    for (const map of MAPS.filter((candidate) => candidate.id !== 'fallen_citadel' && candidate.id !== 'abyss_heart')) {
+    for (const map of MAPS.slice(0, 6)) {
       const sent = new Set(map.level.waves.flatMap((wave) => wave.map((group) => group.enemy)));
       for (const enemy of ['necromancer', 'saboteur', 'raised_skeleton']) expect(sent.has(enemy), `${map.id} ${enemy}`).toBe(false);
     }

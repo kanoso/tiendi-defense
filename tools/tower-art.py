@@ -14,6 +14,8 @@ Each kind has a silhouette and material of its own, so it reads at a glance:
 - cannon: squat and wide, thick dark stone, a cannon on top and gun ports in the wall.
 - ice: bluish stone with frost and icicles, crowned with ice crystals.
 - arcane: violet stone under a pointed spire, an orb floating on top.
+- fire: a red brick furnace with a glowing mouth, an iron bowl of flames on top.
+- seismic: ochre stone under a wooden gantry, a great iron weight hanging from it.
 
 Each level is a clear step: level 1 is small and humble (wood, rough stone, a pedestal), level 2 is
 bigger and of better material with a new feature, level 3 is the full fortified version with extra
@@ -50,11 +52,15 @@ WOOD = ((222, 158, 104, 255), (189, 108, 74, 255), (118, 59, 54, 255))
 ROOF = ((232, 118, 84, 255), (186, 74, 62, 255), (122, 44, 52, 255))
 SPIRE = ((122, 86, 176, 255), (86, 58, 134, 255), (56, 38, 96, 255))
 IRON = ((150, 156, 172, 255), (92, 96, 112, 255), (48, 48, 62, 255))
+BRICK = ((214, 112, 78, 255), (168, 72, 58, 255), (104, 42, 46, 255))  # the furnace
+OCHRE = ((224, 200, 146, 255), (182, 152, 104, 255), (118, 92, 64, 255))  # the seismic tower's stone
 GOLD = ((255, 232, 140, 255), (255, 214, 92, 255), (196, 132, 44, 255))
 FROST = (240, 252, 255, 255)
 # (white highlight, light, mid, dark)
 CRYSTAL = ((255, 255, 255, 255), (186, 236, 255, 255), (110, 186, 240, 255), (64, 120, 200, 255))
 ORB = ((255, 240, 255, 255), (248, 160, 255, 255), (204, 92, 236, 255), (124, 48, 176, 255))
+# From the heart of the fire outwards.
+FLAME = ((255, 250, 200, 255), (255, 216, 92, 255), (255, 140, 40, 255), (216, 64, 42, 255))
 # The cloth with the level in Roman numerals.
 CLOTH = ((70, 104, 176, 255), (46, 70, 132, 255))
 
@@ -590,7 +596,202 @@ def arcane(level):
     return t
 
 
-KINDS = {'archery': archery, 'cannon': cannon, 'ice': ice, 'arcane': arcane}
+# --- fire: red brick and an open flame ------------------------------------------------------------
+
+
+def flame(px, left, right, top, bottom):
+    """A tongue of fire: round at the bottom, licking up to a point that leans to the right."""
+    height = bottom - top
+    half = (right - left + 1) / 2
+    for y in range(top, bottom + 1):
+        k = (y - top) / height if height else 1  # 0 at the tip, 1 at the bottom
+        reach = half * (min(1, k * 1.5) if k < 0.75 else 1 - (k - 0.75) * 0.9)
+        centre = (left + right) / 2 + (1 - k) * half * 0.35 - (half * 0.25 if 0.2 < k < 0.5 else 0)
+        for x in range(left, right + 1):
+            d = abs(x - centre)
+            if d > max(reach, 0.6):
+                continue
+            inner = d / max(reach, 0.6)
+            if k > 0.65 and inner < 0.4:
+                c = FLAME[0]
+            elif k > 0.4 and inner < 0.65:
+                c = FLAME[1]
+            elif inner < 0.85 or k < 0.3:
+                c = FLAME[2]
+            else:
+                c = FLAME[3]
+            px[y][x] = c
+
+
+def bowl(px, left, right, top, rim=IRON):
+    """An iron bowl three rows deep, its rim wider than its foot."""
+    for i, inset in enumerate((0, 1, 3)):
+        for x in range(left + inset, right - inset + 1):
+            pal = rim if i == 0 else IRON
+            px[top + i][x] = pal[2] if x >= right - inset - 1 else pal[0] if i == 0 else pal[1]
+
+
+def fire(level):
+    t = Tower()
+    px = t.px
+
+    def mouth(p, left, top, right, bottom):
+        """The furnace's mouth: an iron arch round the coals."""
+        fill(p, left, top, right, bottom, IRON[2])
+        fill(p, left + 1, top + 1, right - 1, bottom, FLAME[3])
+        fill(p, left + 1, bottom - 1, right - 1, bottom, FLAME[2])
+        for x in range(left + 2, right - 1, 2):
+            p[bottom][x] = FLAME[1]
+
+    if level == 1:
+        # A low hearth of brick, a bowl of fire on top.
+        part(px, lambda p: flame(p, 8, 15, B - 21, B - 12))
+        part(px, lambda p: bowl(p, 5, 18, B - 12))
+        part(px, lambda p: bricks(p, 8, B - 9, 15, B, BRICK, brick=4))
+        numeral(px, 11, B - 7, 1)
+    elif level == 2:
+        # A furnace with a glowing mouth, a wider bowl and a taller fire.
+        part(px, lambda p: flame(p, 6, 17, B - 28, B - 16))
+
+        def furnace(p):
+            bricks(p, 5, B - 13, 18, B, BRICK)
+            mouth(p, 8, B - 4, 15, B)
+
+        part(px, furnace)
+        part(px, lambda p: bowl(p, 3, 20, B - 16))
+        numeral(px, 12, B - 11, 2)
+    else:
+        # Levels 3 to 5: a great furnace, a chimney with a fire of its own on each side.
+        wall_top = {3: B - 15, 4: B - 16, 5: B - 18}[level]
+        left, right = (5, 18) if level == 3 else (4, 19)
+        fire_top = {3: 15, 4: 17, 5: 19}[level]
+        part(px, lambda p: flame(p, 6 if level < 5 else 5, 17 if level < 5 else 18, wall_top - fire_top, wall_top - 3))
+        c_top = {3: B - 8, 4: B - 11, 5: B - 14}[level]
+        for cl in (1, 19):
+            part(px, lambda p, cl=cl: flame(p, cl, cl + 3, c_top - (5 if level == 3 else 7), c_top - 1))
+
+            def chimney(p, cl=cl):
+                bricks(p, cl, c_top, cl + 3, B, BRICK, brick=3)
+                fill(p, cl, c_top, cl + 3, c_top, GOLD[1] if level == 5 else IRON[1])
+
+            part(px, chimney)
+
+        def furnace(p):
+            bricks(p, left, wall_top, right, B, BRICK)
+            if level == 5:
+                gold_band(p, left, right, wall_top + 1)
+            if level == 3:
+                mouth(p, 8, B - 5, 15, B)
+            else:
+                for x in (left + 1, right - 1):
+                    t.window(x, wall_top + 5, 4)
+
+        part(px, furnace)
+        part(px, lambda p: bowl(p, left - 1, right + 1, wall_top - 3, GOLD if level == 5 else IRON))
+        if level == 3:
+            numeral(px, 11, wall_top + 2, 3)
+        else:
+            t.trim_row(left, right, wall_top)
+            t.banner_at = (11, wall_top + (3 if level == 5 else 2))
+    foot(px, 0, W - 1, BRICK)
+    outline(px)
+    return t
+
+
+# --- seismic: ochre stone, a gantry and a great weight ---------------------------------------------
+
+
+def seismic(level):
+    t = Tower()
+    px = t.px
+
+    def weight(p, left, right, top, bottom, gold=False):
+        """The iron weight that falls on the ground: a block with a ring on top and a wider striking face."""
+        light, mid, dark = IRON
+        for y in range(top, bottom + 1):
+            wide = 1 if y >= bottom - 1 else 0
+            for x in range(left - wide, right + wide + 1):
+                p[y][x] = light if x <= left + 1 - wide else dark if x >= right - 1 + wide else mid
+        for x in range(left - 1, right + 2):
+            p[bottom - 1][x] = (GOLD if gold else IRON)[0 if x < right - 1 else 2]
+        fill(p, 11, top - 2, 12, top - 1, dark)
+
+    def gantry(p, left, right, top, bottom):
+        """Two posts and a beam, with braces in the corners."""
+        for x in (left, right - 1):
+            fill(p, x, top + 2, x, bottom, WOOD[1])
+            fill(p, x + 1, top + 2, x + 1, bottom, WOOD[2])
+        for x in range(left - 1, right + 2):
+            p[top][x] = WOOD[0]
+            p[top + 1][x] = WOOD[1]
+            p[top + 2][x] = WOOD[2]
+        for i in range(3):
+            p[top + 3 + i][left + 4 - i] = WOOD[2]
+            p[top + 3 + i][right - 4 + i] = WOOD[2]
+
+    def rope(p, top, bottom):
+        fill(p, 11, top, 11, bottom, OCHRE[0])
+        fill(p, 12, top, 12, bottom, OCHRE[2])
+
+    if level == 1:
+        # A stone slab, two posts, and a small weight on a rope.
+        part(px, lambda p: gantry(p, 5, 18, B - 20, B - 6))
+        part(px, lambda p: rope(p, B - 17, B - 14))
+        part(px, lambda p: weight(p, 9, 14, B - 13, B - 9))
+        part(px, lambda p: bricks(p, 4, B - 7, 19, B, OCHRE))
+        numeral(px, 11, B - 6, 1)
+    elif level == 2:
+        # A taller plinth with steps, a heavier weight.
+        part(px, lambda p: gantry(p, 4, 19, B - 27, B - 9))
+        part(px, lambda p: rope(p, B - 24, B - 20))
+        part(px, lambda p: weight(p, 8, 15, B - 19, B - 13))
+
+        def plinth(p):
+            bricks(p, 4, B - 10, 19, B - 4, OCHRE)
+            bricks(p, 2, B - 3, 21, B, OCHRE)
+
+        part(px, plinth)
+        numeral(px, 11, B - 8, 2)
+    else:
+        # Levels 3 to 5: a battlemented base, a gantry bound in iron, a weight as wide as a door.
+        wall_top = {3: B - 12, 4: B - 13, 5: B - 14}[level]
+        left, right = (2, 21) if level == 3 else (1, 22)
+        beam = wall_top - {3: 19, 4: 21, 5: 23}[level]
+        gl, gr = (4, 19) if level == 3 else (3, 20)
+        part(px, lambda p: gantry(p, gl, gr, beam, wall_top))
+        if level >= 4:
+            # Straps round the beam's ends, in the branch's colour.
+            t.trim_row(gl - 1, gr + 1, beam + 1)
+        if level == 5:
+            for x in (gl, gr - 1):
+                part(px, lambda p, x=x: fill(p, x, beam - 3, x + 1, beam - 1, GOLD[1]))
+        size = {3: 9, 4: 10, 5: 12}[level]
+        drop = wall_top - 3
+        part(px, lambda p: rope(p, beam + 3, drop - size))
+        part(px, lambda p: weight(p, 8 if level == 3 else 7, 15 if level == 3 else 16, drop - size + 1, drop, gold=level == 5))
+
+        def base(p):
+            bricks(p, left, wall_top, right, B, OCHRE)
+            if level == 5:
+                gold_band(p, left, right, wall_top)
+            if level >= 4:
+                for x in (left + 2, right - 2):
+                    t.window(x, wall_top + 4, 4)
+
+        part(px, base)
+        part(px, lambda p: merlons(p, left, left + 1, wall_top - 2, OCHRE))
+        part(px, lambda p: merlons(p, right - 1, right, wall_top - 2, OCHRE))
+        if level == 3:
+            numeral(px, 11, wall_top + 3, 3)
+        else:
+            t.trim_row(left, right, wall_top)
+            t.banner_at = (11, wall_top + 2)
+    foot(px, 0, W - 1, OCHRE)
+    outline(px)
+    return t
+
+
+KINDS = {'archery': archery, 'cannon': cannon, 'ice': ice, 'arcane': arcane, 'fire': fire, 'seismic': seismic}
 
 # Each branch's tower kind, its colour (BRANCH_STYLE in src/entities/styles.ts) and a 5 x 5 emblem.
 BRANCHES = {
@@ -602,6 +803,10 @@ BRANCHES = {
     'escarcha': ('ice', (111, 211, 255), ['..#..', '.###.', '#####', '.###.', '..#..']),  # an ice crystal
     'rayo': ('arcane', (201, 166, 255), ['...##', '..##.', '.###.', '.##..', '##...']),  # a bolt
     'desintegrar': ('arcane', (255, 122, 217), ['.###.', '#...#', '#.#.#', '#...#', '.###.']),  # an eye
+    'lanzallamas': ('fire', (255, 138, 31), ['..#..', '.##..', '.###.', '#####', '.###.']),  # a flame
+    'brea': ('fire', (106, 85, 128), ['..#..', '..#..', '.###.', '.###.', '.....']),  # a drop of tar
+    'terremoto': ('seismic', (176, 122, 64), ['#....', '.#..#', '..##.', '.#..#', '#....']),  # cracks in the ground
+    'martillo': ('seismic', (143, 176, 200), ['#####', '#####', '..#..', '..#..', '..#..']),  # a hammer
 }
 
 
@@ -616,7 +821,7 @@ def banner(tower, color, emblem, grand):
     flag = color + (255,)
     edge = darker(color)
     # The trim in the branch's colour, shaded where the tower is.
-    shaded = {pal[2] for pal in (STONE, HEAVY, ICE_STONE, VIOLET, WOOD, ROOF, SPIRE, IRON, GOLD)}
+    shaded = {pal[2] for pal in (STONE, HEAVY, ICE_STONE, VIOLET, WOOD, ROOF, SPIRE, IRON, BRICK, OCHRE, GOLD)}
     for x, y in tower.trim:
         px[y][x] = darker(color, 0.8) if tower.px[y][x] in shaded else flag
     if grand:

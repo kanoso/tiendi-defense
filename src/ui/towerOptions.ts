@@ -1,5 +1,6 @@
 import {
   branchCost,
+  isTowerOffered,
   sellValue,
   slotClearCost,
   towerAt,
@@ -41,10 +42,12 @@ export function towerOptions(game: GameState, level: Level, slot: number): Tower
 
   const tower = towerAt(game, slot);
   if (!tower) {
-    return Object.entries(level.towerTypes).map(([id, type]) => {
-      const cost = type.levels[0].cost;
-      return { label: `${TOWER_STYLE[id].name}  ${cost}`, detail: null, cost, command: { type: 'buildTower', slot, tower: id } };
-    });
+    return Object.entries(level.towerTypes)
+      .filter(([id]) => isTowerOffered(level, id))
+      .map(([id, type]) => {
+        const cost = type.levels[0].cost;
+        return { label: `${TOWER_STYLE[id].name}  ${cost}`, detail: null, cost, command: { type: 'buildTower', slot, tower: id } };
+      });
   }
 
   const options: TowerOption[] = [];

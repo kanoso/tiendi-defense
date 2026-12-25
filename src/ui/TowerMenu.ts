@@ -5,7 +5,7 @@ import { missingGold, towerOptions, towerOptionsKey, type TowerOption } from './
 
 const MENU_WIDTH = 150;
 /** Wider when it offers big rows (branches, clearing a spot), so their line about what they do fits. */
-const BRANCH_MENU_WIDTH = 236;
+const BRANCH_MENU_WIDTH = 296;
 const ROW_HEIGHT = 34;
 /**
  * A branch, or clearing a blocked spot, is a big button, easy to hit with a

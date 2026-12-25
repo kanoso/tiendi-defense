@@ -3,8 +3,11 @@ import type { Point } from '../core/path';
 import {
   heroMaxHp,
   isAlive,
+  isBurning,
+  isCursed,
   isMoving,
   isTowerWorking,
+  isUnderground,
   towerStats,
   type GameState,
   type Hero,
@@ -12,6 +15,8 @@ import {
   type Shot,
 } from '../core/simulation';
 import {
+  BRANCH_STYLE,
+  CURSE_COLOR,
   ENEMY_STYLE,
   HEAL_COLOR,
   HERO_RADIUS,
@@ -26,19 +31,23 @@ import {
   STUN_COLOR,
 } from './styles';
 import { drawCastEffect, drawZone, type CastEffect } from './abilityEffects';
-import { drawEnemyEffect, SHIELD_BUBBLE_MARGIN, SHIELD_COLOR, type EnemyEffect } from './enemyEffects';
+import { drawEnemyEffect, isGroundEffect, SHIELD_BUBBLE_MARGIN, SHIELD_COLOR, type EnemyEffect } from './enemyEffects';
 import { isInView, revealRings, sabotageSparks } from './enemyLooks';
 import {
   chainLineAlpha,
   heroShotBolt,
   shotBoltAlpha,
   towerFxKey,
+  towerShotDrawn,
   towerShotFx,
   towerShotLine,
   towerShotRingOnly,
   towerShotShadows,
   towerSplashRing,
 } from './heroFx';
+import { flameTongues } from './structureLooks';
+import { drawDisc } from './disc';
+import { drawHealthBar } from './healthBar';
 import { headRise, UNIT_SHEETS } from './units';
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -87,7 +96,7 @@ export function drawOverlay(g: Graphics, view: OverlayView): void {
   drawAbilityCasts(g, view);
   // Bursts have their own layer, under the units (see `BURST_DEPTH`).
   for (const effect of view.enemyEffects) {
-    if (effect.kind !== 'splitPuff') drawEnemyEffect(g, effect, view.game.tick);
+    if (!isGroundEffect(effect.kind)) drawEnemyEffect(g, effect, view.game.tick);
   }
   drawRevealRings(g, view);
   drawSabotagedTowers(g, view);
@@ -169,6 +178,13 @@ function drawTowerMarks(g: Graphics, { game, level, menuSlot, spriteTowerShots }
     // nor one shown by its ring alone (see `drawSplashRings`). The marks on what it slowed,
     // froze or stunned still are.
     if (towerShotRingOnly(tower.type, tower.branch)) continue;
+    const drawn = towerShotDrawn(tower.type);
+    if (drawn === 'flames') {
+      drawFlames(g, game, origin, tower.lastShot, stats.splashRadius, tower.branch !== null && BRANCH_STYLE[tower.branch]?.tar === true);
+      continue;
+    }
+    // A shake of the ground goes under the units, with the other rings (see `drawSplashRings`).
+    if (drawn === 'quake') continue;
     const sprite = spriteTowerShots.has(towerFxKey(tower.type, tower.branch));
     if (!sprite || towerShotLine(tower.type, tower.branch)) drawTowerShot(g, game, origin, tower.lastShot, stats);
   }
@@ -186,6 +202,10 @@ export function drawSplashRings(g: Graphics, { game, level, spriteTowerShots }: 
   for (const tower of game.towers) {
     const shot = tower.lastShot;
     if (!shot) continue;
+    if (towerShotDrawn(tower.type) === 'quake') {
+      drawQuake(g, game, shot, towerStats(level, tower).range);
+      continue;
+    }
     const ringOnly = towerShotRingOnly(tower.type, tower.branch);
     if (!ringOnly && !spriteTowerShots.has(towerFxKey(tower.type, tower.branch))) continue;
     const stats = towerStats(level, tower);
@@ -225,6 +245,96 @@ function drawTowerShot(
     const width = stats.damage >= 300 ? 6 : (stats.armorPierce ?? 0) > 0 ? 4 : 2;
     drawShot(g, game, origin, shot, color, stats.splashRadius, width, stats.slowTicks > 0 ? SLOW_COLOR : SPLASH_COLOR);
   }
+}
+
+/** How long a jet of flame shows, from what height of its tower it comes, and its colors from the outside in. */
+const FLAME_TICKS = 16;
+const FLAME_LIFT = 18;
+const FLAME_PUFFS = 9;
+const FLAME_COLORS = [0xd8402a, 0xff8a1f, 0xffd84a] as const;
+/** Burning tar: the same fire, darker and thick with smoke. */
+const TAR_COLORS = [0x3a2a3e, 0xb8461f, 0xffb02e] as const;
+
+/** A jet of fire from the tower to what it burnt, widening as it goes, and the patch it sets alight. */
+function drawFlames(g: Graphics, game: GameState, origin: Point, shot: Shot | null, splashRadius: number, tar: boolean): void {
+  if (!shot) return;
+  const age = game.tick - shot.tick;
+  if (age < 0 || age >= FLAME_TICKS) return;
+  const t = age / FLAME_TICKS;
+  const from = { x: origin.x, y: origin.y - FLAME_LIFT };
+  const colors = tar ? TAR_COLORS : FLAME_COLORS;
+  if (splashRadius > 0) {
+    g.fillStyle(colors[1], 0.28 * (1 - t));
+    g.fillCircle(shot.x, shot.y, splashRadius);
+  }
+  colors.forEach((color, layer) => {
+    g.fillStyle(color, 0.85 * (1 - t));
+    for (let puff = 0; puff < FLAME_PUFFS; puff++) {
+      // The front of the jet reaches its target a third of the way in; its tail follows it out.
+      const along = Math.min(1, (puff + 1) / FLAME_PUFFS);
+      if (along > t * 3 + 0.2 || along < t * 1.4 - 0.5) continue;
+      const sway = Math.sin(puff * 2.1 + shot.tick + age * 0.6) * 4 * along;
+      const size = (4 + 9 * along) * (1 - layer * 0.28);
+      drawDisc(g, from.x + (shot.x - from.x) * along + sway, from.y + (shot.y - from.y) * along + sway * 0.5, size);
+    }
+  });
+}
+
+/** How long a shake of the ground takes to roll out to the edge of a seismic tower's range. */
+const QUAKE_TICKS = 30;
+const QUAKE_COLOR = 0xd9b27a;
+const QUAKE_CRACK_COLOR = 0x3a2a1c;
+const QUAKE_CRACKS = 9;
+
+/** Rings of dust rolling out over the ground a seismic tower shook, and cracks that close behind them. */
+function drawQuake(g: Graphics, game: GameState, shot: Shot, range: number): void {
+  const age = game.tick - shot.tick;
+  if (age < 0 || age >= QUAKE_TICKS) return;
+  const t = age / QUAKE_TICKS;
+  const reach = range * Math.sqrt(t);
+  g.fillStyle(QUAKE_COLOR, 0.2 * (1 - t));
+  g.fillCircle(shot.x, shot.y, reach);
+  g.lineStyle(6 * (1 - t) + 1, QUAKE_COLOR, 0.9 * (1 - t));
+  g.strokeCircle(shot.x, shot.y, reach);
+  g.strokeCircle(shot.x, shot.y, reach * 0.65);
+  g.lineStyle(3, QUAKE_CRACK_COLOR, 0.7 * (1 - t));
+  for (let crack = 0; crack < QUAKE_CRACKS; crack++) {
+    const angle = (crack / QUAKE_CRACKS) * Math.PI * 2 + shot.tick;
+    const bend = angle + (crack % 2 === 0 ? 0.16 : -0.16);
+    const middle = { x: shot.x + Math.cos(bend) * reach * 0.6, y: shot.y + Math.sin(bend) * reach * 0.6 };
+    g.lineBetween(shot.x + Math.cos(angle) * reach * 0.25, shot.y + Math.sin(angle) * reach * 0.25, middle.x, middle.y);
+    g.lineBetween(middle.x, middle.y, shot.x + Math.cos(angle) * reach * 0.95, shot.y + Math.sin(angle) * reach * 0.95);
+  }
+}
+
+/** Tongues of fire up the body of a burning enemy, `feet` px below its middle. */
+function drawBurning(g: Graphics, at: Point, feet: number, radius: number, tick: number, id: number): void {
+  for (const { dx, height } of flameTongues(tick, id, radius)) {
+    const base = at.y + feet;
+    g.fillStyle(FLAME_COLORS[1], 0.85);
+    g.fillTriangle(at.x + dx - radius * 0.35, base, at.x + dx + radius * 0.35, base, at.x + dx, base - height * 1.4);
+    g.fillStyle(FLAME_COLORS[2], 0.95);
+    g.fillTriangle(at.x + dx - radius * 0.18, base, at.x + dx + radius * 0.18, base, at.x + dx, base - height * 0.8);
+  }
+}
+
+/** A cursed hero: a violet ring turning round it, and a crossed-out spark over its head. */
+function drawCurse(g: Graphics, hero: Point, above: number, tick: number): void {
+  g.lineStyle(3, CURSE_COLOR, 0.9);
+  for (let arc = 0; arc < 3; arc++) {
+    const start = tick / 18 + (arc * Math.PI * 2) / 3;
+    g.beginPath();
+    g.arc(hero.x, hero.y, HERO_RADIUS + 9, start, start + 1.3);
+    g.strokePath();
+  }
+  const y = hero.y - above - 22;
+  g.fillStyle(0x1c0f2b, 0.9);
+  g.fillCircle(hero.x, y, 9);
+  g.lineStyle(2, CURSE_COLOR, 1);
+  g.strokeCircle(hero.x, y, 9);
+  g.lineStyle(3, 0xf0dcff, 1);
+  g.lineBetween(hero.x - 4, y - 4, hero.x + 4, y + 4);
+  g.lineBetween(hero.x + 4, y - 4, hero.x - 4, y + 4);
 }
 
 /** One arrow for every enemy the shot struck. */
@@ -301,9 +411,10 @@ function drawHeroMarks(g: Graphics, { game, level, selectedHeroId, spriteShotTyp
       }
     }
     const maxHp = heroMaxHp(level, hero);
+    // Above the head, which can reach higher than the hero's circle.
+    const above = Math.max(HERO_RADIUS, headRise(UNIT_SHEETS[HERO_STYLE[hero.type].sprite], HERO_SCALE));
+    if (isCursed(hero)) drawCurse(g, hero, above, game.tick);
     if (hero.hp < maxHp) {
-      // Above the head, which can reach higher than the hero's circle.
-      const above = Math.max(HERO_RADIUS, headRise(UNIT_SHEETS[HERO_STYLE[hero.type].sprite], HERO_SCALE));
       drawHealthBar(g, hero, HERO_RADIUS, above, hero.hp / maxHp, 0x4aa3ff);
     }
   }
@@ -312,9 +423,13 @@ function drawHeroMarks(g: Graphics, { game, level, selectedHeroId, spriteShotTyp
 function drawEnemyMarks(g: Graphics, { game, enemyPositions, worldView }: OverlayView): void {
   for (const enemy of game.enemies) {
     const position = enemyPositions.get(enemy.id);
-    if (!position) continue;
+    // Under the ground there is only its mound to see.
+    if (!position || isUnderground(enemy)) continue;
     const style = ENEMY_STYLE[enemy.type];
     const radius = style.radius;
+    if (isBurning(enemy) && isInView(worldView, position.x, position.y, radius * 2)) {
+      drawBurning(g, position, (UNIT_SHEETS[style.sprite].bodyRows * style.scale) / 2, radius, game.tick, enemy.id);
+    }
     // A faint gold bubble while a shield bearer's shield covers it.
     const bubble = radius + SHIELD_BUBBLE_MARGIN;
     if ((enemy.shield ?? 0) > 0 && isInView(worldView, position.x, position.y, bubble)) {
@@ -424,15 +539,4 @@ function drawRespawnProgress(g: Graphics, level: Level, hero: Hero): void {
   g.beginPath();
   g.arc(hero.x, hero.y, HERO_RADIUS + 5, start, start + progress * Math.PI * 2);
   g.strokePath();
-}
-
-/** `radius` sets the width; the bar sits `above` px higher than `at`, plus a small gap. */
-function drawHealthBar(g: Graphics, at: Point, radius: number, above: number, fraction: number, color: number): void {
-  const width = radius * 2 + 4;
-  const left = at.x - width / 2;
-  const top = at.y - above - 9;
-  g.fillStyle(0x1b1b1b, 0.85);
-  g.fillRect(left - 1, top - 1, width + 2, 6);
-  g.fillStyle(color, 1);
-  g.fillRect(left, top, width * Math.max(0, fraction), 4);
 }

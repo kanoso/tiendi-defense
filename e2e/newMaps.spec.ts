@@ -6,6 +6,7 @@ import {
   clickMenuOption,
   clickSlot,
   giveGold,
+  giveHeroesLevel,
   pagePoint,
   slotPosition,
   snapshot,
@@ -15,8 +16,9 @@ import {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 // A light smoke test of the maps built around the newer enemies, Pantano,
-// Fortaleza, Paso Helado, Ciudadela Caída and Corazón del Abismo, in a real browser. Their wave schedules are checked in full by the
-// unit tests in src/data/maps.test.ts.
+// Fortaleza, Paso Helado, Ciudadela Caída, Dunas Malditas, Bosque Marchito and
+// Corazón del Abismo, in a real browser. Their wave schedules are checked in
+// full by the unit tests in src/data/maps.test.ts.
 
 /** Waiting on a busy build machine: game ticks can come slowly. */
 const SLOW = { timeout: 30_000 };
@@ -263,6 +265,213 @@ test.describe('Ciudadela Caída', () => {
   });
 });
 
+/** The two maps with buildings of their own and the two towers only they offer. */
+const BUILT_UP_MAPS = [
+  { mapId: 'cursed_dunes', roads: 2, gates: 1, waves: 46, shrines: 1, nests: 1 },
+  { mapId: 'withered_woods', roads: 2, gates: 2, waves: 48, shrines: 1, nests: 2 },
+] as const;
+
+function drawn(page: Page): Promise<any> {
+  return page.evaluate(() => (window as any).__game.scene.getScene('game').describeEnemiesForTests());
+}
+
+/** Test setup only: enough lives to watch a wave nobody defends against. */
+async function giveLives(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    (window as any).__game.scene.getScene('game').game_.lives = 5000;
+  });
+}
+
+test.describe('Dunas Malditas and Bosque Marchito', () => {
+  for (const { mapId, roads, gates, waves, shrines, nests } of BUILT_UP_MAPS) {
+    test(`${mapId} loads its big world with its roads, waves, shrine and nests`, async ({ page }) => {
+      await openMap(page, mapId);
+      const shape = await page.evaluate(() => {
+        const scene: any = (window as any).__game.scene.getScene('game');
+        return {
+          roads: scene.level.paths.length,
+          waves: scene.level.waves.length,
+          hud: scene.hud.text,
+          gates: scene.gates.describeForTests().length,
+          world: scene.describeCameraForTests().world,
+        };
+      });
+      expect(shape).toMatchObject({ roads, waves, gates, world: { width: 1536, height: 864 } });
+      expect(shape.hud).toContain(`/${waves}`);
+      const { structures } = await drawn(page);
+      expect(structures.shrines).toHaveLength(shrines);
+      expect(structures.nests).toHaveLength(nests);
+    });
+
+    test(`${mapId} offers six towers, all of them in view, and builds the two of its own`, async ({ page }) => {
+      await openMap(page, mapId);
+      await giveGold(page, 5000);
+      for (const [slot, label, type] of [
+        [1, 'Fuego', 'fire'],
+        [2, 'Sísmica', 'seismic'],
+      ] as const) {
+        await expect.poll(async () => (await snapshot(page)).menu.length, SLOW).toBe(0);
+        const spot = await slotPosition(page, slot);
+        await page.evaluate((at) => (window as any).__game.scene.getScene('game').centerOn(at), spot);
+        await clickSlot(page, slot);
+        await expect.poll(async () => (await snapshot(page)).menu.length, SLOW).toBe(6);
+        const outside = await page.evaluate(() => {
+          const scene: any = (window as any).__game.scene.getScene('game');
+          const view = scene.cameras.main.worldView;
+          return scene.towerMenu.entries.filter(({ text }: any) => {
+            const box = text.getBounds();
+            return box.left < view.left || box.right > view.right || box.top < view.top || box.bottom > view.bottom;
+          }).length;
+        });
+        expect(outside).toBe(0);
+        await clickMenuOption(page, label);
+        await expect.poll(async () => (await towerOn(page, slot))?.type, SLOW).toBe(type);
+      }
+    });
+  }
+
+  test('the other maps still offer four towers', async ({ page }) => {
+    await openMap(page, 'fortress');
+    await clickSlot(page, 1);
+    await expect.poll(async () => (await snapshot(page)).menu.length, SLOW).toBe(4);
+  });
+
+  test('a sand worm goes under the sand on wave 6 of the dunes', async ({ page }) => {
+    test.slow();
+    await openMap(page, 'cursed_dunes');
+    await giveLives(page);
+    await startWave(page, 6);
+    await page.waitForFunction(
+      () =>
+        (window as any).__game.scene
+          .getScene('game')
+          .describeEnemiesForTests()
+          .enemies.some((e: any) => e.type === 'sand_worm' && e.underground),
+      undefined,
+      { polling: 'raf', timeout: 75_000 },
+    );
+  });
+
+  test('a drummer comes on wave 9 of the dunes', async ({ page }) => {
+    test.slow();
+    await openMap(page, 'cursed_dunes');
+    await giveLives(page);
+    await startWave(page, 9);
+    await expectEnemy(page, 'drummer', 75_000);
+  });
+
+  test('a swamp witch curses a hero, and the hero card says so', async ({ page }) => {
+    test.slow();
+    await openMap(page, 'withered_woods');
+    await giveLives(page);
+    // Abilities learned, so the cards show their state and not the level they need.
+    await giveHeroesLevel(page, 4);
+    await startWave(page, 9);
+    await page.waitForFunction(
+      () => {
+        const scene = (window as any).__game.scene.getScene('game');
+        // Test setup only: the heroes, strong by now, do not kill her on the way.
+        for (const enemy of scene.game_.enemies) if (enemy.type === 'swamp_witch') enemy.hp = 100_000;
+        return scene.heroCards.cards.some((card: any) =>
+          card.abilityButtons.some((button: any) => button.text.text.includes('maldición')),
+        );
+      },
+      undefined,
+      { polling: 'raf', timeout: 75_000 },
+    );
+  });
+
+  test('a shared game that comes back with a nest already down does not announce it', async ({ page }) => {
+    await openMap(page, 'withered_woods');
+    const notices = await page.evaluate(() => {
+      const scene = (window as any).__game.scene.getScene('game');
+      const heard: string[] = [];
+      scene.showNotice = (message: string) => heard.push(message);
+      const whole = structuredClone(scene.game_);
+      whole.nests[1].hp = 0;
+      // The server's copy of the game, handed over as after a reconnection, with no turn to play yet.
+      const session = { takeSnapshot: () => whole, canStep: () => false, catchUpSteps: () => 0, commandsFor: () => [], played: () => undefined };
+      scene.advanceShared({ session }, 0);
+      scene.announceFallenNests();
+      const onReturn = [...heard];
+      // One that falls from then on is announced.
+      scene.game_.nests[0].hp = 0;
+      scene.announceFallenNests();
+      return { onReturn, after: heard, bounty: scene.level.structures.filter((structure: any) => structure.kind === 'nest')[0].bounty };
+    });
+    expect(notices.onReturn).toEqual([]);
+    expect(notices.after).toEqual([`¡Nido destruido! +${notices.bounty} de oro`]);
+  });
+
+  test('the longest texts fit: the tar branch on one line, the curse inside its button', async ({ page }) => {
+    await openMap(page, 'withered_woods');
+    await giveHeroesLevel(page, 5);
+    const fits = await page.evaluate(async () => {
+      const scene = (window as any).__game.scene.getScene('game');
+      scene.game_.gold = 9999;
+      scene.issue({ type: 'buildTower', slot: 0, tower: 'fire' });
+      scene.issue({ type: 'upgradeTower', slot: 0 });
+      scene.issue({ type: 'upgradeTower', slot: 0 });
+      for (const hero of scene.game_.heroes) hero.cursedTicks = 300;
+      await new Promise((done) => setTimeout(done, 500));
+      for (const hero of scene.game_.heroes) hero.cursedTicks = 300;
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      scene.towerMenu.open(scene.game_, 0);
+      return {
+        lines: scene.towerMenu.entries.filter((entry: any) => entry.detail).map((entry: any) => entry.detail.getWrappedText().length),
+        curses: scene.heroCards.cards.flatMap((card: any) =>
+          card.abilityButtons.map(({ text, frame }: any) => ({ says: text.text.startsWith('maldición'), spare: frame.width - text.width })),
+        ),
+      };
+    });
+    expect(fits.lines).toEqual([1, 1]);
+    for (const curse of fits.curses) {
+      expect(curse.says).toBe(true);
+      expect(curse.spare).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  test('a hero sent to a nest breaks it, for its bounty and a notice', async ({ page }) => {
+    test.slow();
+    await openMap(page, 'withered_woods');
+    await giveLives(page);
+    // Test setup only: every notice is written down, since one fades and another may take its
+    // place; no enemy pays, so the gold that comes in is the nest's; and the archer is already there.
+    const at = await page.evaluate(() => {
+      const w = window as any;
+      const scene = w.__game.scene.getScene('game');
+      w.__notices = [];
+      const show = scene.showNotice.bind(scene);
+      scene.showNotice = (message: string) => {
+        w.__notices.push(message);
+        show(message);
+      };
+      for (const type of Object.values<any>(scene.level.enemyTypes)) type.bounty = 0;
+      const nests = scene.level.structures.filter((structure: any) => structure.kind === 'nest');
+      const archer = scene.game_.heroes.find((hero: any) => hero.id === 2);
+      // The second nest, so telling of the first one in the list would show.
+      nests[1].bounty = 777;
+      archer.x = archer.targetX = nests[1].x;
+      archer.y = archer.targetY = nests[1].y + 70;
+      return { bounty: nests[1].bounty };
+    });
+    await startWave(page, 5);
+    const goldBefore = await page.evaluate(() => {
+      const { game_: game } = (window as any).__game.scene.getScene('game');
+      // Nearly down, only now: whatever starting the wave pays is already in.
+      game.nests[1].hp = Math.min(game.nests[1].hp, 20);
+      return game.gold as number;
+    });
+    await page.waitForFunction(() => (window as any).__game.scene.getScene('game').game_.nests[1].hp <= 0, undefined, {
+      polling: 'raf',
+      timeout: 75_000,
+    });
+    expect((await snapshot(page)).gold - goldBefore).toBe(at.bounty);
+    await expect.poll(() => page.evaluate(() => (window as any).__notices), SLOW).toContain(`¡Nido destruido! +${at.bounty} de oro`);
+    expect((await drawn(page)).structures.nests.map((nest: any) => nest.standing)).toEqual([true, false]);
+  });
+});
+
 test.describe('Corazón del Abismo', () => {
   function camera(page: Page): Promise<any> {
     return page.evaluate(() => (window as any).__game.scene.getScene('game').describeCameraForTests());
@@ -358,6 +567,29 @@ test.describe('Corazón del Abismo', () => {
     await openMap(page, 'abyss_heart');
     await startWave(page, 50);
     await expectEnemy(page, 'portal_lord', EVENT_TIMEOUT);
+  });
+});
+
+test.describe('six towers with a finger', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+
+  test('the sixth option of the menu can be tapped', async ({ page }) => {
+    await openMap(page, 'cursed_dunes');
+    await giveGold(page, 5000);
+    const spot = await slotPosition(page, 1);
+    await page.evaluate((at) => (window as any).__game.scene.getScene('game').centerOn(at), spot);
+    const view = await cameraView(page);
+    const at = await pagePoint(page, spot.x - view.x, spot.y - view.y);
+    await page.touchscreen.tap(at.x, at.y);
+    await expect.poll(async () => (await snapshot(page)).menu.length, SLOW).toBe(6);
+    const option = await page.evaluate(() => {
+      const scene: any = (window as any).__game.scene.getScene('game');
+      const { x, y } = scene.towerMenu.entries[5].text.getCenter();
+      return { x: x - scene.cameras.main.worldView.x, y: y - scene.cameras.main.worldView.y };
+    });
+    const target = await pagePoint(page, option.x, option.y);
+    await page.touchscreen.tap(target.x, target.y);
+    await expect.poll(async () => (await towerOn(page, 1))?.type, SLOW).toBe('seismic');
   });
 });
 
