@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, step, type Command, type GameState, type Level } from '../src/core/simulation';
-import { MAPS } from '../src/data/maps';
-import { decide, type Bot } from './bots';
+import { applyDifficulty } from '../src/data/difficulty';
+import { findMap, MAPS } from '../src/data/maps';
+import { BEST, onLevel } from './botPlans';
+import { decide, play, type Bot } from './bots';
 
 // The scripted player that clears the blocked spots with the gold it has left over.
 
@@ -64,5 +66,15 @@ describe('a bot with spots to clear', () => {
     ]);
     for (const tower of game.towers) tower.level = level.towerTypes[tower.type].levels.length - 1;
     expect(spending(game)).toEqual([]);
+  });
+});
+
+describe('the withered woods on hard, without ranks', () => {
+  const woods = applyDifficulty(findMap('withered_woods').level, 'hard');
+
+  // It used to fall on waves 12 to 14, well before the abyss that comes after it.
+  it.each([3, 5, 11])('let the best bot past the first waves (seed %i)', (seed) => {
+    const { won, wave } = play(woods, onLevel(woods, BEST), seed);
+    expect(won || wave >= 18, `fell on wave ${wave}`).toBe(true);
   });
 });
