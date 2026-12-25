@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
+import { MAP_IDS } from '../src/data/maps';
 import { mergeProgress } from '../src/progress/merge';
 import { CODE_LENGTH, CODE_LETTERS, normalizeCode } from '../src/progress/playerCode';
 import { emptyProgress, parseProgress, serializeProgress, type Progress } from '../src/progress/progress';
@@ -437,11 +438,16 @@ function clientAddress(request: IncomingMessage): string {
   return (typeof forwarded === 'string' && forwarded) || request.socket.remoteAddress || 'unknown';
 }
 
+/**
+ * The progress a request sends, or null without one. Only maps that exist count
+ * here, and not in `AccountStore.load`: an account may hold stars on a map a
+ * later version added, which going back to this one must not erase.
+ */
 function progressIn(body: unknown): Progress | null {
   if (typeof body !== 'object' || body === null || !('progress' in body)) return null;
   const progress = (body as { progress: unknown }).progress;
   if (typeof progress !== 'object' || progress === null) return null;
-  return parseProgress(JSON.stringify(progress));
+  return parseProgress(JSON.stringify(progress), MAP_IDS);
 }
 
 /**

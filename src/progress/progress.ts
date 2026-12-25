@@ -226,8 +226,11 @@ export function serializeProgress(progress: Progress): string {
 /**
  * Reads saved progress. Saved text can be missing, edited by hand or left by an
  * older version, so anything unexpected is dropped rather than trusted.
+ *
+ * With `mapIds`, stars and records on any other map are dropped too, before the
+ * ranks and talents they would pay for are checked.
  */
-export function parseProgress(saved: string | null): Progress {
+export function parseProgress(saved: string | null, mapIds?: readonly string[]): Progress {
   if (saved === null) return emptyProgress();
   let data: unknown;
   try {
@@ -238,17 +241,18 @@ export function parseProgress(saved: string | null): Progress {
   if (!isRecord(data) || !isRecord(data.stars)) return emptyProgress();
 
   const progress = emptyProgress();
+  const isKnown = (mapId: string): boolean => mapIds?.includes(mapId) ?? true;
   if (data.version === 1) {
     // Version 1 had no difficulties: one star count per map, all played on normal.
     for (const [mapId, stars] of Object.entries(data.stars)) {
-      if (isWholeNumberIn(stars, 1, MAX_STARS)) progress.stars[mapId] = { normal: stars };
+      if (isKnown(mapId) && isWholeNumberIn(stars, 1, MAX_STARS)) progress.stars[mapId] = { normal: stars };
     }
     return progress;
   }
   if (data.version !== VERSION) return emptyProgress();
 
   for (const [mapId, byDifficulty] of Object.entries(data.stars)) {
-    if (!isRecord(byDifficulty)) continue;
+    if (!isKnown(mapId) || !isRecord(byDifficulty)) continue;
     for (const difficulty of DIFFICULTY_IDS) {
       const stars = byDifficulty[difficulty];
       if (!isWholeNumberIn(stars, 1, MAX_STARS)) continue;
@@ -263,7 +267,7 @@ export function parseProgress(saved: string | null): Progress {
   // Saves made before endless mode have no records; that is fine.
   if (isRecord(data.endless)) {
     for (const [mapId, byDifficulty] of Object.entries(data.endless)) {
-      if (!isRecord(byDifficulty)) continue;
+      if (!isKnown(mapId) || !isRecord(byDifficulty)) continue;
       for (const difficulty of DIFFICULTY_IDS) {
         const record = byDifficulty[difficulty];
         if (!isRecord(record)) continue;
