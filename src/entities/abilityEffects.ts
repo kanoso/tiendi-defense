@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { Zone } from '../core/simulation';
 import { HEAL_COLOR, SLOW_COLOR, STORM_COLOR } from './styles';
+import { drawEmbers, EMBER_COLOR } from './talentLooks';
 
 type Graphics = Phaser.GameObjects.Graphics;
 
@@ -257,10 +258,11 @@ function drawZoneOpening(g: Graphics, { x, y, radius }: CastEffect, t: number): 
 
 /**
  * A zone for as long as it lasts. What moves inside tells what it does: bolts
- * for one that hurts, snow for one that slows, rising crosses for one that heals.
+ * for one that hurts, snow for one that slows, rising crosses for one that heals,
+ * little fires for one that burns.
  */
 export function drawZone(g: Graphics, zone: Zone, tick: number): void {
-  const color = zone.damage > 0 ? STORM_COLOR : zone.slowFactor < 1 ? SLOW_COLOR : HEAL_COLOR;
+  const color = zone.burn ? EMBER_COLOR : zone.damage > 0 ? STORM_COLOR : zone.slowFactor < 1 ? SLOW_COLOR : HEAL_COLOR;
   // The last second fades out, so the zone does not just vanish.
   const closing = Math.min(1, zone.ticksLeft / 60);
   g.fillStyle(color, 0.2 * closing);
@@ -271,6 +273,7 @@ export function drawZone(g: Graphics, zone: Zone, tick: number): void {
   if (zone.damage > 0) drawStorm(g, zone, tick, closing);
   else if (zone.slowFactor < 1) drawSnowfall(g, zone, tick, closing);
   if (zone.healAmount > 0) drawHealing(g, zone, tick, closing);
+  if (zone.burn) drawEmbers(g, zone, tick, closing);
 }
 
 const BOLT_EVERY_TICKS = 7;

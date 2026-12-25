@@ -8,6 +8,7 @@ import {
   sellValue,
   slotClearCost,
   towerAt,
+  towerHaste,
   towerStats,
   upgradeCost,
 } from './queries';
@@ -101,7 +102,8 @@ export function attackWithTowers(game: GameState, level: Level): void {
     const attack = stats.quake === true ? shakeGround : strike;
     const shot = attack(game, level, level.buildSlots[tower.slot], stats, canTarget);
     if (!shot) continue;
-    tower.cooldownTicks = stats.attackIntervalTicks;
+    const haste = towerHaste(game, level, tower.slot);
+    tower.cooldownTicks = haste > 0 ? Math.max(1, Math.round(stats.attackIntervalTicks / (1 + haste))) : stats.attackIntervalTicks;
     tower.lastShot = shot;
   }
 }

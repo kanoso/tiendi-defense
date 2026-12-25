@@ -67,6 +67,15 @@ export function trackEnemyAttack(
   return { blockedBy, cooldown, attackTick: attacked ? tick - (interval - cooldown) : kept };
 }
 
+/**
+ * Whether an enemy gone from the game struck the hero holding it as it went,
+ * `ticks` after its memory was last updated: its cooldown was up by then. So
+ * falls one killed by the thorns that answered its own blow.
+ */
+export function struckAsItFell(memory: AttackMemory, ticks: number): boolean {
+  return memory.blockedBy !== null && memory.cooldown <= ticks;
+}
+
 /** How long a hit colours the unit. */
 export const HIT_TINT_TICKS = 8;
 /** The first ticks of it paint the unit white; the rest only redden it. */

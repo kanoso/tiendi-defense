@@ -1,11 +1,11 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createGameServer, type GameServer } from '../../server/gameServer';
 import { googleToken, TEST_CLIENT_ID, testGoogleKeys } from '../../server/testing/googleTokens';
 import { CloudError, ProgressCloud, type CodeStore } from './cloud';
-import { emptyProgress, recordVictory, type Progress } from './progress';
+import { chosenTalents, emptyProgress, parseProgress, recordVictory, type Progress } from './progress';
 import { createGame, step } from '../core/simulation';
 import { makeSavedGame, playerLevel, type SavedGame } from './savedGame';
 
@@ -178,5 +178,41 @@ describe('a game left between waves, kept with the account', () => {
     const game = saved('g', '2026-11-12T10:00:00.000Z');
     await phone.putSavedGame(game);
     expect(await phone.loadSavedGame()).toEqual(game);
+  });
+});
+
+describe('talents kept with the account', () => {
+  const talented = (chosen: string, at: number): Progress => ({
+    ...won('meadow', 3, won('canyon', 3, won('crossroads', 3, won('swamp', 3)))),
+    heroRanks: { warrior: 3 },
+    heroTalents: { warrior: { chosen, at } },
+  });
+
+  it('the last pick reaches every device', async () => {
+    const phone = device();
+    const { code } = await phone.create(talented('wall', 5));
+    const computer = device();
+    expect(chosenTalents(await computer.link(code, emptyProgress()))).toEqual({ warrior: 'wall' });
+    await computer.sync(talented('thorns', 9));
+    expect(chosenTalents((await phone.sync(talented('wall', 5)))!)).toEqual({ warrior: 'thorns' });
+  });
+
+  it('a server from before talents, which forgets them, does not take them from the device', async () => {
+    const phone = device();
+    await phone.create(emptyProgress());
+    const real = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const response = await real(url, init);
+      const body = (await response.json()) as { progress: Record<string, unknown> };
+      delete body.progress.heroTalents;
+      return Response.json(body);
+    });
+    try {
+      const mine = talented('wall', 5);
+      const synced = await phone.sync(mine);
+      expect(synced).toEqual(parseProgress(JSON.stringify(mine)));
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

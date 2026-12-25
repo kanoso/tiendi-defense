@@ -1,5 +1,5 @@
 import { length, nearestOnPath, pointAt, type Point } from './path';
-import type { Enemy, GameState, Hero, Level, Nest, Shrine, Tower, TowerBranch, TowerLevel } from './types';
+import type { AbilityZone, Enemy, GameState, Hero, Level, Nest, Shrine, Tower, TowerBranch, TowerLevel } from './types';
 import { buildEndlessWave, type Wave } from './waves';
 
 // Read-only questions about the state. Safe to call from the renderer.
@@ -197,6 +197,30 @@ export function nestSpots(level: Level): { path: number; distance: number; away:
     });
     return best;
   });
+}
+
+/** A zone that does `times` the damage, its fire's included. The one passed in is left untouched. */
+export function strongerZone(zone: AbilityZone, times: number): AbilityZone {
+  const stronger = { ...zone, damage: zone.damage * times };
+  return zone.burn ? { ...stronger, burn: { ...zone.burn, damage: zone.burn.damage * times } } : stronger;
+}
+
+/** How much more often the tower on that slot fires, as a fraction: the best blessing it is under (see `Blessing`), or zero. */
+export function towerHaste(game: GameState, level: Level, slot: number): number {
+  let best = 0;
+  for (const hero of game.heroes) {
+    const blessing = level.heroTypes[hero.type].blessing;
+    if (!blessing || blessing.haste <= best || !isAlive(hero)) continue;
+    const at = level.buildSlots[slot];
+    if (length(hero.x - at.x, hero.y - at.y) <= blessing.radius) best = blessing.haste;
+  }
+  return best;
+}
+
+/** How long a hero that falls waits before returning, with whoever in the team shortens it. */
+export function respawnTicksOf(level: Level): number {
+  const share = Math.max(0, ...level.heroes.map(({ type }) => level.heroTypes[type].fasterReturn ?? 0));
+  return share > 0 ? Math.round(level.heroRespawnTicks * (1 - share)) : level.heroRespawnTicks;
 }
 
 /** Whether a tower can fire: not put out of action by a saboteur. */

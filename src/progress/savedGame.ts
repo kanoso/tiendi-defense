@@ -1,10 +1,10 @@
-import { isTowerOffered, nestsOf, step, type GameState, type Level } from '../core/simulation';
+import { isTowerOffered, nestsOf, respawnTicksOf, step, type GameState, type Level } from '../core/simulation';
 import { withStateDefaults } from '../core/stateDefaults';
 import { applyDifficulty, DIFFICULTY_IDS, findDifficulty, type DifficultyId } from '../data/difficulty';
 import { asEndless } from '../data/endless';
 import { findMap, MAP_IDS } from '../data/maps';
 import type { GameMode } from '../data/modes';
-import { applyHeroRanks } from './upgrades';
+import { applyHeroRanks, applyHeroTalents } from './upgrades';
 
 // A game left between two waves, to be picked up later on this device or
 // another one. What comes back from storage or the server may be old, edited by
@@ -24,16 +24,17 @@ export interface SavedGame {
   state: GameState;
 }
 
-/** The level a player meets on a map: at that difficulty, with their hero ranks, in that mode. */
+/** The level a player meets on a map: at that difficulty, with their hero ranks and talents, in that mode. */
 export function playerLevel(
   mapId: string,
   difficulty: DifficultyId,
   mode: GameMode,
   heroRanks: Readonly<Record<string, number>>,
+  heroTalents: Readonly<Record<string, string>> = {},
 ): Level {
   const map = findMap(mapId);
   const atDifficulty = applyDifficulty(map.level, difficulty);
-  const withRanks = applyHeroRanks(atDifficulty, heroRanks);
+  const withRanks = applyHeroRanks(applyHeroTalents(atDifficulty, heroTalents), heroRanks);
   return mode === 'endless' ? asEndless(withRanks, map.endlessExtras, map.endlessHpGrowth) : withRanks;
 }
 
@@ -54,6 +55,18 @@ export function makeSavedGame(game: {
     savedAt: new Date().toISOString(),
     state: structuredClone(game.state),
   };
+}
+
+/**
+ * The state a saved game goes on from, on the level as the player meets it now:
+ * ranks and talents changed since then count, as in a new game. A hero that was
+ * down never waits longer than one falling now would. A copy: the save stays.
+ */
+export function resumedState(saved: SavedGame, level: Level): GameState {
+  const state = structuredClone(saved.state);
+  const wait = respawnTicksOf(level);
+  for (const hero of state.heroes) hero.respawnTicks = Math.min(hero.respawnTicks, wait);
+  return state;
 }
 
 /** For the menu: the map, how hard, and the wave it goes on from. */
@@ -101,7 +114,7 @@ export function parseSavedGame(raw: unknown): SavedGame | null {
   if (mode !== 'campaign' && mode !== 'endless') return null;
   if (typeof savedAt !== 'string' || Number.isNaN(Date.parse(savedAt))) return null;
 
-  // Checked against the map as anyone would play it; ranks do not change its shape.
+  // Checked against the map as anyone would play it; ranks and talents do not change its shape.
   const level = playerLevel(mapId, difficulty as DifficultyId, mode, {});
   if (!isPlayableState(state, level)) return null;
 
@@ -252,8 +265,13 @@ function isZone(zone: unknown): boolean {
     isData(zone) &&
     [zone.radius, zone.ticksLeft, zone.pulseCooldownTicks].every(isNumber) &&
     typeof zone.damageType === 'string' &&
-    typeof zone.hitsFlying === 'boolean'
+    typeof zone.hitsFlying === 'boolean' &&
+    (zone.burn === undefined || isBurn(zone.burn))
   );
+}
+
+function isBurn(burn: unknown): boolean {
+  return isData(burn) && isNumber(burn.damage) && burn.damage >= 0 && isNumber(burn.durationTicks) && burn.durationTicks >= 0;
 }
 
 /** Whether the game survives being played on: a last guard against anything missed above. */

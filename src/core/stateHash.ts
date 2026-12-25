@@ -88,6 +88,8 @@ export function hashState(game: GameState): number {
       zone.healAmount,
       zone.damage,
     );
+    // Only burning ground adds to the hash.
+    if (zone.burn) hash.numbers(-1, zone.burn.damage, zone.burn.durationTicks);
   }
 
   // Only a map with nests has them in its state, and in its hash.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, nestsOf, step, type GameState } from '../core/simulation';
+import { createGame, nestsOf, respawnTicksOf, step, type GameState } from '../core/simulation';
 import {
   continueLabel,
   describeSavedGame,
@@ -7,6 +7,7 @@ import {
   newerSavedGame,
   parseSavedGame,
   playerLevel,
+  resumedState,
   type SavedGame,
 } from './savedGame';
 
@@ -686,4 +687,84 @@ describe('choosing between the device and the account', () => {
     expect(newerSavedGame(null, only)).toBe(only);
     expect(newerSavedGame(null, null)).toBeNull();
   });
+});
+
+describe('a saved game picked up after changing talents', () => {
+  const ranks = { warrior: 3, archer: 3, mage: 3, support: 3 };
+  const setA = { warrior: 'wall', archer: 'hawk_eye', mage: 'embers', support: 'blessing' };
+  const setB = { warrior: 'thorns', archer: 'piercing_arrow', mage: 'overload', support: 'second_life' };
+
+  it.each([
+    ['from one set to the other', setA, setB],
+    ['back again', setB, setA],
+    ['to none', setA, {}],
+    ['from none', {}, setB],
+  ])('goes on with the talents of now, %s', (_, before, after) => {
+    const level = playerLevel('fortress', 'normal', 'campaign', ranks, before);
+    const game = createGame(level, 7);
+    step(game, level, [{ type: 'startWave' }]);
+    // A hero down as the wave ends, with the wait of its own talents.
+    for (let tick = 0; tick < 60 * 240 && game.phase === 'wave'; tick++) {
+      if (tick === 60) game.heroes[1].respawnTicks = 60 * 200;
+      step(game, level);
+    }
+    expect(game.phase).toBe('preparing');
+    const saved = makeSavedGame({ gameId: 'g', mapId: 'fortress', difficulty: 'normal', mode: 'campaign', state: game });
+    const resumed = parseSavedGame(roundTrip(saved))!;
+    expect(resumed).toEqual(saved);
+
+    const now = playerLevel('fortress', 'normal', 'campaign', ranks, after);
+    const state = resumedState(resumed, now);
+    // Nobody waits longer than one falling now would, and the save stays as it was.
+    for (const hero of state.heroes) expect(hero.respawnTicks).toBeLessThanOrEqual(respawnTicksOf(now));
+    expect(resumed).toEqual(saved);
+    step(state, now, [{ type: 'startWave' }]);
+    for (let tick = 0; tick < 1800; tick++) {
+      step(state, now);
+      for (const hero of state.heroes) {
+        const held = state.enemies.filter((enemy) => enemy.blockedBy === hero.id).length;
+        expect(held).toBeLessThanOrEqual(now.heroTypes[hero.type].blockCount);
+        expect(Number.isFinite(hero.hp)).toBe(true);
+      }
+    }
+  });
+
+  it('a copy taken mid-wave with three held lets one go when only two can be', () => {
+    const wide = playerLevel('meadow', 'normal', 'campaign', ranks, { warrior: 'wall' });
+    const narrow = playerLevel('meadow', 'normal', 'campaign', ranks, {});
+    const game = createGame(wide, 7);
+    step(game, wide, [{ type: 'startWave' }]);
+    const held = () => game.enemies.filter((enemy) => enemy.blockedBy === 1).length;
+    for (let tick = 0; tick < 60 * 60 && held() < 3; tick++) {
+      for (const enemy of game.enemies) enemy.hp = enemy.maxHp;
+      for (const hero of game.heroes) hero.hp = 1000;
+      step(game, wide);
+    }
+    expect(held()).toBe(3);
+    step(game, narrow);
+    expect(held()).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('a saved game with the ground still burning', () => {
+  const withZone = (burn: unknown) => {
+    const { saved } = afterFirstWave();
+    const zone = {
+      x: 100, y: 100, radius: 70, ticksLeft: 90, pulseCooldownTicks: 5, durationTicks: 240, intervalTicks: 30,
+      slowFactor: 1, healAmount: 0, damage: 0, damageType: 'magic', hitsFlying: true, burn,
+    };
+    return roundTrip({ ...saved, state: { ...saved.state, zones: [zone] } } as SavedGame);
+  };
+
+  it('is loaded with its fire', () => {
+    const burn = { damage: 6, durationTicks: 120 };
+    expect(parseSavedGame(withZone(burn))?.state.zones[0].burn).toEqual(burn);
+  });
+
+  it.each([null, 7, {}, { damage: 'a lot', durationTicks: 120 }, { damage: 6 }, { damage: -6, durationTicks: 120 }])(
+    'is refused with a fire that makes no sense (%j)',
+    (burn) => {
+      expect(parseSavedGame(withZone(burn))).toBeNull();
+    },
+  );
 });

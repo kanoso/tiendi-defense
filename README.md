@@ -17,12 +17,15 @@ de los Robles (arquera), Maese Orlan (mago) y Grajo, el Sanador (soporte).
   Marchito, suman dos torres propias (Fuego y Sísmica), santuarios que curan a
   los héroes cercanos y nidos que solo un héroe puede destruir.
 - Las estrellas que ganas sirven para mejorar a los héroes de forma permanente.
+- Un héroe en rango 3 puede desbloquear sus dos **talentos** por 6 estrellas y
+  usar uno de ellos. Cambiar de uno a otro entre partidas es gratis.
 - En el modo **Sin fin** las oleadas no terminan: cuenta el puntaje, y se guarda
   el récord de cada mapa.
 
 | Acción | Control |
 |---|---|
 | Abrir un mapa desde el menú | Teclas `1` a `9` y `0` para el décimo, o clic en su tarjeta |
+| Ver los talentos desde el menú | Tecla `T` o el botón en la tarjeta del héroe. Dentro: flechas para cambiar de héroe, `Enter` para desbloquear, `1` y `2` para elegir, `Esc` para cerrar |
 | Elegir héroe | Teclas `1` a `4` o clic sobre él |
 | Mover héroe | Clic en el mapa |
 | Habilidades | `Q` y `W` |
@@ -34,6 +37,16 @@ de los Robles (arquera), Maese Orlan (mago) y Grajo, el Sanador (soporte).
 
 También se juega solo con toques: cada acción tiene un botón en pantalla, y las
 habilidades están en la tarjeta de cada héroe. En el teléfono, en horizontal.
+
+| Héroe | Talentos (se usa uno) |
+|---|---|
+| Sir Bruno | **Muralla:** frena a 3 enemigos en lugar de 2 · **Espinas:** devuelve el 50 % de cada golpe a quien lo da; la armadura no lo reduce, la resistencia mágica y los escudos sí |
+| Lira | **Ojo de halcón:** 15 % más de alcance · **Flecha perforante:** sus disparos ignoran la armadura |
+| Maese Orlan | **Brasas:** el Meteoro deja el suelo ardiendo 4 segundos · **Sobrecarga:** sus disparos saltan a un enemigo más |
+| Grajo | **Bendición:** las torres cercanas disparan un 12 % más rápido mientras está en pie · **Segunda vida:** los héroes caídos vuelven un 50 % antes |
+
+En cooperativo no se usan ni los rangos ni los talentos: todos juegan con los
+mismos héroes.
 
 ## Desarrollo
 
@@ -50,7 +63,7 @@ npm run dev
 | `npm test` | Pruebas de la lógica |
 | `npm run e2e` | Pruebas en un navegador real (Chromium) |
 | `npm run e2e:webkit` | Las mismas pruebas en WebKit, el motor de Safari. En Windows falla la de carga de sonidos, porque esa versión de WebKit no trae audio |
-| `npm run balance` | Simula partidas con jugadores automáticos: hasta dónde llegan y cuánto cuesta cada tick |
+| `npm run balance` | Simula partidas con jugadores automáticos: hasta dónde llegan y cuánto cuesta cada tick. `npm run balance -- talents` compara solo los talentos, y `BALANCE_MAP=meadow` limita cualquiera a un mapa |
 | `npm run build` | Genera la versión para publicar en `dist/` |
 | `npm run server` | Construye el juego y arranca el servidor del cooperativo, que también sirve el juego, en el puerto 8787 |
 
@@ -113,10 +126,10 @@ desde otro dispositivo, siempre la más reciente. Salir a mitad de una oleada
 vuelve al principio de esa oleada. Al ganar o perder deja de ofrecerse. Las
 partidas cooperativas no se guardan así.
 
-El código de jugador da
-(como `KXT4-9QPM`) que guarda estrellas, rangos y récords sin pedir nombre ni
-email. Escribiendo ese código en otro dispositivo, el avance de los dos se une:
-de cada cosa queda lo mejor. Cada partida ganada se guarda sola.
+El código de jugador (como `KXT4-9QPM`) guarda estrellas, rangos, talentos y
+récords sin pedir nombre ni email. Escribiendo ese código en otro dispositivo, el
+avance de los dos se une: de cada cosa queda lo mejor, y de los talentos la
+última elección. Cada partida ganada se guarda sola.
 
 El servidor guarda las cuentas en `DATA_DIR` (con Docker, en el volumen
 `progress`), un archivo por cuenta nombrado con un hash del código: el código

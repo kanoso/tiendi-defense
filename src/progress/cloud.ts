@@ -1,3 +1,4 @@
+import { mergeProgress } from './merge';
 import { normalizeCode } from './playerCode';
 import { parseProgress, type Progress } from './progress';
 import { parseSavedGame, type SavedGame } from './savedGame';
@@ -30,6 +31,15 @@ export class CloudError extends Error {
 }
 
 const TIMEOUT_MS = 8000;
+
+/**
+ * What the server answered, over what was sent to it. A server from before
+ * something the progress now holds, such as talents, answers without it: the
+ * device keeps its own.
+ */
+function joined(sent: Progress, answer: unknown): Progress {
+  return mergeProgress(sent, parseProgress(JSON.stringify(answer)));
+}
 
 export class ProgressCloud {
   constructor(
@@ -72,7 +82,7 @@ export class ProgressCloud {
     this.codes.set(session);
     return {
       name: typeof body.name === 'string' ? body.name : null,
-      progress: parseProgress(JSON.stringify(body.progress)),
+      progress: joined(progress, body.progress),
     };
   }
 
@@ -98,7 +108,7 @@ export class ProgressCloud {
     const code = normalizeCode(body.code);
     if (!code) throw new CloudError('refused');
     this.codes.set(code);
-    return { code, progress: parseProgress(JSON.stringify(body.progress)) };
+    return { code, progress: joined(progress, body.progress) };
   }
 
   /**
@@ -108,9 +118,9 @@ export class ProgressCloud {
   async link(rawCode: string, progress: Progress): Promise<Progress> {
     const code = normalizeCode(rawCode);
     if (!code) throw new CloudError('invalid-code');
-    const joined = await this.put(code, progress);
+    const linked = await this.put(code, progress);
     this.codes.set(code);
-    return joined;
+    return linked;
   }
 
   /** Sends this device's progress and gets the joined one back. Null without a code. */
@@ -156,7 +166,7 @@ export class ProgressCloud {
 
   private async put(credential: string, progress: Progress): Promise<Progress> {
     const body = await this.request('PUT', '/api/progress', credential, { progress });
-    return parseProgress(JSON.stringify(body.progress));
+    return joined(progress, body.progress);
   }
 
   private async request(

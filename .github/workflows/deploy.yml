@@ -36,10 +36,16 @@ jobs:
           path: dist
 
   # The game played in a real browser, co-op included against a real server.
-  # A failure here also stops the deployment.
+  # A failure here also stops the deployment. Split between machines, so one slow
+  # machine has a third of the tests to get through and not all of them.
   browser-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      # Every part runs to the end: a failure in one does not hide those in another.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -48,11 +54,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - run: npm run e2e -- --shard=${{ matrix.part }}/3
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: |
             playwright-report
             test-results

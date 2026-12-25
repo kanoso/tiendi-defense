@@ -17,6 +17,7 @@ import {
   KNOCKBACK_TICKS,
   knockbackOffset,
   startAttackMemory,
+  struckAsItFell,
   trackEnemyAttack,
 } from './unitMotion';
 
@@ -58,6 +59,21 @@ describe('attackOffset', () => {
 
   it('does not move for a target on its own spot', () => {
     expect(attackOffset(3, from, from, 5)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('struckAsItFell', () => {
+  // An enemy killed by the thorns that answered its blow is gone by the next frame.
+  const held = (cooldown: number) => startAttackMemory(1, cooldown);
+
+  it('is true when its next blow was due in the ticks it went missing', () => {
+    expect(struckAsItFell(held(1), 1)).toBe(true);
+    expect(struckAsItFell(held(3), 4)).toBe(true);
+  });
+
+  it('is false when it fell before its blow, or nobody held it', () => {
+    expect(struckAsItFell(held(3), 2)).toBe(false);
+    expect(struckAsItFell(startAttackMemory(null, 0), 5)).toBe(false);
   });
 });
 

@@ -1,4 +1,5 @@
-import type { Level } from '../core/simulation';
+import { strongerZone, type Level } from '../core/simulation';
+import { findTalent } from '../data/talents';
 
 /** What each rank of a hero adds, as a fraction of its base values. */
 export const RANK_BONUS = {
@@ -30,11 +31,28 @@ export function applyHeroRanks(level: Level, ranks: Readonly<Record<string, numb
             ...ability,
             damage: ability.damage * damage,
             cooldownTicks: Math.round(ability.cooldownTicks * cooldown),
-            zone: ability.zone && { ...ability.zone, damage: ability.zone.damage * damage },
+            zone: ability.zone && strongerZone(ability.zone, damage),
           })),
         },
       ];
     }),
   );
   return { ...level, heroTypes };
+}
+
+/**
+ * The level with the talents the player chose, by hero type. Goes before the
+ * ranks, so they strengthen what a talent adds. One nobody has is ignored. The
+ * level passed in is left untouched, and given back as it is without talents.
+ */
+export function applyHeroTalents(level: Level, talents: Readonly<Record<string, string>>): Level {
+  const heroTypes = { ...level.heroTypes };
+  let changed = false;
+  for (const [type, id] of Object.entries(talents)) {
+    const talent = findTalent(type, id);
+    if (!talent || !Object.hasOwn(heroTypes, type)) continue;
+    heroTypes[type] = talent.apply(heroTypes[type]);
+    changed = true;
+  }
+  return changed ? { ...level, heroTypes } : level;
 }

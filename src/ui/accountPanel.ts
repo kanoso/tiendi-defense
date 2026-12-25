@@ -174,8 +174,8 @@ export function openAccountPanel(options: AccountPanelOptions): void {
       element(
         'p',
         google
-          ? 'Guarda tus estrellas, rangos y récords para seguir en cualquier dispositivo.'
-          : 'Te damos un código para guardar tus estrellas, rangos y récords, y seguir en otro dispositivo. No pedimos nombre ni email.',
+          ? 'Guarda tus estrellas, rangos, talentos y récords para seguir en cualquier dispositivo.'
+          : 'Te damos un código para guardar tus estrellas, rangos, talentos y récords, y seguir en otro dispositivo. No pedimos nombre ni email.',
       ),
     );
     if (google) {
