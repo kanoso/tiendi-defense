@@ -8,6 +8,7 @@ import {
   isMoving,
   isTowerWorking,
   isUnderground,
+  respawnTicksOf,
   towerStats,
   type GameState,
   type Hero,
@@ -29,6 +30,7 @@ import {
   SLOW_COLOR,
   SPLASH_COLOR,
   STUN_COLOR,
+  TOWER_FOOT,
 } from './styles';
 import { drawCastEffect, drawZone, type CastEffect } from './abilityEffects';
 import { drawEnemyEffect, isGroundEffect, SHIELD_BUBBLE_MARGIN, SHIELD_COLOR, type EnemyEffect } from './enemyEffects';
@@ -47,6 +49,7 @@ import {
 } from './heroFx';
 import { flameTongues } from './structureLooks';
 import { drawDisc } from './disc';
+import { BLESSING_COLOR, drawBlessingMotes } from './talentLooks';
 import { drawHealthBar } from './healthBar';
 import { headRise, UNIT_SHEETS } from './units';
 
@@ -102,6 +105,7 @@ export function drawOverlay(g: Graphics, view: OverlayView): void {
   drawSabotagedTowers(g, view);
   drawTargeting(g, view);
   drawTowerMarks(g, view);
+  drawBlessingMotes(g, view.game, view.level, TOWER_FOOT);
   drawHeroMarks(g, view);
   drawEnemyMarks(g, view);
 }
@@ -386,7 +390,17 @@ function drawHeroMarks(g: Graphics, { game, level, selectedHeroId, spriteShotTyp
       continue;
     }
     const type = level.heroTypes[hero.type];
-    if (hero.id === selectedHeroId) drawSelection(g, hero, type.range);
+    if (hero.id === selectedHeroId) {
+      drawSelection(g, hero, type.range);
+      if (type.blessing) {
+        g.lineStyle(2, BLESSING_COLOR, 0.6);
+        g.strokeCircle(hero.x, hero.y, type.blessing.radius);
+      }
+    }
+    if (type.armorPierce) drawPiercingTrail(g, game, hero, hero.lastShot);
+    // Its first stop is the enemy it aimed at: only the jumps are lightning.
+    const struck = hero.lastShot?.struck;
+    if (struck && struck.length > 1) drawLightning(g, game, struck[0], { ...hero.lastShot!, struck: struck.slice(1) });
     if (spriteShotTypes.has(hero.type)) {
       // The attack is a sprite. One that only shows where it lands gets a bolt to show who sent it.
       if (heroShotBolt(hero.type)) drawShotBolt(g, game, hero, hero.lastShot);
@@ -482,6 +496,8 @@ function drawShot(
 // reads on grass and on road, and a bright core.
 const BOLT_EDGE_COLOR = 0x2b1252;
 const BOLT_CORE_COLOR = 0xc684ff;
+const PIERCING_COLOR = 0x9fe8ff;
+const PIERCING_OVERSHOOT = 22;
 
 /** A thin arcane bolt from the hero to what it hit, fading out (see `shotBoltAlpha`). */
 function drawShotBolt(g: Graphics, game: GameState, origin: Point, shot: Shot | null): void {
@@ -492,6 +508,18 @@ function drawShotBolt(g: Graphics, game: GameState, origin: Point, shot: Shot | 
   g.lineBetween(origin.x, origin.y, shot.x, shot.y);
   g.lineStyle(2, BOLT_CORE_COLOR, alpha);
   g.lineBetween(origin.x, origin.y, shot.x, shot.y);
+}
+
+/** A pale streak through what an armor-piercing shot hit and a little past it. */
+function drawPiercingTrail(g: Graphics, game: GameState, origin: Point, shot: Shot | null): void {
+  const alpha = shot ? shotBoltAlpha(game.tick - shot.tick) : 0;
+  if (!shot || alpha <= 0) return;
+  const span = Math.hypot(shot.x - origin.x, shot.y - origin.y) || 1;
+  const past = { x: shot.x + ((shot.x - origin.x) / span) * PIERCING_OVERSHOOT, y: shot.y + ((shot.y - origin.y) / span) * PIERCING_OVERSHOOT };
+  g.lineStyle(5, PIERCING_COLOR, 0.3 * alpha);
+  g.lineBetween(origin.x, origin.y, past.x, past.y);
+  g.lineStyle(2, 0xffffff, 0.9 * alpha);
+  g.lineBetween(origin.x, origin.y, past.x, past.y);
 }
 
 /** A melee hit: a sweep of the blade in front of the hero instead of a shot. */
@@ -533,7 +561,7 @@ function drawSelection(g: Graphics, hero: Hero, range: number): void {
 
 /** A ring that closes as the fallen hero gets closer to returning. */
 function drawRespawnProgress(g: Graphics, level: Level, hero: Hero): void {
-  const progress = 1 - hero.respawnTicks / level.heroRespawnTicks;
+  const progress = 1 - hero.respawnTicks / respawnTicksOf(level);
   const start = -Math.PI / 2;
   g.lineStyle(3, 0xffffff, 0.8);
   g.beginPath();

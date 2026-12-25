@@ -1,5 +1,5 @@
 import { ProgressCloud, type CodeStore } from './cloud';
-import { sameProgress } from './merge';
+import { mergeProgress, sameProgress } from './merge';
 import type { Progress } from './progress';
 import { loadProgress, saveProgress, whenProgressSaved } from './storage';
 
@@ -71,8 +71,12 @@ export async function syncNow(): Promise<boolean> {
   try {
     const joined = await cloud.sync(local);
     setState('saved');
-    if (!joined || sameProgress(joined, local)) return false;
-    saveProgress(joined, true);
+    if (!joined) return false;
+    // What the player did while the server answered, such as another talent, stays.
+    const current = loadProgress();
+    const merged = mergeProgress(current, joined);
+    if (sameProgress(merged, current)) return false;
+    saveProgress(merged, true);
     return true;
   } catch {
     setState('offline');

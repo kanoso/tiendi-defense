@@ -199,6 +199,24 @@ export function nestSpots(level: Level): { path: number; distance: number; away:
   });
 }
 
+/** How much more often the tower on that slot fires, as a fraction: the best blessing it is under (see `Blessing`), or zero. */
+export function towerHaste(game: GameState, level: Level, slot: number): number {
+  let best = 0;
+  for (const hero of game.heroes) {
+    const blessing = level.heroTypes[hero.type].blessing;
+    if (!blessing || blessing.haste <= best || !isAlive(hero)) continue;
+    const at = level.buildSlots[slot];
+    if (length(hero.x - at.x, hero.y - at.y) <= blessing.radius) best = blessing.haste;
+  }
+  return best;
+}
+
+/** How long a hero that falls waits before returning, with whoever in the team shortens it. */
+export function respawnTicksOf(level: Level): number {
+  const share = Math.max(0, ...level.heroes.map(({ type }) => level.heroTypes[type].fasterReturn ?? 0));
+  return share > 0 ? Math.round(level.heroRespawnTicks * (1 - share)) : level.heroRespawnTicks;
+}
+
 /** Whether a tower can fire: not put out of action by a saboteur. */
 export function isTowerWorking(tower: Tower): boolean {
   return (tower.disabledTicks ?? 0) <= 0;

@@ -1,7 +1,7 @@
-import { strike } from './combat';
+import { dealDamage, strike } from './combat';
 import { strikeNest } from './structures';
 import { length, type Point } from './path';
-import { enemyPosition, heroMaxHp, heroPower, isAlive, isCursed, isMoving, isUnderground, levelForXp } from './queries';
+import { enemyPosition, heroMaxHp, heroPower, isAlive, isCursed, isMoving, isUnderground, levelForXp, respawnTicksOf } from './queries';
 import { TICKS_PER_SECOND, type Enemy, type GameState, type Hero, type Level } from './types';
 
 /** Respawn timers, cooldowns and walking. Runs in every phase. */
@@ -38,7 +38,7 @@ export function updateHeroes(game: GameState, level: Level): void {
 function killHero(game: GameState, level: Level, hero: Hero): void {
   const spawn = level.heroes[hero.id - 1];
   hero.hp = 0;
-  hero.respawnTicks = level.heroRespawnTicks;
+  hero.respawnTicks = respawnTicksOf(level);
   hero.x = hero.targetX = spawn.x;
   hero.y = hero.targetY = spawn.y;
   hero.cooldownTicks = 0;
@@ -68,7 +68,8 @@ export function updateBlocks(game: GameState, level: Level): void {
     let held = 0;
     for (const enemy of game.enemies) {
       if (enemy.blockedBy !== hero.id) continue;
-      if (canBlock) held++;
+      // More than it can hold only happens to a game carried on with other talents.
+      if (canBlock && held < type.blockCount) held++;
       else enemy.blockedBy = null;
     }
     if (!canBlock) continue;
@@ -106,7 +107,7 @@ function leastDangerousHeldBy(game: GameState, level: Level, hero: Hero): Enemy 
   return weakest;
 }
 
-/** Blocked enemies fight the hero that holds them, unless they are stunned. */
+/** Blocked enemies fight the hero that holds them, unless they are stunned. Its thorns, if it has them, answer every blow. */
 export function attackBlockers(game: GameState, level: Level): void {
   for (const enemy of game.enemies) {
     if (enemy.blockedBy === null || enemy.stunTicks > 0) continue;
@@ -119,6 +120,8 @@ export function attackBlockers(game: GameState, level: Level): void {
     const type = level.enemyTypes[enemy.type];
     enemy.attackCooldownTicks = type.attackIntervalTicks;
     hero.hp -= type.damage;
+    const thorns = level.heroTypes[hero.type].thorns ?? 0;
+    if (thorns > 0) dealDamage(level, enemy, type.damage * thorns, 'magic');
     if (hero.hp <= 0) killHero(game, level, hero);
   }
 }

@@ -5,12 +5,13 @@ import { asEndless } from '../src/data/endless';
 import { MAPS } from '../src/data/maps';
 import { MAX_HERO_RANK } from '../src/progress/progress';
 import { applyHeroRanks } from '../src/progress/upgrades';
+import { BEST, BRANCHES, MIXED_TOWERS, onLevel } from './botPlans';
 import { play, type Bot } from './bots';
 
 // Not a test: a report. Run with `npm run balance` after changing balance values
 // to see how far scripted players get on every map. Nothing here can fail the build.
 
-// Every map has eight open build slots, so the same build orders work on all of them.
+// Every map has eight open build slots, so the same build orders work on all of them (see `botPlans`).
 const BASIC_TOWERS = [
   { slot: 1, tower: 'archery' },
   { slot: 2, tower: 'archery' },
@@ -21,28 +22,6 @@ const BASIC_TOWERS = [
   { slot: 6, tower: 'archery' },
   { slot: 7, tower: 'archery' },
 ];
-
-const MIXED_TOWERS = [
-  { slot: 1, tower: 'archery' },
-  { slot: 2, tower: 'archery' },
-  { slot: 0, tower: 'cannon' },
-  { slot: 4, tower: 'arcane' },
-  { slot: 5, tower: 'archery' },
-  { slot: 3, tower: 'ice' },
-  { slot: 6, tower: 'arcane' },
-  { slot: 7, tower: 'archery' },
-];
-
-// Every map also has four blocked spots after those, slots 8 to 11, cheapest first.
-const EXTRA_SPOTS = [
-  { slot: 8, tower: 'archery' },
-  { slot: 9, tower: 'cannon' },
-  { slot: 10, tower: 'archery' },
-  { slot: 11, tower: 'arcane' },
-];
-
-/** What goes on the spots past the first twelve, on the maps larger than the screen. */
-const MORE_SPOT_TOWERS = ['archery', 'cannon', 'arcane', 'ice'];
 
 /** The mix with the two special towers in it, on the maps that offer them: fire by the bends, seismic at the busiest spot. */
 const SPECIAL_TOWERS = [
@@ -59,7 +38,6 @@ const SPECIAL_TOWERS = [
 /** One kind of tower on every slot: none should do better than a mix. */
 const ALL_OF = (tower: string) => MIXED_TOWERS.map(({ slot }) => ({ slot, tower }));
 
-const BRANCHES = { archery: 'lluvia', cannon: 'bombarda', ice: 'escarcha', arcane: 'rayo' };
 const SPECIAL_BRANCHES = { ...BRANCHES, fire: 'lanzallamas', seismic: 'terremoto' };
 
 const BOTS: Bot[] = [
@@ -68,19 +46,8 @@ const BOTS: Bot[] = [
   { name: 'basic towers only', build: BASIC_TOWERS, usesAbilities: false },
   { name: 'basic towers + abilities', build: BASIC_TOWERS, usesAbilities: true },
   { name: 'mixed towers + abilities', build: MIXED_TOWERS, usesAbilities: true },
-  // The same, spending the gold left over on specializations, then on clearing
-  // the four blocked spots and building on them. On a map without branches it
-  // only does the spots (see `onLevel`).
-  {
-    name: 'mixed + branches + abilities',
-    build: MIXED_TOWERS,
-    usesAbilities: true,
-    branches: BRANCHES,
-    extraSpots: EXTRA_SPOTS,
-  },
+  BEST,
 ];
-/** The strongest player with only the towers every map has, who leaves the nests alone. */
-const BEST = BOTS[BOTS.length - 1];
 
 /** Players for what only some maps have: a nest to send a hero to, and the special towers. */
 const RAIDER: Bot = { ...BEST, name: 'the same, sending the archer to the nests', raid: { hero: 'archer', fromWave: 6 } };
@@ -147,23 +114,6 @@ it('prints how far each scripted player gets on each map', () => {
   }
   console.log(lines.join('\n'));
 });
-
-/**
- * The bot as it plays that level: one that would specialize only takes spots
- * where the map has no branches, and one that takes spots takes every spot the
- * map has past the first twelve too, in order.
- */
-function onLevel(level: Level, given: Bot): Bot {
-  const bot = given.extraSpots ? { ...given, extraSpots: [...given.extraSpots, ...moreSpots(level)] } : given;
-  if (level.towerBranches === true || !bot.branches) return bot;
-  return { ...bot, name: bot.name.replace('branches', 'spots'), branches: undefined };
-}
-
-function moreSpots(level: Level): { slot: number; tower: string }[] {
-  return level.buildSlots
-    .slice(12)
-    .map((_, index) => ({ slot: 12 + index, tower: MORE_SPOT_TOWERS[index % MORE_SPOT_TOWERS.length] }));
-}
 
 function report(level: Level, given: Bot): string[] {
   const bot = onLevel(level, given);

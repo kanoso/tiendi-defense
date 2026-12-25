@@ -232,6 +232,8 @@ export interface AbilityZone {
   healAmount: number;
   /** Damage to each enemy inside on every pulse, of the ability's damage type. */
   damage: number;
+  /** The ground burns: every pulse sets each enemy inside on fire. Missing for no fire. */
+  burn?: Burn;
 }
 
 export interface Ability {
@@ -277,6 +279,31 @@ export interface HeroType {
   hitsFlying: boolean;
   /** While alive, shows hidden enemies near it to every tower. Missing means no. */
   reveals?: boolean;
+  // The traits below are given by talents (see `data/talents.ts`); missing means off.
+  /** Fraction of the target's armor its basic attack ignores, from 0 to 1. */
+  armorPierce?: number;
+  /** Extra enemies its basic attack jumps to, each the nearest one not hit yet within `chainRange` px. */
+  chainJumps?: number;
+  chainRange?: number;
+  /** Share of every blow it takes that goes back to the enemy that dealt it, as magic damage: armor does not stop it. */
+  thorns?: number;
+  /** Quickens the towers around it. */
+  blessing?: Blessing;
+  /**
+   * With it in the team, standing or not, every fallen hero waits this share
+   * less to return. Shares never add up: the best counts.
+   */
+  fasterReturn?: number;
+}
+
+/**
+ * While the hero lives, every tower within `radius` (edge included) fires
+ * `haste` more often, as a fraction. Blessings never add up: the best one in
+ * reach counts, as the tower fires. Nothing is kept in the state.
+ */
+export interface Blessing {
+  radius: number;
+  haste: number;
 }
 
 export interface TowerLevel {

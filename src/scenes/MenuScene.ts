@@ -38,6 +38,8 @@ import { RANK_BONUS } from '../progress/upgrades';
 import { carouselStart, clampFirst } from '../ui/carousel';
 import { MOTION_CHOICES, MOTION_TITLE, motionAnswer, type MotionChoice } from '../ui/motion';
 import { GAME_SUBTITLE, GAME_TITLE } from '../ui/setting';
+import { TalentPanel } from '../ui/TalentPanel';
+import { talentStatus, type TalentState } from '../ui/talentStatus';
 import { fitTextToWidth } from '../ui/text';
 import { centerWithin } from '../ui/textFit';
 
@@ -89,6 +91,10 @@ const HERO_TOP = 356;
 const HERO_WIDTH = 204;
 const HERO_HEIGHT = 150;
 const HERO_GAP = 16;
+/** The row of buttons at the bottom of a hero card: the next rank and, narrower, its talents. */
+const HERO_BUTTONS_WIDTH = HERO_WIDTH - 24;
+const TALENTS_BUTTON_WIDTH = 68;
+const HERO_BUTTONS_GAP = 6;
 
 // Reduced motion, in the strip under the hero cards: co-op games have no pause
 // screen, so the option has to be reachable from here too.
@@ -156,9 +162,11 @@ interface HeroTile {
   rank: number;
   /** Stars the next rank costs, or null at the top rank. */
   cost: number | null;
-  /** Where the buy button is. */
+  /** Where the buy button is, or at the top rank the one for the talents, which takes its place. */
   x: number;
   y: number;
+  /** Where its talents stand, and the button that opens them. */
+  talents: { state: TalentState; x: number; y: number };
 }
 
 /**
@@ -192,6 +200,8 @@ export class MenuScene extends Phaser.Scene {
   difficultyButtons: ChoiceButton<DifficultyId>[] = [];
   mode: GameMode = 'campaign';
   heroTiles: HeroTile[] = [];
+  /** The talents of a hero, open over the menu, if they are. */
+  talentPanel: TalentPanel | null = null;
   difficulty: DifficultyId = 'normal';
   motionButtons: ChoiceButton<MotionChoice>[] = [];
   /** The reduced motion row: its title and each choice's frame and text. */
@@ -282,8 +292,18 @@ export class MenuScene extends Phaser.Scene {
     );
     this.drawHeroes(progress);
     this.drawMotion();
+    // Drawn again under the talents, as when another device's progress arrives: they stay open.
+    const talentsOf = this.talentPanel?.heroType;
+    this.talentPanel = null;
+    if (talentsOf) this.openTalents(talentsOf);
 
     const keyboard = this.input.keyboard;
+    // The talents take every key while they are open, the one that closes them included.
+    keyboard?.on('keydown', (event: KeyboardEvent) => {
+      if (event.repeat) return;
+      if (this.talentPanel) this.talentPanel.press(event.key);
+      else if (event.key.toLowerCase() === 't') this.openTalents(Object.keys(HERO_STYLE)[0]);
+    });
     keyboard?.on('keydown-C', () => this.continueGame());
     MAP_KEYS.slice(0, MAPS.length).forEach((key, index) => {
       keyboard?.on(`keydown-${key}`, () => this.openMap(this.cards[index], true));
@@ -325,7 +345,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private continueGame(): void {
-    if (this.continuing) this.scene.start('game', { resume: this.continuing });
+    if (this.continuing && !this.talentPanel) this.scene.start('game', { resume: this.continuing });
   }
 
   /** Left out where the browser cannot go full screen, as on an iPhone. */
@@ -367,6 +387,7 @@ export class MenuScene extends Phaser.Scene {
     if (ticket) {
       const link = await rejoinGame(server, ticket);
       if (link && this.scene.isActive()) {
+        this.talentPanel = null;
         this.scene.start('game', { coop: link });
         return;
       }
@@ -654,7 +675,7 @@ export class MenuScene extends Phaser.Scene {
 
   /** Moves the window by `step` maps, if there are maps that way. */
   private slideMaps(step: number): void {
-    if (this.keptFirst === null) return;
+    if (this.keptFirst === null || this.talentPanel) return;
     const first = this.clampFirst(this.keptFirst + step);
     if (first === this.keptFirst) return;
     this.keptFirst = first;
@@ -767,7 +788,7 @@ export class MenuScene extends Phaser.Scene {
    * showing it for when the player comes back.
    */
   private openMap(card: MapCard | undefined, fromKey = false): void {
-    if (!card?.unlocked || (!fromKey && !card.visible)) return;
+    if (!card?.unlocked || (!fromKey && !card.visible) || this.talentPanel) return;
     if (fromKey && !card.visible) this.keptFirst = this.firstShowing(this.cards.indexOf(card));
     this.scene.start('game', {
       mapId: card.mapId,
@@ -786,12 +807,17 @@ export class MenuScene extends Phaser.Scene {
 
     this.heroTiles = heroTypes.map((heroType, index) => {
       const centerX = left + index * (HERO_WIDTH + HERO_GAP) + HERO_WIDTH / 2;
+      const y = HERO_TOP + HERO_HEIGHT - 24;
+      const cost = nextRankCost(progress, heroType);
+      const right = centerX + HERO_BUTTONS_WIDTH / 2;
+      const talentsX = cost === null ? centerX : right - TALENTS_BUTTON_WIDTH / 2;
       const tile: HeroTile = {
         heroType,
         rank: heroRank(progress, heroType),
-        cost: nextRankCost(progress, heroType),
-        x: centerX,
-        y: HERO_TOP + HERO_HEIGHT - 26,
+        cost,
+        x: cost === null ? centerX : centerX - (TALENTS_BUTTON_WIDTH + HERO_BUTTONS_GAP) / 2,
+        y,
+        talents: { state: talentStatus(progress, heroType).state, x: talentsX, y },
       };
       this.drawHeroTile(tile, centerX, progress);
       return tile;
@@ -807,17 +833,17 @@ export class MenuScene extends Phaser.Scene {
     const name = this.label(centerX, HERO_TOP + 16, style.name, 15, '#f4f1e8', true);
     // Standing on its feet, so the taller heroes grow upwards and stay inside the panel.
     this.add
-      .sprite(centerX - 66, HERO_TOP + 100, style.sprite, 0)
+      .sprite(centerX - 66, HERO_TOP + 98, style.sprite, 0)
       .setOrigin(0.5, 1)
       .setScale(3)
       .play(idleAnimation(style.sprite));
     const column = centerX - 34;
     const role = this.add
-      .text(column, HERO_TOP + 32, style.role, { fontFamily: FONT, fontSize: '14px', color: '#dfe8d5' })
+      .text(column, HERO_TOP + 27, style.role, { fontFamily: FONT, fontSize: '14px', color: '#dfe8d5' })
       .setOrigin(0, 0);
     const pips = '●'.repeat(tile.rank) + '○'.repeat(MAX_HERO_RANK - tile.rank);
     const rank = this.add
-      .text(column, HERO_TOP + 52, `Rango ${pips}`, {
+      .text(column, HERO_TOP + 43, `Rango ${pips}`, {
         fontFamily: FONT,
         fontSize: '14px',
         color: '#ffe066',
@@ -830,24 +856,59 @@ export class MenuScene extends Phaser.Scene {
         ? 'Sin mejoras todavía'
         : `+${percent(RANK_BONUS.damage)} % daño y vida\n−${percent(RANK_BONUS.cooldown)} % recarga`;
     const effectText = this.add
-      .text(column, HERO_TOP + 72, effect, {
+      .text(column, HERO_TOP + 60, effect, {
         fontFamily: FONT,
         fontSize: '13px',
         color: '#a9b3a0',
       })
       .setOrigin(0, 0);
-    this.heroCardParts.push({ heroType: tile.heroType, panel, texts: [name, role, rank, effectText] });
+    const talents = talentStatus(progress, tile.heroType);
+    const talentLine = this.add
+      .text(column, HERO_TOP + 91, talents.line, {
+        fontFamily: FONT,
+        fontSize: '13px',
+        color: talents.state === 'chosen' ? '#ffe066' : '#a9b3a0',
+      })
+      .setOrigin(0, 0);
+    this.heroCardParts.push({ heroType: tile.heroType, panel, texts: [name, role, rank, effectText, talentLine] });
+    this.drawTalentsButton(tile, talents.button);
+    // At the top rank there is nothing left to buy: the talents take the whole row.
+    if (tile.cost === null) return;
 
-    const affordable = tile.cost !== null && tile.cost <= this.available;
-    const frame = this.panel(tile.x, tile.y, HERO_WIDTH - 24, 30, affordable);
+    const affordable = tile.cost <= this.available;
+    const frame = this.panel(tile.x, tile.y, HERO_BUTTONS_WIDTH - TALENTS_BUTTON_WIDTH - HERO_BUTTONS_GAP, 34, affordable);
     if (affordable) {
       this.clickable(frame, () => {
         saveProgress(buyHeroRank(progress, tile.heroType));
         this.scene.restart();
       });
     }
-    const text = tile.cost === null ? 'Rango máximo' : `Mejorar · ${tile.cost} ★`;
-    this.label(tile.x, tile.y, text, 14, affordable ? '#ffe066' : '#a9b3a0', true);
+    this.label(tile.x, tile.y, `Mejorar · ${tile.cost} ★`, 13, affordable ? '#ffe066' : '#a9b3a0', true);
+  }
+
+  /** Bright when there is something to do in the talents: unlock them or pick one. */
+  private drawTalentsButton(tile: HeroTile, text: string): void {
+    const { state, x, y } = tile.talents;
+    const whole = tile.cost === null;
+    const inviting = state === 'unlock' || state === 'choose';
+    const frame = this.panel(x, y, whole ? HERO_BUTTONS_WIDTH : TALENTS_BUTTON_WIDTH, 34, inviting);
+    this.clickable(frame, () => this.openTalents(tile.heroType));
+    const color = inviting ? '#ffe066' : state === 'chosen' ? '#f4f1e8' : '#a9b3a0';
+    this.label(x, y, text, whole ? 14 : 12, color, true);
+  }
+
+  private openTalents(heroType: string): void {
+    if (this.talentPanel) return;
+    this.pressedCard = null;
+    this.talentPanel = new TalentPanel(this, heroType, {
+      load: loadProgress,
+      save: (progress) => saveProgress(progress),
+      onClose: (changed) => {
+        this.talentPanel = null;
+        // The stars left and the cards behind have changed with it.
+        if (changed) this.scene.restart();
+      },
+    });
   }
 
   /** For the browser tests: where the title, the buttons beside it and the hero cards' texts are drawn. */

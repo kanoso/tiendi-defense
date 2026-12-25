@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { EnemyType } from '../core/simulation';
 import { drawDisc } from './disc';
 import { CURSE_COLOR, HEAL_COLOR } from './styles';
+import { drawThorns } from './talentLooks';
 import { deathPose, type FallPose, type Tint } from './unitMotion';
 
 // How the enemies with traits of their own look: a shaman's heal, a skeleton
@@ -68,13 +69,14 @@ export type EnemyEffectKind =
   | 'shieldPulse'
   | 'shieldBreak'
   | 'cursePulse'
-  | 'sandBurst';
+  | 'sandBurst'
+  | 'thorns';
 
 /**
  * A moment drawn on the map: a shaman's heal, a zombie bursting, a berserker
  * enraging, a necromancer raising a skeleton, a shield bearer shielding those
- * round him, a shield breaking, a witch casting her curse or a worm going
- * through the sand. Drawn only.
+ * round him, a shield breaking, a witch casting her curse, a worm going
+ * through the sand or a hero's thorns answering a blow. Drawn only.
  */
 export interface EnemyEffect {
   kind: EnemyEffectKind;
@@ -98,6 +100,7 @@ export const ENEMY_EFFECT_TICKS: Record<EnemyEffectKind, number> = {
   shieldBreak: 16,
   cursePulse: 36,
   sandBurst: 30,
+  thorns: 16,
 };
 
 /** The gold of a shield bearer's shields: the bubble, his pulse and a shield breaking. */
@@ -326,6 +329,10 @@ export function drawEnemyEffect(g: Phaser.GameObjects.Graphics, effect: EnemyEff
   const t = (tick - effect.startTick) / ENEMY_EFFECT_TICKS[effect.kind];
   if (t < 0 || t >= 1) return;
   const fade = 1 - t;
+  if (effect.kind === 'thorns') {
+    drawThorns(g, effect, effect.radius, t);
+    return;
+  }
   if (effect.kind === 'healPulse') {
     // A green ring grows from the shaman out to the edge of its reach.
     const radius = effect.radius * (0.25 + 0.75 * Math.sqrt(t));

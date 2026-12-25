@@ -16,6 +16,7 @@ import {
   isUnderground,
   marchBoosts,
   marchPace,
+  respawnTicksOf,
   step,
   STEP_MS,
   TICKS_PER_SECOND,
@@ -187,11 +188,12 @@ import {
   TOWER_FOOT,
   towerArt,
 } from '../entities/styles';
+import { drawBlessedGround } from '../entities/talentLooks';
 import { HeroCards } from '../ui/HeroCards';
 import { TowerMenu } from '../ui/TowerMenu';
-import { endlessBest, recordEndless, recordVictory, starsFor } from '../progress/progress';
+import { chosenTalents, endlessBest, recordEndless, recordVictory, starsFor } from '../progress/progress';
 import { loadMotion, loadProgress, saveMotion, saveProgress } from '../progress/storage';
-import { makeSavedGame, playerLevel, type SavedGame } from '../progress/savedGame';
+import { makeSavedGame, playerLevel, resumedState, type SavedGame } from '../progress/savedGame';
 import { dropSavedGame, keepSavedGame } from '../progress/savedGameSync';
 import { listen, soundEventsSince, type Heard } from '../ui/soundEvents';
 import { starRate, victoryTitle } from '../ui/victory';
@@ -576,8 +578,9 @@ export class GameScene extends Phaser.Scene {
     if (data?.mapId) this.map = findMap(data.mapId);
     if (data?.difficulty) this.difficulty = data.difficulty;
     if (data?.mode) this.mode = data.mode;
-    // The map as this player meets it: at the chosen difficulty, with their hero ranks.
-    this.level = playerLevel(this.map.id, this.difficulty, this.mode, loadProgress().heroRanks);
+    // The map as this player meets it: at the chosen difficulty, with their hero ranks and talents.
+    const progress = loadProgress();
+    this.level = playerLevel(this.map.id, this.difficulty, this.mode, progress.heroRanks, chosenTalents(progress));
   }
 
   preload(): void {
@@ -595,7 +598,7 @@ export class GameScene extends Phaser.Scene {
     // A game picked up where it was left, or a new one. "Play again" is always new.
     const resumed = this.resume !== null;
     this.game_ = this.resume
-      ? structuredClone(this.resume.state)
+      ? resumedState(this.resume, this.level)
       : createGame(this.level, this.coop?.session.start?.seed ?? Date.now());
     this.gameId = this.resume?.gameId ?? newGameId();
     this.resume = null;
@@ -1562,7 +1565,7 @@ export class GameScene extends Phaser.Scene {
         }
       } else {
         // A fallen hero goes down where it stood, then waits, faded, at its spawn point.
-        const fall = heroFallPose(this.level.heroRespawnTicks - hero.respawnTicks, view.body.flipX);
+        const fall = heroFallPose(respawnTicksOf(this.level) - hero.respawnTicks, view.body.flipX);
         if (fall) {
           at = view.downFrom;
           angle = fall.angle;
@@ -1704,6 +1707,7 @@ export class GameScene extends Phaser.Scene {
         view.knockAway = from && { x: at.x - from.x, y: at.y - from.y };
       }
       view.hits = trackHit(view.hits, enemy.hp, tick);
+      const attackBefore = view.attack.attackTick;
       view.attack = trackEnemyAttack(
         view.attack,
         enemy.blockedBy,
@@ -1711,6 +1715,9 @@ export class GameScene extends Phaser.Scene {
         type.attackIntervalTicks,
         tick,
       );
+      if (view.attack.attackTick !== null && view.attack.attackTick !== attackBefore) {
+        this.showThorns(view.attack.attackTick, enemy.blockedBy);
+      }
       // Extrapolate the pending fraction of a step so motion stays smooth.
       const stopped = enemy.stunTicks > 0 || enemy.blockedBy !== null;
       const lookAhead = stopped ? 0 : (enemy.speed * marchPace(level, enemy, boosts) * alpha * STEP_MS) / 1000;
@@ -2195,6 +2202,13 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /** Spikes out of the hero an enemy has just hit, if it has thorns. */
+  private showThorns(tick: number, heroId: number | null): void {
+    const hero = this.game_.heroes.find((candidate) => candidate.id === heroId);
+    if (!hero || !this.level.heroTypes[hero.type].thorns) return;
+    this.enemyEffects = addEnemyEffect(this.enemyEffects, { kind: 'thorns', x: hero.x, y: hero.y, radius: HERO_RADIUS, startTick: tick });
+  }
+
   private drawBursts(): void {
     this.burstLayer.clear();
     drawSplashRings(this.burstLayer, {
@@ -2202,6 +2216,7 @@ export class GameScene extends Phaser.Scene {
       level: this.level,
       spriteTowerShots: this.spriteTowerShots,
     });
+    drawBlessedGround(this.burstLayer, this.game_, this.level, TOWER_FOOT);
     for (const effect of this.enemyEffects) {
       if (isGroundEffect(effect.kind)) drawEnemyEffect(this.burstLayer, effect, this.game_.tick);
     }

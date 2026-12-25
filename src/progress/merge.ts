@@ -1,9 +1,10 @@
 import type { DifficultyId } from '../data/difficulty';
-import { availableStars, emptyProgress, type EndlessRecord, type Progress } from './progress';
+import { availableStars, emptyProgress, withPaidTalents, type EndlessRecord, type HeroTalent, type Progress } from './progress';
 
 // Joining the progress of two devices that share a player code. Earned things
 // (stars, records) keep the best of each; ranks are bought with stars, so they
-// are only joined if the joined stars pay for them.
+// are only joined if the joined stars pay for them. Talents come after the
+// ranks: the later pick of each hero, and the latest ones if not all are paid.
 
 export function mergeProgress(a: Progress, b: Progress): Progress {
   const merged = emptyProgress();
@@ -20,7 +21,22 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     // which the joined stars always cover, since they are at least that side's.
     merged.heroRanks = { ...moreInvested(a, b).heroRanks };
   }
+  return withPaidTalents(merged, laterTalents(a.heroTalents, b.heroTalents));
+}
+
+function laterTalents(a: Progress['heroTalents'], b: Progress['heroTalents']): Progress['heroTalents'] {
+  const merged = { ...a };
+  for (const [heroType, talent] of Object.entries(b)) {
+    merged[heroType] = Object.hasOwn(a, heroType) ? laterTalent(a[heroType], talent) : talent;
+  }
   return merged;
+}
+
+/** The pick made last. On a tie one that was made over none, and then always the same one. */
+function laterTalent(x: HeroTalent, y: HeroTalent): HeroTalent {
+  if (x.at !== y.at) return x.at > y.at ? x : y;
+  if (x.chosen === null || y.chosen === null) return x.chosen === null ? y : x;
+  return x.chosen <= y.chosen ? x : y;
 }
 
 /** Whether two progresses hold the same things, whatever order they were saved in. */
@@ -56,7 +72,8 @@ function moreInvested(a: Progress, b: Progress): Progress {
   const spentA = spent(a);
   const spentB = spent(b);
   if (spentA !== spentB) return spentA > spentB ? a : b;
-  return canonical({ ...a, stars: {}, endless: {} }) <= canonical({ ...b, stars: {}, endless: {} }) ? a : b;
+  const ranksOf = (side: Progress): string => canonical({ ...emptyProgress(), heroRanks: side.heroRanks });
+  return ranksOf(a) <= ranksOf(b) ? a : b;
 }
 
 function spent(progress: Progress): number {

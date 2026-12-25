@@ -1,4 +1,5 @@
 import { DIFFICULTY_IDS, type DifficultyId } from '../data/difficulty';
+import { findTalent, TALENTS } from '../data/talents';
 
 // What the player keeps between games. Pure data and rules; the browser storage
 // lives in `storage.ts`.
@@ -9,14 +10,29 @@ const MAX_STARS = 3;
 /** Highest permanent rank a hero can reach. Rank n costs n stars. */
 export const MAX_HERO_RANK = 3;
 
+/** Stars it takes to unlock the talents of a hero at the top rank, once for both. */
+export const TALENT_COST = 6;
+
+/** The latest time a pick may say it was made: the last a date can hold. */
+export const MAX_TALENT_TIME = 8_640_000_000_000_000;
+
 export interface Progress {
   version: number;
   /** Best stars earned on each map, by map id and then by difficulty. */
   stars: Record<string, Partial<Record<DifficultyId, number>>>;
   /** Permanent rank bought for each hero type. A hero without an entry has none. */
   heroRanks: Record<string, number>;
+  /** The talents of each hero type that unlocked them. One without an entry has not. */
+  heroTalents: Record<string, HeroTalent>;
   /** Best endless game on each map, by map id and then by difficulty. */
   endless: Record<string, Partial<Record<DifficultyId, EndlessRecord>>>;
+}
+
+export interface HeroTalent {
+  /** Id of the one picked (see `TALENTS`), or null until the player does. */
+  chosen: string | null;
+  /** When that was, in ms: between two devices, the later pick is the one kept. */
+  at: number;
 }
 
 export interface EndlessRecord {
@@ -26,7 +42,7 @@ export interface EndlessRecord {
 }
 
 export function emptyProgress(): Progress {
-  return { version: VERSION, stars: {}, heroRanks: {}, endless: {} };
+  return { version: VERSION, stars: {}, heroRanks: {}, heroTalents: {}, endless: {} };
 }
 
 /** Stars for a victory: three for a near-perfect defence, two for keeping half, one otherwise. */
@@ -93,10 +109,11 @@ function costOfRank(rank: number): number {
 }
 
 function spentStars(progress: Progress): number {
-  return Object.values(progress.heroRanks).reduce((sum, rank) => sum + costOfRank(rank), 0);
+  const onRanks = Object.values(progress.heroRanks).reduce((sum, rank) => sum + costOfRank(rank), 0);
+  return onRanks + Object.keys(progress.heroTalents).length * TALENT_COST;
 }
 
-/** Stars earned and not yet spent on hero ranks. */
+/** Stars earned and not yet spent on hero ranks and talents. */
 export function availableStars(progress: Progress): number {
   return totalStars(progress) - spentStars(progress);
 }
@@ -115,6 +132,51 @@ export function buyHeroRank(progress: Progress, heroType: string): Progress {
     ...progress,
     heroRanks: { ...progress.heroRanks, [heroType]: heroRank(progress, heroType) + 1 },
   };
+}
+
+// --- hero talents --------------------------------------------------------
+
+/** The hero's talents, or null while they are locked. */
+export function heroTalent(progress: Progress, heroType: string): HeroTalent | null {
+  return Object.hasOwn(progress.heroTalents, heroType) ? progress.heroTalents[heroType] : null;
+}
+
+/** The talent each hero plays with, by hero type. Those without one are missing. */
+export function chosenTalents(progress: Progress): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(progress.heroTalents).flatMap(([heroType, { chosen }]) => (chosen === null ? [] : [[heroType, chosen]])),
+  );
+}
+
+/** Returns the progress after paying for the hero's two talents, or unchanged if that cannot be done. */
+export function unlockTalents(progress: Progress, heroType: string, now: number): Progress {
+  if (!Object.hasOwn(TALENTS, heroType) || heroTalent(progress, heroType)) return progress;
+  if (heroRank(progress, heroType) < MAX_HERO_RANK || availableStars(progress) < TALENT_COST) return progress;
+  return withTalent(progress, heroType, { chosen: null, at: now });
+}
+
+/** Returns the progress after picking one of the hero's unlocked talents, for free, or unchanged if it cannot be. */
+export function chooseTalent(progress: Progress, heroType: string, id: string, now: number): Progress {
+  const current = heroTalent(progress, heroType);
+  if (!current || current.chosen === id || !findTalent(heroType, id)) return progress;
+  // Always later than the pick it replaces, whatever the clock of this device says.
+  return withTalent(progress, heroType, { chosen: id, at: Math.min(MAX_TALENT_TIME, Math.max(now, current.at + 1)) });
+}
+
+function withTalent(progress: Progress, heroType: string, talent: HeroTalent): Progress {
+  return { ...progress, heroTalents: { ...progress.heroTalents, [heroType]: talent } };
+}
+
+/**
+ * The progress with those talents that its ranks allow and its stars still pay
+ * for, the latest first (by hero on a tie). Ranks are never given up for them.
+ */
+export function withPaidTalents(progress: Progress, talents: Readonly<Record<string, HeroTalent>>): Progress {
+  const latestFirst = Object.keys(talents)
+    .filter((heroType) => heroRank(progress, heroType) >= MAX_HERO_RANK)
+    .sort((a, b) => talents[b].at - talents[a].at || (a < b ? -1 : 1));
+  const paid = latestFirst.slice(0, Math.max(0, Math.floor(availableStars({ ...progress, heroTalents: {} }) / TALENT_COST)));
+  return { ...progress, heroTalents: Object.fromEntries(paid.map((heroType) => [heroType, talents[heroType]])) };
 }
 
 // --- endless mode --------------------------------------------------------
@@ -205,7 +267,21 @@ export function parseProgress(saved: string | null): Progress {
   }
   // Ranks the stars cannot pay for mean the save was tampered with or damaged.
   if (availableStars(progress) < 0) progress.heroRanks = {};
-  return progress;
+  return withPaidTalents(progress, parseTalents(data.heroTalents));
+}
+
+/** The talents a save lists that exist. Saves from before them, or from a version that does not know them, have none. */
+function parseTalents(raw: unknown): Record<string, HeroTalent> {
+  const talents: Record<string, HeroTalent> = {};
+  if (!isRecord(raw)) return talents;
+  for (const heroType of Object.keys(TALENTS)) {
+    const talent = Object.hasOwn(raw, heroType) ? raw[heroType] : null;
+    if (!isRecord(talent)) continue;
+    const { chosen, at } = talent;
+    if (chosen !== null && (typeof chosen !== 'string' || !findTalent(heroType, chosen))) continue;
+    talents[heroType] = { chosen, at: isWholeNumberIn(at, 0, MAX_TALENT_TIME) ? at : 0 };
+  }
+  return talents;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

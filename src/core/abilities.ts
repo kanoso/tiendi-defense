@@ -1,4 +1,4 @@
-import { canReach, dealDamage, stun } from './combat';
+import { canReach, dealDamage, ignite, stun } from './combat';
 import { length } from './path';
 import { clamp, enemyPosition, heroMaxHp, heroPower, isAlive } from './queries';
 import type { GameState, Hero, Level } from './types';
@@ -37,6 +37,7 @@ export function castAbility(
       ...ability.zone,
       // The caster's level is baked in, so the zone keeps its strength if he falls.
       damage: ability.zone.damage * power,
+      ...(ability.zone.burn && { burn: { ...ability.zone.burn, damage: ability.zone.burn.damage * power } }),
       x: centerX,
       y: centerY,
       radius: ability.radius,
@@ -59,8 +60,8 @@ export function castAbility(
 }
 
 /**
- * Zones slow the enemies inside all the time and, on every pulse, hurt them and
- * heal the heroes inside. They vanish when their time runs out.
+ * Zones slow the enemies inside all the time and, on every pulse, hurt them or
+ * set them on fire and heal the heroes inside. They vanish when their time runs out.
  */
 export function updateZones(game: GameState, level: Level): void {
   for (const zone of game.zones) {
@@ -77,6 +78,7 @@ export function updateZones(game: GameState, level: Level): void {
         enemy.slowFactor = zone.slowFactor;
       }
       if (pulsing && zone.damage > 0) dealDamage(level, enemy, zone.damage, zone.damageType);
+      if (pulsing && zone.burn) ignite(enemy, zone.burn);
     }
 
     if (pulsing && zone.healAmount > 0) {
