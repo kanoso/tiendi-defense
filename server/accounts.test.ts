@@ -1,7 +1,8 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { MAP_IDS } from '../src/data/maps';
 import { emptyProgress, recordVictory, type Progress } from '../src/progress/progress';
 import { normalizeCode, newPlayerCode } from './accounts';
 import { createGameServer, type GameServer } from './gameServer';
@@ -109,6 +110,63 @@ describe('keeping progress with a code', () => {
     const code = await createAccount({ ...emptyProgress(), stars: { meadow: { normal: 99 } } } as Progress);
     const body = (await (await api('/api/progress', { code })).json()) as { progress: Progress };
     expect(body.progress.stars).toEqual({});
+  });
+
+  it('drops stars and records on maps that do not exist, when making an account and when saving to it', async () => {
+    await start();
+    const invented: Progress = {
+      ...won('meadow', 2),
+      stars: { meadow: { normal: 2 }, 'made-up': { easy: 3, normal: 3, hard: 3 } },
+      endless: { meadow: { normal: { score: 10, wave: 2 } }, 'made-up': { normal: { score: 999, wave: 99 } } },
+    };
+    const code = await createAccount(invented);
+    for (const init of [{ code }, { code, method: 'PUT', body: { progress: invented } }, { code }]) {
+      const { progress } = (await (await api('/api/progress', init)).json()) as { progress: Progress };
+      expect(progress.stars).toEqual({ meadow: { normal: 2 } });
+      expect(progress.endless).toEqual({ meadow: { normal: { score: 10, wave: 2 } } });
+    }
+  });
+
+  it('does not take hero ranks paid for with stars from maps that do not exist', async () => {
+    await start();
+    const code = await createAccount(won('meadow', 1));
+    const progress = { ...won('made-up', 3), heroRanks: { warrior: 2 } };
+    const body = (await (await api('/api/progress', { method: 'PUT', code, body: { progress } })).json()) as { progress: Progress };
+    expect(body.progress.heroRanks).toEqual({});
+    expect(body.progress.stars).toEqual({ meadow: { normal: 1 } });
+  });
+
+  it.each(['__proto__', 'constructor', 'toString'])('takes no stars from a map called %s, in either version of a save', async (name) => {
+    await start();
+    // Parsed, as a request is: written as a literal, `__proto__` would not be a key.
+    const current = JSON.parse(`{"version":2,"stars":{"${name}":{"hard":3},"meadow":{"normal":1}},"heroRanks":{"warrior":2}}`);
+    const first = JSON.parse(`{"version":1,"stars":{"${name}":3,"meadow":1}}`);
+    for (const progress of [current, first]) {
+      const code = await createAccount(progress as Progress);
+      const body = (await (await api('/api/progress', { code })).json()) as { progress: Progress };
+      expect(body.progress.stars).toEqual({ meadow: { normal: 1 } });
+      expect(body.progress.heroRanks).toEqual({});
+    }
+  });
+
+  it('takes stars from every map of the campaign', async () => {
+    await start();
+    const all = MAP_IDS.reduce((progress, id) => recordVictory(progress, id, 'hard', 3), emptyProgress());
+    const code = await createAccount(all);
+    const body = (await (await api('/api/progress', { code })).json()) as { progress: Progress };
+    expect(body.progress.stars).toEqual(all.stars);
+  });
+
+  it('keeps what an account already holds on a map this version does not know, left by a newer one', async () => {
+    await start();
+    const code = await createAccount(won('meadow', 1));
+    const [name] = (await readdir(dataDir)).filter((file) => file.endsWith('.json'));
+    const later = won('map-of-a-later-version', 3);
+    await writeFile(path.join(dataDir, name), JSON.stringify({ progress: later, updatedAt: '' }));
+    const body = (await (
+      await api('/api/progress', { method: 'PUT', code, body: { progress: won('canyon', 2) } })
+    ).json()) as { progress: Progress };
+    expect(body.progress.stars).toEqual({ ...later.stars, canyon: { normal: 2 } });
   });
 
   it('refuses a body that is not a progress, or far too big', async () => {
