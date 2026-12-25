@@ -603,7 +603,7 @@ const towerTypes: Record<string, TowerType> = {
         { cost: 300, damage: 19, range: 125, splashRadius: 50, attackIntervalTicks: 40, burn: { damage: 12, durationTicks: 150 } },
         { cost: 470, damage: 27, range: 135, splashRadius: 60, attackIntervalTicks: 36, burn: { damage: 18, durationTicks: 150 } },
       ]),
-      branch('brea', 'Brea', 'Arde el doble y frena al que quema', { damageType: 'magic' }, [
+      branch('brea', 'Brea', 'El fuego dura el doble y frena a quien prende', { damageType: 'magic' }, [
         { cost: 280, damage: 26, range: 135, slowFactor: 0.6, slowTicks: 120, attackIntervalTicks: 45, burn: { damage: 15, durationTicks: 360 } },
         { cost: 440, damage: 40, range: 150, slowFactor: 0.5, slowTicks: 150, attackIntervalTicks: 40, burn: { damage: 22, durationTicks: 360 } },
       ]),

@@ -170,8 +170,16 @@ export const VIEW_AID_NEST_COLOR = 0xff9a3c;
 /** How an enemy frozen by an ice tower is coloured. */
 export const FROZEN_TINT = 0x7fd4ff;
 
+export interface BranchStyle {
+  color: number;
+  /** Its fire is burning tar, darker and thick with smoke. */
+  tar?: boolean;
+  /** Its blows on the ground shake the screen harder. */
+  heavy?: boolean;
+}
+
 /** The colour that marks a tower specialized into each branch: its badge and its banner (tools/tower-art.py). */
-export const BRANCH_STYLE: Record<string, { color: number }> = {
+export const BRANCH_STYLE: Record<string, BranchStyle> = {
   ballesta: { color: 0xf0c060 },
   lluvia: { color: 0x9be36b },
   mortero: { color: 0xe08a4a },
@@ -181,9 +189,9 @@ export const BRANCH_STYLE: Record<string, { color: number }> = {
   rayo: { color: 0xc9a6ff },
   desintegrar: { color: 0xff7ad9 },
   lanzallamas: { color: 0xff8a1f },
-  brea: { color: 0x6a5580 },
+  brea: { color: 0x6a5580, tar: true },
   terremoto: { color: 0xb07a40 },
-  martillo: { color: 0x8fb0c8 },
+  martillo: { color: 0x8fb0c8, heavy: true },
 };
 
 /** What each kind of tower is called on screen. Each also has art of its own (see `towerArt`). */

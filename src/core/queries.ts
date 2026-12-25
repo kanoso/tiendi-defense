@@ -78,6 +78,11 @@ export function marchBoosts(game: GameState, level: Level): Map<number, number> 
   return boosts;
 }
 
+/** How much faster than its own speed an enemy walks before any slow, with the boost of the drums it hears (see `marchBoosts`). */
+export function marchPace(level: Level, enemy: Enemy, boosts: ReadonlyMap<number, number>): number {
+  return enemyPace(level, enemy) * (1 + (boosts.get(enemy.id) ?? 0));
+}
+
 /**
  * The fastest an enemy can walk, in px a second: its own speed, or for one that
  * enrages the speed it reaches near death, quickened by the boost of the drums
@@ -170,6 +175,11 @@ export function nestsOf(level: Level): Nest[] {
 
 export function shrinesOf(level: Level): Shrine[] {
   return (level.structures ?? []).filter((structure): structure is Shrine => structure.kind === 'shrine');
+}
+
+/** Whether a living hero stands within that shrine's reach, its edge included. */
+export function isAtShrine(shrine: Shrine, hero: Hero): boolean {
+  return isAlive(hero) && length(hero.x - shrine.x, hero.y - shrine.y) <= shrine.radius;
 }
 
 /** Whether that nest has not been destroyed yet. */

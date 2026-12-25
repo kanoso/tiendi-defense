@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
-import { isAlive, nestsOf, shrinesOf, type GameState, type Level, type Nest, type Shrine } from '../core/simulation';
+import { isAtShrine, nestsOf, shrinesOf, type GameState, type Level, type Nest, type Shrine } from '../core/simulation';
 import { DESERT_SCENERY, WITHERED_SCENERY } from './boardTheme';
-import { nestLook, shrineLook, shrinePulse, type ShrineLook } from './structureLooks';
+import { drawHealthBar } from './healthBar';
+import { nestLook, shrinePulse } from './structureLooks';
 import { HEAL_COLOR } from './styles';
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -18,6 +19,9 @@ const NEST_EYE = 0xffc23c;
 const EGG = 0xe9e2a8;
 const EGG_SHADE = 0xb0a35c;
 const NEST_BAR = 0xff8a3c;
+/** Half as wide as its bar, and how high over its middle its spikes reach. */
+const NEST_RADIUS = 24;
+const NEST_TOP = 37;
 
 /**
  * A map's own buildings: its shrines, which pulse while a hero heals at them,
@@ -31,14 +35,10 @@ export class Structures {
   private readonly nestViews: { graphics: Graphics; standing: boolean | null }[];
   private readonly glow: Graphics | null = null;
 
-  constructor(
-    scene: Phaser.Scene,
-    level: Level,
-    mapId: string,
-  ) {
+  constructor(scene: Phaser.Scene, level: Level) {
     this.shrines = shrinesOf(level);
     this.nests = nestsOf(level);
-    for (const shrine of this.shrines) drawShrine(scene.add.graphics().setDepth(BUILDING_DEPTH), shrine, shrineLook(mapId));
+    for (const shrine of this.shrines) drawShrine(scene.add.graphics().setDepth(BUILDING_DEPTH), shrine);
     this.nestViews = this.nests.map(() => ({ graphics: scene.add.graphics().setDepth(BUILDING_DEPTH), standing: null }));
     if (level.structures) this.glow = scene.add.graphics().setDepth(GLOW_DEPTH);
   }
@@ -48,9 +48,7 @@ export class Structures {
     if (!g) return;
     g.clear();
     for (const shrine of this.shrines) {
-      const visited = game.heroes.some(
-        (hero) => isAlive(hero) && Math.hypot(hero.x - shrine.x, hero.y - shrine.y) <= shrine.radius,
-      );
+      const visited = game.heroes.some((hero) => isAtShrine(shrine, hero));
       // Its reach is always faintly marked; it glows with every beat while someone is in it.
       g.lineStyle(2, HEAL_COLOR, visited ? 0.55 : 0.25);
       g.strokeCircle(shrine.x, shrine.y, shrine.radius);
@@ -75,12 +73,7 @@ export class Structures {
         g.fillCircle(nest.x - 5, nest.y - 5, 2.5);
         g.fillCircle(nest.x + 5, nest.y - 5, 2.5);
       }
-      if (look.health !== null) {
-        g.fillStyle(0x1b1b1b, 0.85);
-        g.fillRect(nest.x - 27, nest.y - 47, 54, 7);
-        g.fillStyle(NEST_BAR, 1);
-        g.fillRect(nest.x - 26, nest.y - 46, 52 * look.health, 5);
-      }
+      if (look.health !== null) drawHealthBar(g, nest, NEST_RADIUS, NEST_TOP, look.health, NEST_BAR);
     });
   }
 
@@ -93,7 +86,7 @@ export class Structures {
   }
 }
 
-function drawShrine(g: Graphics, { x, y }: Shrine, look: ShrineLook): void {
+function drawShrine(g: Graphics, { x, y, look }: Shrine): void {
   if (look === 'oasis') drawOasis(g, x, y);
   else drawStoneCircle(g, x, y);
 }

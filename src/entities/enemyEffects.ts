@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { EnemyType } from '../core/simulation';
+import { drawDisc } from './disc';
 import { CURSE_COLOR, HEAL_COLOR } from './styles';
 import { deathPose, type FallPose, type Tint } from './unitMotion';
 
@@ -240,24 +241,24 @@ export function drawWorm(
   for (let i = body.length - 1; i >= 0; i--) {
     const size = radius * (0.92 - (i / body.length) * 0.5);
     g.fillStyle(WORM_EDGE, 1);
-    g.fillCircle(body[i].x, body[i].y, size + 1.5);
+    drawDisc(g, body[i].x, body[i].y, size + 1.5);
     g.fillStyle(flash ? 0xffffff : WORM_SKIN, 1);
-    g.fillCircle(body[i].x, body[i].y, size);
+    drawDisc(g, body[i].x, body[i].y, size);
     g.fillStyle(flash ? 0xffffff : WORM_BELLY, 1);
-    g.fillEllipse(body[i].x, body[i].y - size * 0.35, size * 1.2, size * 0.6);
+    g.fillEllipse(body[i].x, body[i].y - size * 0.35, size * 1.2, size * 0.6, 10);
   }
   g.fillStyle(WORM_EDGE, 1);
-  g.fillCircle(head.x, head.y, radius + 2);
+  drawDisc(g, head.x, head.y, radius + 2);
   g.fillStyle(flash ? 0xffffff : WORM_SKIN, 1);
-  g.fillCircle(head.x, head.y, radius);
+  drawDisc(g, head.x, head.y, radius);
   // A round mouth full of teeth at the front.
   const mouth = { x: head.x + Math.cos(facing) * radius * 0.35, y: head.y + Math.sin(facing) * radius * 0.35 };
   g.fillStyle(WORM_MOUTH, 1);
-  g.fillCircle(mouth.x, mouth.y, radius * 0.6);
+  drawDisc(g, mouth.x, mouth.y, radius * 0.6);
   g.fillStyle(0xfff4dc, 1);
   for (let tooth = 0; tooth < 8; tooth++) {
     const angle = (tooth / 8) * Math.PI * 2;
-    g.fillCircle(mouth.x + Math.cos(angle) * radius * 0.48, mouth.y + Math.sin(angle) * radius * 0.48, radius * 0.12);
+    drawDisc(g, mouth.x + Math.cos(angle) * radius * 0.48, mouth.y + Math.sin(angle) * radius * 0.48, radius * 0.12, 6);
   }
 }
 
@@ -271,14 +272,14 @@ export function drawMound(
   for (let i = body.length - 1; i >= 0; i--) {
     const fade = 1 - i / (body.length + 1);
     g.fillStyle(SAND_SHADE, 0.55 * fade);
-    g.fillEllipse(body[i].x, body[i].y + 5, radius * 1.7 * fade, radius * 0.8 * fade);
+    g.fillEllipse(body[i].x, body[i].y + 5, radius * 1.7 * fade, radius * 0.8 * fade, 10);
   }
   g.fillStyle(WORM_EDGE, 0.75);
-  g.fillEllipse(head.x, head.y + 7, radius * 3.3, radius * 1.8);
+  g.fillEllipse(head.x, head.y + 7, radius * 3.3, radius * 1.8, 18);
   g.fillStyle(SAND_SHADE, 1);
-  g.fillEllipse(head.x, head.y + 4, radius * 3, radius * 1.7);
+  g.fillEllipse(head.x, head.y + 4, radius * 3, radius * 1.7, 18);
   g.fillStyle(SAND_COLOR, 1);
-  g.fillEllipse(head.x - 2, head.y + 1, radius * 2.3, radius * 1.1);
+  g.fillEllipse(head.x - 2, head.y + 1, radius * 2.3, radius * 1.1, 14);
   g.lineStyle(2, WORM_EDGE, 0.8);
   g.lineBetween(head.x - radius * 0.6, head.y + 4, head.x - radius * 0.1, head.y + 1);
   g.lineBetween(head.x - radius * 0.1, head.y + 1, head.x + radius * 0.5, head.y + 5);
@@ -287,6 +288,7 @@ export function drawMound(
 const DRUM_COLOR = 0xff9d3c;
 const DRUM_SKIN = 0xf4e2bc;
 const DRUM_WOOD = 0x8a3f28;
+const DRUM_EDGE = 0x3a1418;
 
 /**
  * The drum a drummer carries in front of him, at (`x`, `y`), and the ring its
@@ -306,11 +308,11 @@ export function drawDrum(
     g.strokeCircle(x, y, reach * (0.2 + 0.8 * beat));
   }
   const thump = beating ? Math.max(0, 1 - beat * 4) * 2 : 0;
-  g.fillStyle(WORM_MOUTH, 1);
+  g.fillStyle(DRUM_EDGE, 1);
   g.fillRect(x - 10, y + 3, 20, 11);
   g.fillStyle(DRUM_WOOD, 1);
   g.fillRect(x - 9, y + 4, 18, 9);
-  g.fillStyle(WORM_MOUTH, 1);
+  g.fillStyle(DRUM_EDGE, 1);
   g.fillEllipse(x, y + 3, 22 + thump, 9 + thump);
   g.fillStyle(DRUM_SKIN, 1);
   g.fillEllipse(x, y + 3, 19 + thump, 7 + thump);

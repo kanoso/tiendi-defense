@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -50,6 +50,78 @@ async function stored(): Promise<SavedGame | null> {
   expect(response.status).toBe(200);
   return ((await response.json()) as { savedGame: SavedGame | null }).savedGame;
 }
+
+const HOUR_MS = 60 * 60_000;
+/** A moment that many hours ago. */
+const hoursAgo = (hours: number): string => new Date(Date.now() - hours * HOUR_MS).toISOString();
+
+const put = (game: SavedGame): Promise<Response> => api('/api/saved-game', { method: 'PUT', auth: code, body: { savedGame: game } });
+
+/** The one file the account's saved game is kept in. */
+async function storedFile(): Promise<string> {
+  const files = await readdir(path.join(dataDir, 'saved'));
+  expect(files).toHaveLength(1);
+  return path.join(dataDir, 'saved', files[0]);
+}
+
+/** Leaves `text` where the account's saved game is kept, as another version of the server could have. */
+async function leaveStored(text: string): Promise<string> {
+  expect((await put(savedAt(hoursAgo(100), 'any'))).status).toBe(200);
+  const file = await storedFile();
+  await writeFile(file, text);
+  return file;
+}
+
+describe('a stored game this version cannot read', () => {
+  const ofLaterVersion = (when: string) => JSON.stringify({ ...savedAt(when, 'later'), mapId: 'a_map_of_tomorrow' });
+
+  it('is not replaced by a game saved before it, and nobody is told theirs was kept', async () => {
+    const text = ofLaterVersion(hoursAgo(1));
+    const file = await leaveStored(text);
+    const response = await put(savedAt(hoursAgo(2), 'old'));
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as { savedGame: SavedGame | null }).savedGame).toBeNull();
+    expect(await readFile(file, 'utf8')).toBe(text);
+    expect(await stored()).toBeNull();
+  });
+
+  it('gives way to a game saved after it', async () => {
+    await leaveStored(ofLaterVersion(hoursAgo(2)));
+    const response = await put(savedAt(hoursAgo(1), 'new'));
+    expect(((await response.json()) as { savedGame: SavedGame }).savedGame.gameId).toBe('new');
+    expect((await stored())?.gameId).toBe('new');
+  });
+
+  it('is cleared once that game ends, and by no other', async () => {
+    const file = await leaveStored(ofLaterVersion(hoursAgo(1)));
+    await api('/api/saved-game?gameId=other', { method: 'DELETE', auth: code });
+    expect(await readFile(file, 'utf8')).toContain('a_map_of_tomorrow');
+    expect((await api('/api/saved-game?gameId=later', { method: 'DELETE', auth: code })).status).toBe(204);
+    expect(await readdir(path.dirname(file))).toEqual([]);
+    // With it gone, an older game is welcome again.
+    await put(savedAt(hoursAgo(5), 'old'));
+    expect((await stored())?.gameId).toBe('old');
+  });
+
+  it.each([
+    ['cut short', '{"version":1,"savedAt":"20'],
+    ['empty', ''],
+    ['null', 'null'],
+    ['a list', '[1,2]'],
+    ['a word', '"game"'],
+    ['without a date', '{"version":9,"gameId":"x"}'],
+    ['with a date that is no date', '{"version":9,"savedAt":"yesterday"}'],
+    ['with a date that is no text', '{"version":9,"savedAt":{"a":1}}'],
+    // No clock is that far ahead: believing it would lock the account's save for good.
+    ['from the far future', '{"version":9,"savedAt":"9999-01-01T00:00:00.000Z"}'],
+  ])('never gets in the way when it is %s', async (_, text) => {
+    await leaveStored(text);
+    expect(await stored()).toBeNull();
+    expect((await api('/api/saved-game?gameId=nothing', { method: 'DELETE', auth: code })).status).toBe(204);
+    expect((await put(savedAt(hoursAgo(50), 'mine'))).status).toBe(200);
+    expect((await stored())?.gameId).toBe('mine');
+  });
+});
 
 describe('a game kept with the account', () => {
   it('there is none until one is saved', async () => {

@@ -1,15 +1,8 @@
-import { isNestStanding, type GameState, type Nest } from '../core/simulation';
+import { isNestStanding, nestsOf, type GameState, type Level, type Nest } from '../core/simulation';
 
 // What the buildings of a map, and the fire on its enemies, look like at each
 // moment: worked out from the game state and its tick alone, so it holds still
 // in a pause and is the same for every player. Drawn by `structures.ts`.
-
-/** An oasis among ruins in the sand, or a circle of old standing stones in the forest. */
-export type ShrineLook = 'oasis' | 'stones';
-
-export function shrineLook(mapId: string): ShrineLook {
-  return mapId === 'cursed_dunes' ? 'oasis' : 'stones';
-}
 
 /** How far into its beat a shrine that heals every `intervalTicks` is, from 0 as it heals up to 1. */
 export function shrinePulse(tick: number, intervalTicks: number): number {
@@ -32,6 +25,20 @@ export function nestLook(game: GameState, nest: Nest, index: number): NestLook {
     awake: game.waveIndex + 1 >= (nest.fromWave ?? 1),
     health: hp < nest.maxHp ? hp / nest.maxHp : null,
   };
+}
+
+/** The nests already destroyed, by their place in the level's list. */
+export function fallenNests(game: GameState, level: Level): number[] {
+  return nestsOf(level).flatMap((_, index) => (isNestStanding(game, index) ? [] : [index]));
+}
+
+/** What to tell the players about the nests destroyed since only those in `before` were. Null for nothing new. */
+export function fallenNestNotice(before: readonly number[], game: GameState, level: Level): string | null {
+  const nests = nestsOf(level);
+  const fresh = fallenNests(game, level).filter((index) => !before.includes(index));
+  if (fresh.length === 0) return null;
+  const gold = fresh.reduce((sum, index) => sum + nests[index].bounty, 0);
+  return `${fresh.length === 1 ? '¡Nido destruido!' : `¡${fresh.length} nidos destruidos!`} +${gold} de oro`;
 }
 
 export interface FlameTongue {

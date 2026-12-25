@@ -532,7 +532,7 @@ const cursedDunes: GameMap = {
     ],
     structures: [
       // An oasis a short walk from the fork.
-      { ...SHRINE, x: 940, y: 330 },
+      { ...SHRINE, look: 'oasis', x: 940, y: 330 },
       // Far from the fork, over the road's first bend: whoever goes to tear it
       // down leaves the crossing without a hero.
       { ...NEST, x: 320, y: 230, maxHp: 900, bounty: 150 },
@@ -547,7 +547,7 @@ const WOODS_CLEARING = { x: 768, y: 430 };
 const witheredWoods: GameMap = {
   id: 'withered_woods',
   name: 'Bosque Marchito',
-  blurb: 'Dos caminos que se cruzan en un claro del bosque muerto: trols que se curan solos y brujas que callan a los héroes.',
+  blurb: 'Dos caminos que se cruzan en un claro del bosque muerto: troles que se curan solos y brujas que callan a los héroes.',
   endlessExtras: witheredWoodsEndless,
   endlessHpGrowth: 0.031,
   level: {
@@ -619,7 +619,7 @@ const witheredWoods: GameMap = {
     ],
     structures: [
       // A ring of old stones a short walk west of the clearing.
-      { ...SHRINE, x: 540, y: 270 },
+      { ...SHRINE, look: 'stones', x: 540, y: 270 },
       // One nest over each road, near its gate.
       { ...NEST, x: 1350, y: 170, maxHp: 1000, bounty: 160 },
       { ...NEST, x: 180, y: 420, maxHp: 1000, bounty: 160 },

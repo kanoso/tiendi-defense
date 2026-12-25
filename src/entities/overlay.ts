@@ -15,6 +15,7 @@ import {
   type Shot,
 } from '../core/simulation';
 import {
+  BRANCH_STYLE,
   CURSE_COLOR,
   ENEMY_STYLE,
   HEAL_COLOR,
@@ -45,6 +46,8 @@ import {
   towerSplashRing,
 } from './heroFx';
 import { flameTongues } from './structureLooks';
+import { drawDisc } from './disc';
+import { drawHealthBar } from './healthBar';
 import { headRise, UNIT_SHEETS } from './units';
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -177,7 +180,7 @@ function drawTowerMarks(g: Graphics, { game, level, menuSlot, spriteTowerShots }
     if (towerShotRingOnly(tower.type, tower.branch)) continue;
     const drawn = towerShotDrawn(tower.type);
     if (drawn === 'flames') {
-      drawFlames(g, game, origin, tower.lastShot, stats.splashRadius, tower.branch === 'brea');
+      drawFlames(g, game, origin, tower.lastShot, stats.splashRadius, tower.branch !== null && BRANCH_STYLE[tower.branch]?.tar === true);
       continue;
     }
     // A shake of the ground goes under the units, with the other rings (see `drawSplashRings`).
@@ -272,7 +275,7 @@ function drawFlames(g: Graphics, game: GameState, origin: Point, shot: Shot | nu
       if (along > t * 3 + 0.2 || along < t * 1.4 - 0.5) continue;
       const sway = Math.sin(puff * 2.1 + shot.tick + age * 0.6) * 4 * along;
       const size = (4 + 9 * along) * (1 - layer * 0.28);
-      g.fillCircle(from.x + (shot.x - from.x) * along + sway, from.y + (shot.y - from.y) * along + sway * 0.5, size);
+      drawDisc(g, from.x + (shot.x - from.x) * along + sway, from.y + (shot.y - from.y) * along + sway * 0.5, size);
     }
   });
 }
@@ -536,15 +539,4 @@ function drawRespawnProgress(g: Graphics, level: Level, hero: Hero): void {
   g.beginPath();
   g.arc(hero.x, hero.y, HERO_RADIUS + 5, start, start + progress * Math.PI * 2);
   g.strokePath();
-}
-
-/** `radius` sets the width; the bar sits `above` px higher than `at`, plus a small gap. */
-function drawHealthBar(g: Graphics, at: Point, radius: number, above: number, fraction: number, color: number): void {
-  const width = radius * 2 + 4;
-  const left = at.x - width / 2;
-  const top = at.y - above - 9;
-  g.fillStyle(0x1b1b1b, 0.85);
-  g.fillRect(left - 1, top - 1, width + 2, 6);
-  g.fillStyle(color, 1);
-  g.fillRect(left, top, width * Math.max(0, fraction), 4);
 }

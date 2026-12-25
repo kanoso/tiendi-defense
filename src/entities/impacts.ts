@@ -1,4 +1,5 @@
-import { enemyDeathFx, FX_SHEETS, heroAbilityFx, towerShotLanding, type FxUse } from './heroFx';
+import { enemyDeathFx, FX_SHEETS, heroAbilityFx, towerShotDrawn, towerShotLanding, type FxUse } from './heroFx';
+import { BRANCH_STYLE } from './styles';
 
 /**
  * Heavy hits that freeze the picture for a moment (hit-stop) and shake it.
@@ -145,7 +146,10 @@ const QUAKE_SHAKE: Impact = { stopTicks: 0, shakeTicks: 8, amp: 1 };
 const HAMMER_SHAKE: Impact = { stopTicks: 0, shakeTicks: 12, amp: 2 };
 
 export function towerImpact(towerType: string, branch: string | null): TimedImpact | null {
-  if (towerType === 'seismic') return { delayTicks: 0, impact: branch === 'martillo' ? HAMMER_SHAKE : QUAKE_SHAKE };
+  if (towerShotDrawn(towerType) === 'quake') {
+    const heavy = branch !== null && BRANCH_STYLE[branch]?.heavy === true;
+    return { delayTicks: 0, impact: heavy ? HAMMER_SHAKE : QUAKE_SHAKE };
+  }
   if (towerType !== 'cannon') return null;
   return {
     delayTicks: towerShotLanding(towerType, branch),

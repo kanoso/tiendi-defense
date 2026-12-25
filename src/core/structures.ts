@@ -1,6 +1,6 @@
 import { newEnemy } from './enemies';
 import { length, type Point } from './path';
-import { heroMaxHp, isAlive, nestsOf, nestSpots, shrinesOf } from './queries';
+import { heroMaxHp, isAtShrine, nestsOf, nestSpots, shrinesOf } from './queries';
 import type { GameState, Level, NestState, Shot } from './types';
 
 // The buildings that are part of a map (see `Structure`). A map without them
@@ -28,7 +28,7 @@ export function healWithShrines(game: GameState, level: Level): void {
   for (const shrine of shrinesOf(level)) {
     if (game.tick % shrine.intervalTicks !== 0) continue;
     for (const hero of game.heroes) {
-      if (!isAlive(hero) || length(hero.x - shrine.x, hero.y - shrine.y) > shrine.radius) continue;
+      if (!isAtShrine(shrine, hero)) continue;
       const maxHp = heroMaxHp(level, hero);
       if (hero.hp < maxHp) hero.hp = Math.min(maxHp, hero.hp + shrine.healAmount);
     }

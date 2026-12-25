@@ -1,7 +1,7 @@
 import { BURN_PULSE_TICKS, dealDamage, putOut } from './combat';
 import { grantXp } from './heroes';
 import { length } from './path';
-import { distanceToExit, enemyPace, enemyPosition, isAlive, isBurning, isCursed, isTowerWorking, marchBoosts } from './queries';
+import { distanceToExit, enemyPosition, isAlive, isBurning, isCursed, isTowerWorking, marchBoosts, marchPace } from './queries';
 import { nextFloat } from './rng';
 import { TICKS_PER_SECOND, type DamageType, type Enemy, type EnemyType, type GameState, type Level } from './types';
 
@@ -80,8 +80,7 @@ export function moveEnemies(game: GameState, level: Level): void {
       continue;
     }
     // A slow applies to whatever speed it walks at, an enraged or drummed one's included.
-    const quickened = enemyPace(level, enemy) * (1 + (boosts.get(enemy.id) ?? 0));
-    const pace = quickened * (enemy.slowTicks > 0 ? enemy.slowFactor : 1);
+    const pace = marchPace(level, enemy, boosts) * (enemy.slowTicks > 0 ? enemy.slowFactor : 1);
     if (enemy.slowTicks > 0) enemy.slowTicks--;
     if (enemy.blockedBy === null) enemy.distance += (enemy.speed * pace) / TICKS_PER_SECOND;
     if (distanceToExit(level, enemy) <= 0) {

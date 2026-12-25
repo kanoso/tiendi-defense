@@ -18,7 +18,7 @@ import { hashState } from './stateHash';
 // nests that send small enemies onto the road until a hero tears them down.
 
 const HEAL_INTERVAL = 40;
-const SHRINE: Shrine = { kind: 'shrine', x: 100, y: 200, radius: 60, healAmount: 7, intervalTicks: HEAL_INTERVAL };
+const SHRINE: Shrine = { kind: 'shrine', look: 'oasis', x: 100, y: 200, radius: 60, healAmount: 7, intervalTicks: HEAL_INTERVAL };
 
 const NEST_INTERVAL = 50;
 const NEST: Nest = { kind: 'nest', x: 300, y: 60, maxHp: 100, bounty: 80, enemy: 'grub', intervalTicks: NEST_INTERVAL, maxAlive: 2 };

@@ -5,19 +5,17 @@ import {
   canUseAbility,
   createGame,
   distanceToExit,
-  enemyPace,
   enemyPosition,
   isAlive,
   isBurning,
   isCursed,
-  isNestStanding,
   isRevealed,
   isMoving,
   isOver,
   isTowerWorking,
   isUnderground,
   marchBoosts,
-  nestsOf,
+  marchPace,
   step,
   STEP_MS,
   TICKS_PER_SECOND,
@@ -44,6 +42,7 @@ import { CAST_EFFECT_TICKS, type CastEffect } from '../entities/abilityEffects';
 import { BlockedSpots } from '../entities/blockedSpots';
 import { drawBoard } from '../entities/board';
 import { boardTheme } from '../entities/boardTheme';
+import { fallenNestNotice, fallenNests } from '../entities/structureLooks';
 import { Structures } from '../entities/structures';
 import { blockedOffsets } from '../entities/crowd';
 import { FxSprites, loadFxInBackground } from '../entities/fxSprites';
@@ -411,7 +410,7 @@ export class GameScene extends Phaser.Scene {
   /** The map's own buildings: shrines and nests. */
   private structures!: Structures;
   /** How many nests had fallen last frame, to say so when one more does. */
-  private nestsDown = 0;
+  private nestsDown: number[] = [];
   /** Killed enemies still falling, drawn only. Also read by the browser tests. */
   private remains: Remains[] = [];
   /** Images reused to draw `remains`, one per body; never more than the list can hold. */
@@ -669,8 +668,8 @@ export class GameScene extends Phaser.Scene {
 
     drawBoard(this, this.level, boardTheme(this.map.id));
     this.blockedSpots = new BlockedSpots(this, this.level);
-    this.structures = new Structures(this, this.level, this.map.id);
-    this.nestsDown = this.fallenNests();
+    this.structures = new Structures(this, this.level);
+    this.nestsDown = fallenNests(this.game_, this.level);
     this.gates = new HordeGates(this, this.entries);
     this.createHeroViews();
     this.burstLayer = this.add.graphics().setDepth(BURST_DEPTH);
@@ -899,6 +898,8 @@ export class GameScene extends Phaser.Scene {
         }
       }
       this.adoptEnemiesOf(snapshot);
+      // Nests down in it are old news, not ones that just fell.
+      this.nestsDown = fallenNests(snapshot, this.level);
       this.coopClock = 0;
     }
 
@@ -1401,19 +1402,11 @@ export class GameScene extends Phaser.Scene {
     );
   }
 
-  private fallenNests(): number {
-    return (this.game_.nests ?? []).filter((nest) => nest.hp <= 0).length;
-  }
-
   /** Says a nest fell and what it paid. A shared game set back to before it says so again when it falls again. */
   private announceFallenNests(): void {
-    const down = this.fallenNests();
-    if (down > this.nestsDown) {
-      const nests = nestsOf(this.level);
-      const nest = nests.find((_, index) => !isNestStanding(this.game_, index)) ?? nests[0];
-      this.showNotice(`¡Nido destruido! +${nest.bounty} de oro`);
-    }
-    this.nestsDown = down;
+    const notice = fallenNestNotice(this.nestsDown, this.game_, this.level);
+    if (notice) this.showNotice(notice);
+    this.nestsDown = fallenNests(this.game_, this.level);
   }
 
   /** Notes which heroes' attacks can play as sprites: those whose sheets have arrived. */
@@ -1720,7 +1713,7 @@ export class GameScene extends Phaser.Scene {
       );
       // Extrapolate the pending fraction of a step so motion stays smooth.
       const stopped = enemy.stunTicks > 0 || enemy.blockedBy !== null;
-      const lookAhead = stopped ? 0 : (enemy.speed * enemyPace(level, enemy) * (1 + (boosts.get(enemy.id) ?? 0)) * alpha * STEP_MS) / 1000;
+      const lookAhead = stopped ? 0 : (enemy.speed * marchPace(level, enemy, boosts) * alpha * STEP_MS) / 1000;
       const onRoad = pointAt(this.level.paths[enemy.path], enemy.distance + lookAhead);
       const target = crowd.get(enemy.id) ?? { x: 0, y: 0 };
       view.offset.x += (target.x - view.offset.x) * 0.2;

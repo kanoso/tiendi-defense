@@ -113,6 +113,15 @@ describe('isUnlocked', () => {
     expect(isUnlocked(progress, MAPS, 'canyon')).toBe(false);
   });
 
+  it('keeps a map open for whoever has an endless record on it, at any difficulty, and opens no other', () => {
+    const progress = recordEndless(emptyProgress(), 'crossroads', 'easy', { score: 900, wave: 8 });
+    expect(isUnlocked(progress, MAPS, 'crossroads')).toBe(true);
+    expect(isUnlocked(progress, MAPS, 'canyon')).toBe(false);
+    // A record is not a victory: it opens nothing after it.
+    const onCanyon = recordEndless(emptyProgress(), 'canyon', 'normal', { score: 900, wave: 8 });
+    expect(isUnlocked(onCanyon, MAPS, 'crossroads')).toBe(false);
+  });
+
   it('never opens a map that does not exist', () => {
     expect(isUnlocked(emptyProgress(), MAPS, 'nowhere')).toBe(false);
   });

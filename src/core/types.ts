@@ -365,6 +365,8 @@ export interface BuildSlot extends Point {
  */
 export interface Shrine extends Point {
   kind: 'shrine';
+  /** How it is drawn: an oasis among ruins, or a circle of old standing stones. The rules never read it. */
+  look: 'oasis' | 'stones';
   radius: number;
   healAmount: number;
   intervalTicks: number;
