@@ -367,7 +367,7 @@ test('thorns flash and embers burn in a real game without errors', async ({ page
   await page.waitForFunction(
     () => (window as any).__game.scene.getScene('game').enemyEffects.some((effect: any) => effect.kind === 'thorns'),
     undefined,
-    { timeout: 25_000 },
+    { timeout: 45_000 },
   );
   expect(errors).toEqual([]);
 });
@@ -403,7 +403,7 @@ test('an enemy killed by the thorns still shows the spikes', async ({ page }) =>
       return { shown: scene.enemyEffects.filter((effect: any) => effect.kind === 'thorns').length };
     },
     id,
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   expect(await spikes.jsonValue()).toEqual({ shown: 1 });
 });

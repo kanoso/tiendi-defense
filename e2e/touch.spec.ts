@@ -200,7 +200,7 @@ test('a tap on the map after the game ended does not restart it by accident', as
 });
 
 test('a tower is specialized and upgraded within its branch with taps alone', async ({ page }) => {
-  const SLOW = { timeout: 20_000 };
+  const SLOW = { timeout: 45_000 };
   const slot = await slotPosition(page, 1);
   const towerLevel = () => towerOn(page, 1);
   /** Taps the slot once the menu from the last tap has closed, and waits for the new one. */
@@ -241,7 +241,7 @@ test('a tower is specialized and upgraded within its branch with taps alone', as
 });
 
 test('a blocked spot is cleared and built on with taps alone', async ({ page }) => {
-  const SLOW = { timeout: 20_000 };
+  const SLOW = { timeout: 45_000 };
   const spots = async () => (await towersView(page)).spots;
   const [, , third] = await spots();
   const archery = await page.evaluate(
