@@ -22,7 +22,7 @@ export function talentStatus(progress: Progress, heroType: string): TalentStatus
   if (rank < MAX_HERO_RANK) {
     return {
       state: 'rank',
-      line: `Talento: rango ${MAX_HERO_RANK}`,
+      line: `Talento: desde rango ${MAX_HERO_RANK}`,
       button: 'Talentos',
       hint: `Hace falta el rango ${MAX_HERO_RANK}. Ahora tiene el rango ${rank}.`,
     };

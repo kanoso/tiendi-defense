@@ -31,7 +31,7 @@ export interface Progress {
 export interface HeroTalent {
   /** Id of the one picked (see `TALENTS`), or null until the player does. */
   chosen: string | null;
-  /** When that was, in ms: between two devices, the later pick is the one kept. */
+  /** When that was, in ms: between two devices, the later pick is the one kept (see `compareTalents`). */
   at: number;
 }
 
@@ -168,14 +168,23 @@ function withTalent(progress: Progress, heroType: string, talent: HeroTalent): P
 }
 
 /**
+ * Which of two to keep, as in a sort: below zero for `x`. One picked comes before
+ * one only unlocked, whenever that was, and then the later.
+ */
+export function compareTalents(x: HeroTalent, y: HeroTalent): number {
+  return Number(x.chosen === null) - Number(y.chosen === null) || y.at - x.at;
+}
+
+/**
  * The progress with those talents that its ranks allow and its stars still pay
- * for, the latest first (by hero on a tie). Ranks are never given up for them.
+ * for, in the order of `compareTalents` (by hero on a tie). Ranks are never
+ * given up for them.
  */
 export function withPaidTalents(progress: Progress, talents: Readonly<Record<string, HeroTalent>>): Progress {
-  const latestFirst = Object.keys(talents)
+  const bestFirst = Object.keys(talents)
     .filter((heroType) => heroRank(progress, heroType) >= MAX_HERO_RANK)
-    .sort((a, b) => talents[b].at - talents[a].at || (a < b ? -1 : 1));
-  const paid = latestFirst.slice(0, Math.max(0, Math.floor(availableStars({ ...progress, heroTalents: {} }) / TALENT_COST)));
+    .sort((a, b) => compareTalents(talents[a], talents[b]) || (a < b ? -1 : 1));
+  const paid = bestFirst.slice(0, Math.max(0, Math.floor(availableStars({ ...progress, heroTalents: {} }) / TALENT_COST)));
   return { ...progress, heroTalents: Object.fromEntries(paid.map((heroType) => [heroType, talents[heroType]])) };
 }
 

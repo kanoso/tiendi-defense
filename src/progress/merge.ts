@@ -1,10 +1,16 @@
 import type { DifficultyId } from '../data/difficulty';
-import { availableStars, emptyProgress, withPaidTalents, type EndlessRecord, type HeroTalent, type Progress } from './progress';
+import { availableStars, compareTalents, emptyProgress, withPaidTalents, type EndlessRecord, type HeroTalent, type Progress } from './progress';
 
 // Joining the progress of two devices that share a player code. Earned things
 // (stars, records) keep the best of each; ranks are bought with stars, so they
 // are only joined if the joined stars pay for them. Talents come after the
 // ranks: the later pick of each hero, and the latest ones if not all are paid.
+//
+// Known limit: talents the joined stars do not pay for are dropped, not kept
+// aside. With three devices, one dropped halfway is missing if the last to join
+// brings the stars for it, and in another order it would not be. Ranks and stars
+// never depend on talents, a hero's older pick never replaces a newer one, and
+// the stars of the missing one are free to unlock it again.
 
 export function mergeProgress(a: Progress, b: Progress): Progress {
   const merged = emptyProgress();
@@ -32,11 +38,9 @@ function laterTalents(a: Progress['heroTalents'], b: Progress['heroTalents']): P
   return merged;
 }
 
-/** The pick made last. On a tie one that was made over none, and then always the same one. */
+/** The pick made last; one only unlocked never beats a pick. On a tie, always the same one. */
 function laterTalent(x: HeroTalent, y: HeroTalent): HeroTalent {
-  if (x.at !== y.at) return x.at > y.at ? x : y;
-  if (x.chosen === null || y.chosen === null) return x.chosen === null ? y : x;
-  return x.chosen <= y.chosen ? x : y;
+  return (compareTalents(x, y) || ((x.chosen ?? '') <= (y.chosen ?? '') ? -1 : 1)) < 0 ? x : y;
 }
 
 /** Whether two progresses hold the same things, whatever order they were saved in. */

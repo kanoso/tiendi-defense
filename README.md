@@ -40,10 +40,10 @@ habilidades están en la tarjeta de cada héroe. En el teléfono, en horizontal.
 
 | Héroe | Talentos (se usa uno) |
 |---|---|
-| Sir Bruno | **Muralla:** frena a 3 enemigos en lugar de 2 · **Espinas:** quien lo golpea recibe la mitad de ese daño |
+| Sir Bruno | **Muralla:** frena a 3 enemigos en lugar de 2 · **Espinas:** devuelve el 50 % de cada golpe a quien lo da; la armadura no lo reduce, la resistencia mágica y los escudos sí |
 | Lira | **Ojo de halcón:** 15 % más de alcance · **Flecha perforante:** sus disparos ignoran la armadura |
 | Maese Orlan | **Brasas:** el Meteoro deja el suelo ardiendo 4 segundos · **Sobrecarga:** sus disparos saltan a un enemigo más |
-| Grajo | **Bendición:** las torres cercanas disparan un 12 % más rápido mientras está en pie · **Segunda vida:** los héroes caídos vuelven en la mitad del tiempo |
+| Grajo | **Bendición:** las torres cercanas disparan un 12 % más rápido mientras está en pie · **Segunda vida:** los héroes caídos vuelven un 50 % antes |
 
 En cooperativo no se usan ni los rangos ni los talentos: todos juegan con los
 mismos héroes.
@@ -126,10 +126,10 @@ desde otro dispositivo, siempre la más reciente. Salir a mitad de una oleada
 vuelve al principio de esa oleada. Al ganar o perder deja de ofrecerse. Las
 partidas cooperativas no se guardan así.
 
-El código de jugador da
-(como `KXT4-9QPM`) que guarda estrellas, rangos, talentos y récords sin pedir nombre
-ni email. Escribiendo ese código en otro dispositivo, el avance de los dos se une:
-de cada cosa queda lo mejor, y de los talentos la última elección. Cada partida ganada se guarda sola.
+El código de jugador (como `KXT4-9QPM`) guarda estrellas, rangos, talentos y
+récords sin pedir nombre ni email. Escribiendo ese código en otro dispositivo, el
+avance de los dos se une: de cada cosa queda lo mejor, y de los talentos la
+última elección. Cada partida ganada se guarda sola.
 
 El servidor guarda las cuentas en `DATA_DIR` (con Docker, en el volumen
 `progress`), un archivo por cuenta nombrado con un hash del código: el código

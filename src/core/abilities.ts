@@ -1,6 +1,6 @@
 import { canReach, dealDamage, ignite, stun } from './combat';
 import { length } from './path';
-import { clamp, enemyPosition, heroMaxHp, heroPower, isAlive } from './queries';
+import { clamp, enemyPosition, heroMaxHp, heroPower, isAlive, strongerZone } from './queries';
 import type { GameState, Hero, Level } from './types';
 
 /**
@@ -34,10 +34,8 @@ export function castAbility(
 
   if (ability.zone) {
     game.zones.push({
-      ...ability.zone,
       // The caster's level is baked in, so the zone keeps its strength if he falls.
-      damage: ability.zone.damage * power,
-      ...(ability.zone.burn && { burn: { ...ability.zone.burn, damage: ability.zone.burn.damage * power } }),
+      ...strongerZone(ability.zone, power),
       x: centerX,
       y: centerY,
       radius: ability.radius,

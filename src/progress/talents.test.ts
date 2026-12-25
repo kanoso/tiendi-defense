@@ -162,6 +162,20 @@ describe('joining the talents of two devices', () => {
     expect(chosenTalents(both(at(null), at('wall')))).toEqual({ warrior: 'wall' });
   });
 
+  it('a pick beats talents unlocked and not chosen, whenever each was', () => {
+    // Unlocked again later on a device that had not heard of the pick.
+    const picked = chooseTalent(unlocked, 'warrior', 'wall', 10);
+    const later: Progress = { ...unlocked, heroTalents: { warrior: { chosen: null, at: 99 } } };
+    expect(chosenTalents(both(picked, later))).toEqual({ warrior: 'wall' });
+  });
+
+  it('a pick is also the one kept when the stars pay for only one of two heroes', () => {
+    const base = ranked(earned(18), 'warrior', 'archer');
+    const picked: Progress = { ...base, heroTalents: { warrior: { chosen: 'wall', at: 3 } } };
+    const unchosen: Progress = { ...base, heroTalents: { archer: { chosen: null, at: 50 } } };
+    expect(both(picked, unchosen).heroTalents).toEqual({ warrior: { chosen: 'wall', at: 3 } });
+  });
+
   it('keeps the talents of each when the stars pay for all', () => {
     const base = ranked(earned(24), 'warrior', 'archer');
     const phone = unlockTalents(base, 'warrior', 3);
@@ -191,5 +205,77 @@ describe('joining the talents of two devices', () => {
   it('a device that lost its talents gets them back from the other', () => {
     const talented = chooseTalent(unlocked, 'warrior', 'wall', 9);
     expect(both(talented, { ...talented, heroTalents: {} })).toEqual(talented);
+  });
+});
+
+describe('joining three devices, in any order', () => {
+  const talent = (chosen: string | null, at: number) => ({ chosen, at });
+  const orders = [[0, 1, 2], [0, 2, 1], [1, 2, 0]] as const;
+  const inEveryOrder = (devices: readonly Progress[]): Progress[] =>
+    orders.map(([a, b, c]) => mergeProgress(mergeProgress(devices[a], devices[b]), devices[c]));
+
+  it('gives the same talents when the stars pay for every one', () => {
+    const base = ranked(earned(36), 'warrior', 'archer');
+    const [first, ...rest] = inEveryOrder([
+      { ...base, heroTalents: { warrior: talent('wall', 5) } },
+      { ...base, heroTalents: { warrior: talent('thorns', 9), archer: talent(null, 20) } },
+      { ...base, heroTalents: { archer: talent('hawk_eye', 2), warrior: talent(null, 30) } },
+    ]);
+    expect(chosenTalents(first)).toEqual({ warrior: 'thorns', archer: 'hawk_eye' });
+    for (const other of rest) expect(sameProgress(other, first)).toBe(true);
+  });
+
+  it('may lack one the stars did not pay for halfway: the known limit', () => {
+    // The first two devices pay for one talent between them; the third brings the stars for both.
+    const poor = ranked(earned(18), 'warrior', 'archer');
+    const rich = ranked(earned(24), 'warrior', 'archer');
+    const results = inEveryOrder([
+      { ...poor, heroTalents: { warrior: talent('wall', 5) } },
+      { ...poor, heroTalents: { archer: talent('hawk_eye', 9) } },
+      rich,
+    ]);
+    expect(results.map(chosenTalents)).toEqual([
+      { archer: 'hawk_eye' },
+      { warrior: 'wall', archer: 'hawk_eye' },
+      { warrior: 'wall', archer: 'hawk_eye' },
+    ]);
+    // Nothing else depends on it, and the stars of the missing one are free to choose again.
+    for (const { stars, heroRanks } of results) expect({ stars, heroRanks }).toEqual({ stars: rich.stars, heroRanks: rich.heroRanks });
+    expect(results.map(availableStars)).toEqual([TALENT_COST, 0, 0]);
+  });
+
+  it('never touches ranks or stars, overspends, or puts an older pick over a newer one', () => {
+    const heroes = ['warrior', 'archer', 'mage'];
+    const picks: Record<string, (string | null)[]> = {
+      warrior: ['wall', 'thorns', null],
+      archer: ['hawk_eye', 'piercing_arrow', null],
+      mage: ['embers', 'overload', null],
+    };
+    // A small generator of its own, so the devices are the same on every run.
+    let seed = 7;
+    const next = (below: number): number => (seed = (seed * 48271) % 2147483647) % below;
+    const device = (): Progress => {
+      const progress = ranked(earned(3 * next(15)), ...heroes.filter(() => next(3) > 0));
+      const heroTalents = Object.fromEntries(
+        heroes.filter(() => next(2) > 0).map((hero) => [hero, talent(picks[hero][next(3)], next(6))]),
+      );
+      return reread({ ...progress, heroTalents });
+    };
+    const without = (progress: Progress): Progress => ({ ...progress, heroTalents: {} });
+
+    for (let round = 0; round < 400; round++) {
+      const [a, b] = [device(), device()];
+      const merged = mergeProgress(a, b);
+      expect(sameProgress(mergeProgress(b, a), merged)).toBe(true);
+      expect(sameProgress(without(merged), mergeProgress(without(a), without(b)))).toBe(true);
+      expect(availableStars(merged)).toBeGreaterThanOrEqual(0);
+      for (const [hero, kept] of Object.entries(merged.heroTalents)) {
+        for (const side of [a, b]) {
+          const had = heroTalent(side, hero);
+          if (had?.chosen) expect(kept.chosen).not.toBeNull();
+          if (had?.chosen) expect(kept.at).toBeGreaterThanOrEqual(had.at);
+        }
+      }
+    }
   });
 });

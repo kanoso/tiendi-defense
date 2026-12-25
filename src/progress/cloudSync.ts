@@ -77,7 +77,8 @@ export async function syncNow(): Promise<boolean> {
     const merged = mergeProgress(current, joined);
     if (sameProgress(merged, current)) return false;
     saveProgress(merged, true);
-    return true;
+    // Not kept, with the storage full: saying it changed would start the menu over at every sync.
+    return sameProgress(loadProgress(), merged);
   } catch {
     setState('offline');
     return false;

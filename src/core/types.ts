@@ -285,7 +285,7 @@ export interface HeroType {
   /** Extra enemies its basic attack jumps to, each the nearest one not hit yet within `chainRange` px. */
   chainJumps?: number;
   chainRange?: number;
-  /** Share of every blow it takes that goes back to the enemy that dealt it, as magic damage: armor does not stop it. */
+  /** Share of every blow it takes that goes back to the enemy that dealt it, as magic damage: armor does not stop it, magic resistance and shields do. */
   thorns?: number;
   /** Quickens the towers around it. */
   blessing?: Blessing;

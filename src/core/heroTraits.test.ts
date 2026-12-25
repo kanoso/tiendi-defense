@@ -147,6 +147,17 @@ describe('thorns', () => {
     expect(held.hp).toBe(990);
   });
 
+  it('are cut down by magic resistance, and shields soak up the rest first', () => {
+    const level = makeLevel([{ blockCount: 1, thorns: 0.5 }]);
+    level.enemyTypes = { ...level.enemyTypes, warded: { ...enemyBase, magicResist: 0.4 } };
+    const game = started(level);
+    const held = put(game, level, 'warded', 400, { shield: 2, shieldTicks: 9999 });
+    run(game, level, 31);
+    // Ten back, six of them past the resistance, two of those into the shield.
+    expect(held.hp).toBeCloseTo(996);
+    expect(held.shield).toBe(0);
+  });
+
   it('may kill, paying like any other death', () => {
     const level = makeLevel([{ blockCount: 1, thorns: 0.5 }]);
     level.enemyTypes = { ...level.enemyTypes, dummy: { ...enemyBase, bounty: 7 } } as Level['enemyTypes'];

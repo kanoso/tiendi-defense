@@ -1,5 +1,5 @@
 import { length, nearestOnPath, pointAt, type Point } from './path';
-import type { Enemy, GameState, Hero, Level, Nest, Shrine, Tower, TowerBranch, TowerLevel } from './types';
+import type { AbilityZone, Enemy, GameState, Hero, Level, Nest, Shrine, Tower, TowerBranch, TowerLevel } from './types';
 import { buildEndlessWave, type Wave } from './waves';
 
 // Read-only questions about the state. Safe to call from the renderer.
@@ -197,6 +197,12 @@ export function nestSpots(level: Level): { path: number; distance: number; away:
     });
     return best;
   });
+}
+
+/** A zone that does `times` the damage, its fire's included. The one passed in is left untouched. */
+export function strongerZone(zone: AbilityZone, times: number): AbilityZone {
+  const stronger = { ...zone, damage: zone.damage * times };
+  return zone.burn ? { ...stronger, burn: { ...zone.burn, damage: zone.burn.damage * times } } : stronger;
 }
 
 /** How much more often the tower on that slot fires, as a fraction: the best blessing it is under (see `Blessing`), or zero. */

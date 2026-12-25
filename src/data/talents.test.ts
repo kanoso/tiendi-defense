@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { HeroType } from '../core/simulation';
+import { TICKS_PER_SECOND, type HeroType } from '../core/simulation';
 import { MAPS } from './maps';
 import { findTalent, TALENTS } from './talents';
 
@@ -36,6 +36,28 @@ describe('the talents of the heroes', () => {
     expect(apply('mage', 'overload').chainJumps).toBe(1);
     expect(apply('support', 'blessing').blessing!.haste).toBeGreaterThan(0);
     expect(apply('support', 'second_life').fasterReturn).toBeGreaterThan(0);
+  });
+
+  it('say in their line the very numbers they apply', () => {
+    const line = (hero: string, id: string): string => findTalent(hero, id)!.blurb.replaceAll('\u00a0', ' ');
+    const { warrior, archer } = heroTypes;
+    expect(line('warrior', 'wall')).toContain(`Frena a ${apply('warrior', 'wall').blockCount} enemigos`);
+    expect(line('warrior', 'wall')).toContain(`en lugar de ${warrior.blockCount}`);
+    expect(line('warrior', 'thorns')).toContain(`${apply('warrior', 'thorns').thorns! * 100} %`);
+    const further = Math.round((apply('archer', 'hawk_eye').range / archer.range - 1) * 100);
+    expect(line('archer', 'hawk_eye')).toContain(`${further} %`);
+    const { zone } = apply('mage', 'embers').abilities[0];
+    expect(line('mage', 'embers')).toContain(`${zone!.durationTicks / TICKS_PER_SECOND} segundos`);
+    // "Un enemigo más".
+    expect(apply('mage', 'overload').chainJumps).toBe(1);
+    expect(line('support', 'blessing')).toContain(`${Math.round(apply('support', 'blessing').blessing!.haste * 100)} %`);
+    expect(line('support', 'second_life')).toContain(`${apply('support', 'second_life').fasterReturn! * 100} %`);
+  });
+
+  it('warn that the thorns are cut down by magic resistance and shields', () => {
+    const { blurb } = findTalent('warrior', 'thorns')!;
+    expect(blurb).toMatch(/resistencia mágica/);
+    expect(blurb).toMatch(/escudos/);
   });
 
   it('are found only by the hero that has them, whatever the names asked for', () => {

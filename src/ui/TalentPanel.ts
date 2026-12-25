@@ -3,6 +3,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../data/rules';
 import { TALENTS } from '../data/talents';
 import { FONT, HERO_STYLE, SELECTION_COLOR } from '../entities/styles';
 import { chooseTalent, heroTalent, TALENT_COST, unlockTalents, type Progress } from '../progress/progress';
+import { sameProgress } from '../progress/merge';
 import { talentStatus, type TalentState } from './talentStatus';
 
 /** Over everything else on the menu, the buttons that arrive late included. */
@@ -33,7 +34,9 @@ type Label = Phaser.GameObjects.Text;
 interface Handlers {
   load(): Progress;
   save(progress: Progress): void;
-  onClose(changed: boolean): void;
+  /** The progress is not the one shown any more: another tab saved its own. Has to draw the menu again, and this with it. */
+  onStale(): void;
+  onClose(): void;
 }
 
 /** The two talents of a hero, over the menu: what each does, what unlocking them takes and which one is chosen. */
@@ -51,7 +54,8 @@ export class TalentPanel {
   arrows!: { prev: Box; next: Box };
 
   private parts: Phaser.GameObjects.GameObject[] = [];
-  private changed = false;
+  /** What is on screen was drawn from this. */
+  private shown!: Progress;
 
   constructor(
     private scene: Phaser.Scene,
@@ -80,12 +84,12 @@ export class TalentPanel {
   }
 
   private apply(change: (progress: Progress) => Progress): void {
+    // From what is saved now, which another tab may have changed since this was drawn.
     const before = this.handlers.load();
     const after = change(before);
-    if (after === before) return;
-    this.handlers.save(after);
-    this.changed = true;
-    this.draw();
+    if (after !== before) this.handlers.save(after);
+    if (!sameProgress(before, this.shown)) this.handlers.onStale();
+    else if (after !== before) this.draw();
   }
 
   /** The same for the hero before or after this one, around in a ring. */
@@ -97,7 +101,7 @@ export class TalentPanel {
 
   private close(): void {
     this.clear();
-    this.handlers.onClose(this.changed);
+    this.handlers.onClose();
   }
 
   private clear(): void {
@@ -109,7 +113,7 @@ export class TalentPanel {
 
   private draw(): void {
     this.clear();
-    const progress = this.handlers.load();
+    const progress = (this.shown = this.handlers.load());
     const { state, hint } = talentStatus(progress, this.heroType);
     const chosen = heroTalent(progress, this.heroType)?.chosen ?? null;
     const unlocked = state === 'choose' || state === 'chosen';

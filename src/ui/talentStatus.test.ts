@@ -11,7 +11,7 @@ describe('what the menu says about the talents of a hero', () => {
   it('below rank 3: that it takes rank 3, stars or not', () => {
     expect(talentStatus(withStars(5, 0), 'warrior')).toEqual({
       state: 'rank',
-      line: 'Talento: rango 3',
+      line: 'Talento: desde rango 3',
       button: 'Talentos',
       hint: 'Hace falta el rango 3. Ahora tiene el rango 0.',
     });

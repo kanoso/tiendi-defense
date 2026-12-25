@@ -36,15 +36,31 @@ describe('syncing with the server', () => {
     keep(talented('wall', 5));
     answer = (sent) => {
       keep(talented('thorns', 6));
-      return sent;
+      // Something from another device too, so there is an answer to keep.
+      return { ...sent, stars: { ...sent.stars, fortress: three } };
     };
-    expect(await syncNow()).toBe(false);
+    expect(await syncNow()).toBe(true);
     expect(chosenTalents(loadProgress())).toEqual({ warrior: 'thorns' });
+    expect(loadProgress().stars.fortress).toEqual(three);
   });
 
   it('keeps the talents a server from before them drops, and says nothing changed', async () => {
     keep(talented('wall', 5));
     answer = ({ heroTalents: _, ...old }) => old;
+    expect(await syncNow()).toBe(false);
+    expect(chosenTalents(loadProgress())).toEqual({ warrior: 'wall' });
+  });
+
+  it('says nothing changed when this device cannot keep it, or the menu would start over for ever', async () => {
+    keep(talented('wall', 5));
+    answer = () => talented('thorns', 9);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+      removeItem: (key: string) => storage.delete(key),
+    });
     expect(await syncNow()).toBe(false);
     expect(chosenTalents(loadProgress())).toEqual({ warrior: 'wall' });
   });

@@ -154,6 +154,7 @@ import {
   LUNGE_REACH,
   RECOIL_REACH,
   startAttackMemory,
+  struckAsItFell,
   trackEnemyAttack,
   type AttackMemory,
   type Strike,
@@ -305,6 +306,8 @@ interface EnemyView {
   offset: Point;
   hits: HitMemory;
   attack: AttackMemory;
+  /** Whether it was stunned last frame: its next blow has to wait. */
+  stunned: boolean;
   /** Which way the latest hit pushed it, when it is known where the hit came from. */
   knockAway: Point | null;
   // How it was last drawn, to leave its body there if it is killed.
@@ -1715,6 +1718,7 @@ export class GameScene extends Phaser.Scene {
         type.attackIntervalTicks,
         tick,
       );
+      view.stunned = enemy.stunTicks > 0;
       if (view.attack.attackTick !== null && view.attack.attackTick !== attackBefore) {
         this.showThorns(view.attack.attackTick, enemy.blockedBy);
       }
@@ -1808,6 +1812,7 @@ export class GameScene extends Phaser.Scene {
       for (const { id } of vanished) {
         const view = this.enemyViews.get(id)!;
         if (!escaped.has(id)) {
+          if (!view.stunned && struckAsItFell(view.attack, tick - this.lastDrawn.tick)) this.showThorns(tick, view.attack.blockedBy);
           this.leaveRemains(id, view, tick);
           // The smaller ones it split into pop out of a burst of dust, in front of its body.
           const split = level.enemyTypes[view.type].splitInto;
@@ -1919,6 +1924,7 @@ export class GameScene extends Phaser.Scene {
       offset: { x: 0, y: 0 },
       hits: { hp: enemy.hp, hitTick: null },
       attack: startAttackMemory(enemy.blockedBy, enemy.attackCooldownTicks),
+      stunned: enemy.stunTicks > 0,
       knockAway: null,
       ground: { x: 0, y: 0 },
       lift: 0,
@@ -2202,11 +2208,12 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Spikes out of the hero an enemy has just hit, if it has thorns. */
+  /** Spikes out of the hero an enemy has just hit, if it has thorns. One the blow brought down had them where it stood. */
   private showThorns(tick: number, heroId: number | null): void {
     const hero = this.game_.heroes.find((candidate) => candidate.id === heroId);
     if (!hero || !this.level.heroTypes[hero.type].thorns) return;
-    this.enemyEffects = addEnemyEffect(this.enemyEffects, { kind: 'thorns', x: hero.x, y: hero.y, radius: HERO_RADIUS, startTick: tick });
+    const { x, y } = isAlive(hero) ? hero : (this.heroViews.get(hero.id)?.downFrom ?? hero);
+    this.enemyEffects = addEnemyEffect(this.enemyEffects, { kind: 'thorns', x, y, radius: HERO_RADIUS, startTick: tick });
   }
 
   private drawBursts(): void {

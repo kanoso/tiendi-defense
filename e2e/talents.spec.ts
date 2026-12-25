@@ -42,13 +42,15 @@ interface PanelLook {
   options: { id: string; chosen: boolean; x: number; y: number }[];
   unlock: { x: number; y: number } | null;
   close: { x: number; y: number };
+  next: { x: number; y: number };
 }
 
 /** The talents open over the menu, or null. */
 function panel(page: Page): Promise<PanelLook | null> {
   return page.evaluate(() => {
     const open = (window as any).__game.scene.getScene('menu').talentPanel;
-    if (!open) return null;
+    // One that is no longer drawn does not count, even if the menu still remembers it.
+    if (!open?.title.active) return null;
     const at = ({ x, y }: { x: number; y: number }) => ({ x, y });
     return {
       hero: open.heroType,
@@ -59,6 +61,7 @@ function panel(page: Page): Promise<PanelLook | null> {
       options: open.options.map((option: any) => ({ id: option.id, chosen: option.chosen, ...at(option.frame) })),
       unlock: open.unlockButton && at(open.unlockButton),
       close: at(open.closeButton),
+      next: at(open.arrows.next),
     };
   });
 }
@@ -163,11 +166,82 @@ test('stays open on the same hero when the menu is drawn again under it', async 
   await page.keyboard.press('ArrowRight');
   await expect.poll(async () => (await panel(page))?.hero).toBe('archer');
   // What a sync that brought something from another device does.
-  await page.evaluate(() => (window as any).__game.scene.getScene('menu').scene.restart());
-  await page.waitForTimeout(300);
-  expect((await panel(page))?.hero).toBe('archer');
+  await page.evaluate(() => {
+    const menu = (window as any).__game.scene.getScene('menu');
+    (window as any).__title = menu.talentPanel.title;
+    menu.scene.restart();
+  });
+  await page.waitForFunction(() => !(window as any).__title.active);
+  await menuReady(page);
+  // On screen again, on the hero it was on, and its buttons work.
+  const open = await panel(page);
+  expect(open).toMatchObject({ hero: 'archer', title: 'Talentos · Lira de los Robles' });
+  await clickMap(page, open!.next.x, open!.next.y);
+  await expect.poll(async () => (await panel(page))?.title).toBe('Talentos · Maese Orlan');
   await page.keyboard.press('Escape');
   await expect.poll(() => panel(page)).toBeNull();
+});
+
+test('a press outside that closes it does not press the full screen button under it', async ({ page }) => {
+  await giveProgress(page, {});
+  await openMenu(page);
+  const button = await page.evaluate(() => {
+    const menu = (window as any).__game.scene.getScene('menu');
+    (window as any).__toggles = 0;
+    menu.scale.toggleFullscreen = () => (window as any).__toggles++;
+    return menu.fullscreenButton;
+  });
+  await openTalents(page, 'warrior');
+  await clickMap(page, button.x, button.y);
+  await expect.poll(() => panel(page)).toBeNull();
+  // A press of its own still works, and is the only one that counted.
+  await clickMap(page, button.x, button.y);
+  await expect.poll(() => page.evaluate(() => (window as any).__toggles)).toBe(1);
+});
+
+test.describe('with the game open in another tab', () => {
+  /** Test setup only: what the other tab saved while this menu was on screen. */
+  function saveElsewhere(page: Page, progress: object): Promise<void> {
+    return page.evaluate(
+      ([key, value]) => localStorage.setItem(key, value),
+      [PROGRESS_KEY, JSON.stringify({ version: 2, stars: FOUR_MAPS, endless: {}, ...progress })] as const,
+    );
+  }
+
+  test('buying a rank keeps what the other tab bought', async ({ page }) => {
+    await giveProgress(page, { heroRanks: {} });
+    await openMenu(page);
+    const mage = await tile(page, 'mage');
+    await saveElsewhere(page, { heroRanks: { warrior: 3 } });
+    await clickMap(page, mage.x, mage.y);
+    await expect.poll(async () => (await tile(page, 'mage')).rank).toBe(1);
+    expect((await saved(page)).heroRanks).toEqual({ warrior: 3, mage: 1 });
+    expect((await tile(page, 'warrior')).rank).toBe(3);
+  });
+
+  test('a rank already bought there is shown, and the next one is not bought unseen', async ({ page }) => {
+    await giveProgress(page, { heroRanks: {} });
+    await openMenu(page);
+    const mage = await tile(page, 'mage');
+    await saveElsewhere(page, { heroRanks: { mage: 1 } });
+    await clickMap(page, mage.x, mage.y);
+    await expect.poll(async () => (await tile(page, 'mage')).rank).toBe(1);
+    expect((await saved(page)).heroRanks).toEqual({ mage: 1 });
+  });
+
+  test('talents already unlocked and picked there are shown, on the panel and behind it', async ({ page }) => {
+    await giveProgress(page, {});
+    await openMenu(page);
+    await openTalents(page, 'warrior');
+    const open = (await panel(page))!;
+    expect(open.state).toBe('unlock');
+    await saveElsewhere(page, { heroRanks: { warrior: 3 }, heroTalents: { warrior: { chosen: 'thorns', at: 5 } } });
+    await clickMap(page, open.unlock!.x, open.unlock!.y);
+    await expect.poll(async () => (await panel(page))?.state).toBe('chosen');
+    await expect.poll(async () => (await tile(page, 'warrior')).talents.state).toBe('chosen');
+    expect(await available(page)).toBe(0);
+    expect((await saved(page)).heroTalents).toEqual({ warrior: { chosen: 'thorns', at: 5 } });
+  });
 });
 
 test('a press outside closes it without reaching the menu behind', async ({ page }) => {
@@ -186,6 +260,27 @@ test('a press outside closes it without reaching the menu behind', async ({ page
   await expect.poll(() => panel(page)).toBeNull();
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => (window as any).__game.scene.isActive('menu'))).toBe(true);
+});
+
+/** Texts of the hero cards that come closer than 3 px to the edge of their card, or cross it. */
+function cardSpills(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    (window as any).__game.scene.getScene('menu').heroCardParts.flatMap(({ panel: box, texts }: any) => {
+      const { left, right } = box.getBounds();
+      return texts
+        .filter((text: any) => text.getBounds().left < left + 3 || text.getBounds().right > right - 3)
+        .map((text: any) => text.text);
+    }),
+  );
+}
+
+test('the cards have room for what each hero still needs for its talents', async ({ page }) => {
+  // Below rank 3, short of stars, unlocked without a pick, and none at all.
+  await giveProgress(page, { stars: { ...FOUR_MAPS, fortress: { normal: 3 }, frozen_pass: { normal: 3 }, fallen_citadel: { normal: 3 } }, heroRanks: { warrior: 3, archer: 3, mage: 1 }, heroTalents: { archer: { chosen: null, at: 1 } } });
+  await openMenu(page);
+  const states = await Promise.all(['warrior', 'archer', 'mage', 'support'].map(async (hero) => (await tile(page, hero)).talents.state));
+  expect(states).toEqual(['stars', 'choose', 'rank', 'rank']);
+  expect(await cardSpills(page)).toEqual([]);
 });
 
 test('every text of the panel and the cards stays inside its box', async ({ page }) => {
@@ -222,13 +317,7 @@ test('every text of the panel and the cards stays inside its box', async ({ page
     await page.keyboard.press('ArrowRight');
   }
   await page.keyboard.press('Escape');
-  const cards = await page.evaluate(() =>
-    (window as any).__game.scene.getScene('menu').heroCardParts.flatMap(({ panel: box, texts }: any) => {
-      const a = box.getBounds();
-      return texts.filter((text: any) => text.getBounds().right > a.right - 2).map((text: any) => text.text);
-    }),
-  );
-  expect(cards).toEqual([]);
+  expect(await cardSpills(page)).toEqual([]);
 });
 
 test.describe('on a phone', () => {
@@ -281,4 +370,40 @@ test('thorns flash and embers burn in a real game without errors', async ({ page
     { timeout: 25_000 },
   );
   expect(errors).toEqual([]);
+});
+
+test('an enemy killed by the thorns still shows the spikes', async ({ page }) => {
+  await giveProgress(page, { heroTalents: { warrior: { chosen: 'thorns', at: 1 } } });
+  await page.goto('/?map=meadow');
+  await page.waitForFunction(() => Boolean((window as any).__game?.scene.getScene('game')?.towerMenu));
+  const id = await page.evaluate(() => {
+    const scene = (window as any).__game.scene.getScene('game');
+    const { game_: game, level } = scene;
+    // Test setup only: a warrior alone who does no damage, and an enemy at his feet with one point of health.
+    for (const hero of game.heroes) if (hero.type !== 'warrior') hero.respawnTicks = 60 * 60;
+    const warrior = game.heroes.find((hero: any) => hero.type === 'warrior');
+    level.heroTypes.warrior.damage = 0;
+    scene.issue({ type: 'startWave' });
+    const points = level.paths[0].points;
+    Object.assign(warrior, { x: points[1].x, y: points[1].y, targetX: points[1].x, targetY: points[1].y });
+    const type = Object.keys(level.enemyTypes).find((key) => level.enemyTypes[key].damage > 1 && !level.enemyTypes[key].flying)!;
+    const enemy = {
+      id: game.nextEnemyId++, type, path: 0, distance: Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y),
+      hp: 1, maxHp: level.enemyTypes[type].maxHp, speed: level.enemyTypes[type].speed, blockedBy: null, attackCooldownTicks: 0,
+      slowTicks: 0, slowFactor: 1, stunTicks: 0, healCooldownTicks: 0, revived: false,
+    };
+    game.enemies.push(enemy);
+    return enemy.id;
+  });
+  // Looked at as soon as it is gone: later spikes would be another enemy's.
+  const spikes = await page.waitForFunction(
+    (enemyId) => {
+      const scene = (window as any).__game.scene.getScene('game');
+      if (scene.game_.enemies.some((enemy: any) => enemy.id === enemyId)) return null;
+      return { shown: scene.enemyEffects.filter((effect: any) => effect.kind === 'thorns').length };
+    },
+    id,
+    { timeout: 15_000 },
+  );
+  expect(await spikes.jsonValue()).toEqual({ shown: 1 });
 });

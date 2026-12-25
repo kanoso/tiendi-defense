@@ -24,6 +24,7 @@ import {
   totalStars,
   type Progress,
 } from '../progress/progress';
+import { sameProgress } from '../progress/merge';
 import {
   loadDifficulty,
   loadMode,
@@ -200,6 +201,8 @@ export class MenuScene extends Phaser.Scene {
   difficultyButtons: ChoiceButton<DifficultyId>[] = [];
   mode: GameMode = 'campaign';
   heroTiles: HeroTile[] = [];
+  /** The progress the menu was drawn from. */
+  private shown!: Progress;
   /** The talents of a hero, open over the menu, if they are. */
   talentPanel: TalentPanel | null = null;
   difficulty: DifficultyId = 'normal';
@@ -258,6 +261,7 @@ export class MenuScene extends Phaser.Scene {
       .setTileScale(GROUND_SCALE);
 
     const progress = loadProgress();
+    this.shown = progress;
     this.difficulty = loadDifficulty();
     this.mode = loadMode();
     this.available = availableStars(progress);
@@ -358,7 +362,14 @@ export class MenuScene extends Phaser.Scene {
     const refresh = () => text.setText(this.scale.isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa');
     refresh();
     // Browsers only allow going full screen from the release of a press.
-    frame.on('pointerup', () => this.scale.toggleFullscreen());
+    // One that began elsewhere, as on the talents closed by it, is not meant for this.
+    let pressed = false;
+    frame.on('pointerdown', () => (pressed = true));
+    frame.on('pointerout', () => (pressed = false));
+    frame.on('pointerup', () => {
+      if (pressed) this.scale.toggleFullscreen();
+      pressed = false;
+    });
     this.scale.on('enterfullscreen', refresh);
     this.scale.on('leavefullscreen', refresh);
     this.events.once('shutdown', () => {
@@ -866,7 +877,8 @@ export class MenuScene extends Phaser.Scene {
     const talentLine = this.add
       .text(column, HERO_TOP + 91, talents.line, {
         fontFamily: FONT,
-        fontSize: '13px',
+        // A size down from the rest: the longest, for a hero below rank 3, takes the whole column.
+        fontSize: '12px',
         color: talents.state === 'chosen' ? '#ffe066' : '#a9b3a0',
       })
       .setOrigin(0, 0);
@@ -879,7 +891,11 @@ export class MenuScene extends Phaser.Scene {
     const frame = this.panel(tile.x, tile.y, HERO_BUTTONS_WIDTH - TALENTS_BUTTON_WIDTH - HERO_BUTTONS_GAP, 34, affordable);
     if (affordable) {
       this.clickable(frame, () => {
-        saveProgress(buyHeroRank(progress, tile.heroType));
+        // From what is saved now, which another tab may have changed since the card was
+        // drawn. If it sold this rank there, the next one is not bought unseen.
+        const stored = loadProgress();
+        const bought = heroRank(stored, tile.heroType) === tile.rank ? buyHeroRank(stored, tile.heroType) : stored;
+        if (bought !== stored) saveProgress(bought);
         this.scene.restart();
       });
     }
@@ -903,10 +919,11 @@ export class MenuScene extends Phaser.Scene {
     this.talentPanel = new TalentPanel(this, heroType, {
       load: loadProgress,
       save: (progress) => saveProgress(progress),
-      onClose: (changed) => {
+      onStale: () => this.scene.restart(),
+      onClose: () => {
         this.talentPanel = null;
-        // The stars left and the cards behind have changed with it.
-        if (changed) this.scene.restart();
+        // What was unlocked or picked, here or in another tab, changes the stars left and the cards behind.
+        if (!sameProgress(loadProgress(), this.shown)) this.scene.restart();
       },
     });
   }

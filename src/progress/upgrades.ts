@@ -1,4 +1,4 @@
-import type { AbilityZone, Level } from '../core/simulation';
+import { strongerZone, type Level } from '../core/simulation';
 import { findTalent } from '../data/talents';
 
 /** What each rank of a hero adds, as a fraction of its base values. */
@@ -38,11 +38,6 @@ export function applyHeroRanks(level: Level, ranks: Readonly<Record<string, numb
     }),
   );
   return { ...level, heroTypes };
-}
-
-function strongerZone(zone: AbilityZone, times: number): AbilityZone {
-  const stronger = { ...zone, damage: zone.damage * times };
-  return zone.burn ? { ...stronger, burn: { ...zone.burn, damage: zone.burn.damage * times } } : stronger;
 }
 
 /**
