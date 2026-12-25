@@ -78,3 +78,13 @@ describe('the withered woods on hard, without ranks', () => {
     expect(won || wave >= 18, `fell on wave ${wave}`).toBe(true);
   });
 });
+
+describe('the withered woods on normal, without ranks', () => {
+  const woods = applyDifficulty(findMap('withered_woods').level, 'normal');
+
+  // These seeds used to fall on waves 28 to 37, to ghosts coming many at a time.
+  it.each([21, 89, 102])('are won by the best bot (seed %i)', (seed) => {
+    const { won, wave } = play(woods, onLevel(woods, BEST), seed);
+    expect(won, `fell on wave ${wave}`).toBe(true);
+  }, 30_000);
+});
