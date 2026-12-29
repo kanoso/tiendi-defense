@@ -63,7 +63,7 @@ npm run dev
 | `npm test` | Pruebas de la lógica |
 | `npm run e2e` | Pruebas en un navegador real (Chromium) |
 | `npm run e2e:webkit` | Las mismas pruebas en WebKit, el motor de Safari. En Windows falla la de carga de sonidos, porque esa versión de WebKit no trae audio |
-| `npm run balance` | Simula partidas con jugadores automáticos: hasta dónde llegan y cuánto cuesta cada tick. `npm run balance -- talents` compara solo los talentos, y `BALANCE_MAP=meadow` limita cualquiera a un mapa |
+| `npm run balance` | Simula partidas con jugadores automáticos: hasta dónde llegan y cuánto cuesta cada tick. `npm run balance -- talents` compara solo los talentos (`BALANCE_DIFFICULTY=inferno` lo mide en esa dificultad), y `BALANCE_MAP=meadow` limita cualquiera a un mapa |
 | `npm run build` | Genera la versión para publicar en `dist/` |
 | `npm run server` | Construye el juego y arranca el servidor del cooperativo, que también sirve el juego, en el puerto 8787 |
 

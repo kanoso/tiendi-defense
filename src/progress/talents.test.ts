@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DIFFICULTY_IDS } from '../data/difficulty';
 import { MAPS } from '../data/maps';
 import { mergeProgress, sameProgress } from './merge';
 import {
@@ -22,7 +23,7 @@ import {
 function earned(stars: number): Progress {
   let progress = emptyProgress();
   for (const map of MAPS) {
-    for (const difficulty of ['easy', 'normal', 'hard'] as const) {
+    for (const difficulty of DIFFICULTY_IDS) {
       if (totalStars(progress) < stars) progress = recordVictory(progress, map.id, difficulty, 3);
     }
   }
@@ -82,11 +83,11 @@ describe('unlocking and choosing talents', () => {
     expect(heroTalent(wall, 'warrior')!.at).toBe(5001);
   });
 
-  it('every talent and rank costs 48 of the 90 stars', () => {
+  it('every talent and rank costs 48 of the 150 stars', () => {
     const heroes = ['warrior', 'archer', 'mage', 'support'];
-    const all = heroes.reduce((progress, hero) => unlockTalents(progress, hero, 1), ranked(earned(90), ...heroes));
-    expect(totalStars(all)).toBe(90);
-    expect(availableStars(all)).toBe(42);
+    const all = heroes.reduce((progress, hero) => unlockTalents(progress, hero, 1), ranked(earned(150), ...heroes));
+    expect(totalStars(all)).toBe(150);
+    expect(availableStars(all)).toBe(102);
   });
 });
 

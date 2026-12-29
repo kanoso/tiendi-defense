@@ -60,12 +60,12 @@ describe('the campaign', () => {
     }
   });
 
-  it('holds 90 stars: three per map and difficulty', () => {
+  it('holds 150 stars: three per map and difficulty', () => {
     let progress = emptyProgress();
     for (const id of MAP_IDS) {
       for (const difficulty of DIFFICULTY_IDS) progress = recordVictory(progress, id, difficulty, 3);
     }
-    expect(totalStars(progress)).toBe(90);
+    expect(totalStars(progress)).toBe(150);
   });
 
   it('gives every map a Spanish name and a line for the picker', () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DIFFICULTY_IDS } from '../data/difficulty';
 import { createGame, nestsOf, respawnTicksOf, step, type GameState } from '../core/simulation';
 import {
   continueLabel,
@@ -297,9 +298,15 @@ describe('reading a saved game that may be broken', () => {
     expect(parseSavedGame({ ...valid(), version: 99 })).toBeNull();
   });
 
+  it('takes a game at any of the difficulties', () => {
+    for (const difficulty of DIFFICULTY_IDS) {
+      expect(parseSavedGame({ ...valid(), difficulty })?.difficulty).toBe(difficulty);
+    }
+  });
+
   it('refuses an unknown map, difficulty or mode', () => {
     expect(parseSavedGame({ ...valid(), mapId: 'atlantis' })).toBeNull();
-    expect(parseSavedGame({ ...valid(), difficulty: 'nightmare' })).toBeNull();
+    expect(parseSavedGame({ ...valid(), difficulty: 'impossible' })).toBeNull();
     expect(parseSavedGame({ ...valid(), mode: 'zen' })).toBeNull();
   });
 

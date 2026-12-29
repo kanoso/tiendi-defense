@@ -1,6 +1,6 @@
 import type { Level } from '../core/simulation';
 
-export type DifficultyId = 'easy' | 'normal' | 'hard';
+export type DifficultyId = 'easy' | 'normal' | 'hard' | 'nightmare' | 'inferno';
 
 export interface Difficulty {
   id: DifficultyId;
@@ -17,6 +17,9 @@ export const DIFFICULTIES: readonly Difficulty[] = [
   { id: 'easy', name: 'Fácil', enemyHealth: 0.8, startingGold: 1.3 },
   { id: 'normal', name: 'Normal', enemyHealth: 1, startingGold: 1 },
   { id: 'hard', name: 'Difícil', enemyHealth: 1.15, startingGold: 0.9 },
+  // Meant for heroes at top rank with talents.
+  { id: 'nightmare', name: 'Pesadilla', enemyHealth: 1.25, startingGold: 0.85 },
+  { id: 'inferno', name: 'Infierno', enemyHealth: 1.4, startingGold: 0.8 },
 ];
 
 export const DIFFICULTY_IDS: readonly DifficultyId[] = DIFFICULTIES.map((d) => d.id);

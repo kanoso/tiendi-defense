@@ -155,7 +155,7 @@ test.describe('difficulty', () => {
     await openMenu(page);
     const state = await menu(page);
     expect(state.difficulty).toBe('normal');
-    expect(state.difficultyButtons.map((b) => b.id)).toEqual(['easy', 'normal', 'hard']);
+    expect(state.difficultyButtons.map((b) => b.id)).toEqual(['easy', 'normal', 'hard', 'nightmare', 'inferno']);
   });
 
   test('the choice is remembered on the next visit', async ({ page }) => {
@@ -166,6 +166,21 @@ test.describe('difficulty', () => {
 
     await openMenu(page);
     expect((await menu(page)).difficulty).toBe('hard');
+  });
+
+  test('the toughest one can be picked, and its button is inside the stage', async ({ page }) => {
+    await openMenu(page);
+    const buttons = (await menu(page)).difficultyButtons;
+    const inferno = buttons[buttons.length - 1];
+    expect(inferno.id).toBe('inferno');
+    // Half a button, 48 px, and some margin.
+    expect(inferno.x + 48).toBeLessThan(950);
+    await clickMap(page, inferno.x, inferno.y);
+    await expect.poll(async () => (await menu(page)).difficulty).toBe('inferno');
+
+    await page.keyboard.press('1');
+    await waitForGame(page);
+    expect((await playedLevel(page)).difficulty).toBe('inferno');
   });
 
   test('a map started on hard has tougher enemies and less gold than on easy', async ({ page }) => {

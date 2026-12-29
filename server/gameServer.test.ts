@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import type { ClientMessage, ServerMessage } from '../src/net/protocol';
+import { DIFFICULTY_IDS } from '../src/data/difficulty';
 import { createGameServer, type GameServer } from './gameServer';
 
 // Real connections against a real server on a spare port. The clock is driven
@@ -115,6 +116,14 @@ describe('rooms', () => {
     const error = client.next('error');
     client.send({ t: 'join', code: 'ZZZZ', name: 'Beto' });
     expect((await error).message).toContain('sala');
+  });
+
+  it.each(DIFFICULTY_IDS)('keeps the difficulty the room was created at (%s)', async (difficulty) => {
+    await start();
+    const client = await Client.connect();
+    const joined = client.next('joined');
+    client.send({ t: 'create', name: 'Ana', mapId: 'meadow', difficulty });
+    expect((await joined).room.difficulty).toBe(difficulty);
   });
 
   it('refuses to create a room on a map it does not have', async () => {

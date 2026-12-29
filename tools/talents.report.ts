@@ -1,6 +1,6 @@
 import { it } from 'vitest';
 import type { Level } from '../src/core/simulation';
-import { applyDifficulty } from '../src/data/difficulty';
+import { applyDifficulty, findDifficulty } from '../src/data/difficulty';
 import { asEndless } from '../src/data/endless';
 import { MAPS } from '../src/data/maps';
 import { TALENTS } from '../src/data/talents';
@@ -15,9 +15,11 @@ import { play } from './bots';
 // - `TALENTS_EACH=1` tries every talent by itself instead, after none at all.
 // - `BALANCE_SEEDS=3,5,11` or `BALANCE_SEEDS=100-115` sets the seeds. Three are
 //   too few to tell the two talents of a hero apart: use 16 for that.
+// - `BALANCE_DIFFICULTY=inferno` plays the campaign at that difficulty, not on Hard.
 // - `HARD_ONLY=1` leaves out the endless games, which take most of the time.
 
 const SEEDS = seedsFrom(process.env.BALANCE_SEEDS ?? '3,5,11');
+const DIFFICULTY = findDifficulty(process.env.BALANCE_DIFFICULTY ?? 'hard');
 const HARD_ONLY = Boolean(process.env.HARD_ONLY);
 const ONLY = process.env.BALANCE_MAP;
 const heroes = Object.keys(TALENTS);
@@ -47,10 +49,10 @@ function seedsFrom(text: string): number[] {
 it('prints how far the best player gets with each set of talents', () => {
   const lines: string[] = [];
   for (const map of MAPS.filter(({ id }) => !ONLY || id === ONLY)) {
-    lines.push('', `=== ${map.name} · seeds ${SEEDS.join(', ')} · Hard: lives left, or the wave it was lost on, and the mean lives${HARD_ONLY ? '' : ' · endless on Normal: wave (points)'}`);
+    lines.push('', `=== ${map.name} · seeds ${SEEDS.join(', ')} · ${DIFFICULTY.name}: lives left, or the wave it was lost on, and the mean lives${HARD_ONLY ? '' : ' · endless on Normal: wave (points)'}`);
     for (const [name, talents] of SETS) {
       const of = (level: Level): Level => applyHeroRanks(applyHeroTalents(level, talents), maxRanks);
-      const hard = of(applyDifficulty(map.level, 'hard'));
+      const hard = of(applyDifficulty(map.level, DIFFICULTY.id));
       const endless = asEndless(of(map.level), map.endlessExtras, map.endlessHpGrowth);
       const campaign = SEEDS.map((seed) => play(hard, onLevel(hard, BEST), seed));
       const lives = campaign.map((run) => (run.won ? run.livesByWave.at(-1)! : 0));

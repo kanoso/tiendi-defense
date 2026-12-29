@@ -242,6 +242,18 @@ describe('saving', () => {
   });
 });
 
+describe('the difficulties above hard', () => {
+  it('keep their stars and records when saved and read back', () => {
+    let progress = emptyProgress();
+    for (const difficulty of ['nightmare', 'inferno'] as const) {
+      progress = recordVictory(progress, 'meadow', difficulty, 2);
+      progress = recordEndless(progress, 'meadow', difficulty, { score: 100, wave: 5 });
+    }
+    expect(parseProgress(serializeProgress(progress))).toEqual(progress);
+    expect(totalStars(progress)).toBe(4);
+  });
+});
+
 describe('endless records', () => {
   it('start out empty', () => {
     expect(endlessBest(emptyProgress(), 'meadow', 'normal')).toBeNull();

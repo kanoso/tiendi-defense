@@ -27,6 +27,26 @@ describe('applyDifficulty', () => {
     expect(played.startingGold).toBeLessThan(level.startingGold);
   });
 
+  it('gets tougher and poorer with every step up', () => {
+    const steps = DIFFICULTIES.map(({ id }) => applyDifficulty(level, id));
+    for (const [index, harder] of steps.slice(1).entries()) {
+      const gentler = steps[index];
+      for (const id of Object.keys(level.enemyTypes)) {
+        expect(harder.enemyTypes[id].maxHp, id).toBeGreaterThan(gentler.enemyTypes[id].maxHp);
+      }
+      expect(harder.startingGold).toBeLessThan(gentler.startingGold);
+    }
+  });
+
+  it('always leaves gold for a first tower, on every map', () => {
+    for (const map of MAPS) {
+      const cheapest = Math.min(...Object.values(map.level.towerTypes).map((tower) => tower.levels[0].cost));
+      for (const { id } of DIFFICULTIES) {
+        expect(applyDifficulty(map.level, id).startingGold, `${map.id} ${id}`).toBeGreaterThanOrEqual(cheapest);
+      }
+    }
+  });
+
   it('changes nothing else about the enemies', () => {
     const played = applyDifficulty(level, 'hard');
     const { maxHp: _played, ...rest } = played.enemyTypes.soldier;
@@ -51,7 +71,7 @@ describe('findDifficulty', () => {
     expect(findDifficulty(null).id).toBe('normal');
   });
 
-  it('offers easy, normal and hard, in that order', () => {
-    expect(DIFFICULTIES.map((difficulty) => difficulty.id)).toEqual(['easy', 'normal', 'hard']);
+  it('offers five difficulties, from gentlest to toughest', () => {
+    expect(DIFFICULTIES.map((difficulty) => difficulty.id)).toEqual(['easy', 'normal', 'hard', 'nightmare', 'inferno']);
   });
 });

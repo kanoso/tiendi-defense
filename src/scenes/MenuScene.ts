@@ -506,12 +506,21 @@ export class MenuScene extends Phaser.Scene {
   // --- mode and difficulty -------------------------------------------------
 
   private drawChoices(): void {
-    // One row: the game mode on the left, the difficulty on the right.
-    const modeWidth = 110;
-    const difficultyWidth = 104;
-    const gap = 8;
+    // One row, centered: the game mode on the left, the difficulty on the right.
+    const modeTitleWidth = 50;
+    const modeWidth = 92;
+    const difficultyTitleWidth = 84;
+    const difficultyWidth = 96;
+    const gap = 6;
+    const groupGap = 22;
+    const groupWidth = (titleWidth: number, options: number, width: number): number =>
+      titleWidth + options * (gap + width);
+    const total =
+      groupWidth(modeTitleWidth, GAME_MODES.length, modeWidth) +
+      groupGap +
+      groupWidth(difficultyTitleWidth, DIFFICULTIES.length, difficultyWidth);
     const y = CHOICES_TOP + CHOICE_HEIGHT / 2;
-    let x = 118;
+    let x = (GAME_WIDTH - total) / 2;
 
     const row = <Id extends string>(
       title: string,
@@ -539,14 +548,14 @@ export class MenuScene extends Phaser.Scene {
         x += width + gap;
         return button;
       });
-      x += 22;
+      x += groupGap - gap;
       return buttons;
     };
 
-    this.modeButtons = row('Modo', 50, GAME_MODES, this.mode, modeWidth, saveMode);
+    this.modeButtons = row('Modo', modeTitleWidth, GAME_MODES, this.mode, modeWidth, saveMode);
     this.difficultyButtons = row(
       'Dificultad',
-      84,
+      difficultyTitleWidth,
       DIFFICULTIES,
       this.difficulty,
       difficultyWidth,
